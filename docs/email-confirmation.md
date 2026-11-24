@@ -82,3 +82,77 @@
 - 確認していないアカウントも、会員の行が作られるため、**管理画面の会員一覧に表示されます**。今後、一覧に未確認であることを表示するか、一定期間後に整理するかを検討します（今回のリリースには含めません）。
 - 確認メールのリンクには有効期限があります。本番の値は Authentication → Sign In / Providers → Email の「Email OTP Expiration」で確認します（ローカルの設定は1時間）。期限が切れた場合は、同じアドレスで新規登録をやり直すと、確認メールを再送できます。
 - Supabase の API を直接呼ぶ新規登録も、確認メールが必要になります。メールを確認するまでは予約できません。
+
+## 7. 独自 SMTP（Xserver）を設定した後の確認（2026-11-24）
+
+### 7.1 外部から確認できた状態（読み取りのみ）
+
+| 項目 | 状態 |
+|---|---|
+| Auth の公開設定 | `mailer_autoconfirm=true`（メール確認はまだ無効）、新規登録は有効。設定前から変わっていない |
+| SPF（`ananda-yogaschool.com`） | あり。`include:spf.sender.xserver.jp` を含むので、Xserver からの送信が許可されている（`~all`） |
+| DKIM（セレクター `default`） | あり（Xserver の DKIM 設定が有効） |
+| DMARC（`_dmarc.ananda-yogaschool.com`） | **なし**。Gmail などは、ないと迷惑メールに振り分けやすくなる。まずは `v=DMARC1; p=none; rua=mailto:<受信用アドレス>` を Xserver の DNS 設定に追加することを推奨（費用なし。`p=none` は配送に影響しない） |
+
+### 7.2 送信テストの手順（パスワード再設定メールで行う）
+
+アカウントを新しく作らずに試せるのは、パスワード再設定メールだけです。
+
+- 対象は、**オーナー自身が受信できる既存アカウント**を1つ選びます（例：管理者アカウント）。
+- この方法で変わるのは、Supabase が内部で持つ再設定用のトークンと送信時刻だけです。
+- **パスワードは、再設定画面で新しいパスワードを送信しない限り変わりません。**
+
+手順：
+
+1. 送信します。次のどちらかで行います。
+   - 本番のログイン画面 → 「パスワードを忘れた方」 → 対象のアドレスを入力して送信する。
+     - アプリが `redirect_to=/auth/update-password` を付けて送るので、手順2でリダイレクト先も確認できます。
+   - Supabase → Authentication → Users → 対象のユーザー → 「Send password recovery」を選ぶ。
+     - この場合のリダイレクト先は Site URL になります。
+2. **届いたメールを確認します（リンクはまだ押さない）。**
+   - 届いたフォルダ（受信トレイか迷惑メールか）と、届くまでの時間
+   - 差出人の名前とアドレス（SMTP の設定と一致しているか）
+   - Gmail なら「メッセージのソースを表示」で、`SPF: PASS`、`DKIM: PASS`（`ananda-yogaschool.com`）、DMARC の結果
+   - リンクを長押しやコピーで確認する（開かない）。
+     - リンク先のホストが `qndkjxablahhqyjrdiwi.supabase.co/auth/v1/verify` であること
+     - `type=recovery` であること
+     - `redirect_to=https://anandayoga-booking-2025.vercel.app/auth/update-password` であること
+   - `redirect_to` がトップページや `localhost` になっている場合は、Redirect URLs にそのURLが登録されていません（7.3）。
+   - **リンク全体（トークンを含む）は、チャットや外部に貼らないでください。**
+3. リダイレクトまで確認する場合だけ、リンクを開きます。
+   - `/auth/update-password` が開けば成功です。
+   - **新しいパスワードは入力・送信せずに、画面を閉じます。** パスワードは変わりません。
+   - 開いた時点でトークンは使用済みになります。もう一度試す場合は、手順1からやり直します。
+4. 可能なら、Gmail 以外（携帯キャリアのメールや Outlook など）でも届くかを確認します。
+   - キャリアのメールは、迷惑メールのフィルターで受信を拒否することがあります。
+5. 届かない場合は、次を確認します。
+   - Supabase → Logs → Auth で、該当する時刻の `mail` のエラー（SMTP の認証失敗、ポートの誤り、送信元アドレスの不一致）
+   - Xserver の設定：ホスト `sv8788.xserver.jp`、ポート 465（SSL）または 587（STARTTLS）、ユーザー名はメールアドレスの全体、送信元は同じドメインの実在するアドレス
+
+### 7.3 リダイレクトURLの設定（Authentication → URL Configuration）
+
+- **Site URL：** `https://anandayoga-booking-2025.vercel.app`
+- **Redirect URLs：** 次の2つ。`https://anandayoga-booking-2025.vercel.app/**` にまとめてもかまいません。
+  - `https://anandayoga-booking-2025.vercel.app/auth/update-password`（パスワード再設定。今のコードと新しいコードの両方で使う）
+  - `https://anandayoga-booking-2025.vercel.app/mypage`（メール確認後の移動先。新しいコードで使う）
+- 登録されていないURLが指定された場合、Supabase は Site URL に移動させます。エラーにはなりません。
+
+### 7.4 送信数の上限（Authentication → Rate Limits）
+
+- **「Rate limit for sending emails」**は、独自 SMTP の初期値が1時間あたり30通です。会員とビジターの規模なら、このままで十分です。
+  - 上げる場合も、Xserver 側の送信上限より十分に小さくしてください。
+  - Xserver の上限は、サーバーパネルかマニュアルの「メール送信数の制限」で確認します。
+- 同じアドレスへの再送の間隔（初期値は60秒）は、そのままにします。いたずらで大量に送られるのを防ぐためです。
+- **アプリ自身のメール（ビジターの確認コード、予約の通知、問い合わせ）も、同じ Xserver のアカウントから送っています。** Supabase の上限とアプリのメールを合わせた数が、Xserver の上限の中に収まるようにします。
+
+### 7.5 メール確認を有効にする前のチェックリスト
+
+- [ ] 7.2 のテストで、パスワード再設定メールが受信トレイに届いた（Gmail で SPF と DKIM が PASS）
+- [ ] メールの `redirect_to` が本番ドメインの `/auth/update-password` になっていた（7.3）
+- [ ] DMARC のレコードを追加した（推奨。`p=none` から）
+- [ ] 送信数の上限を確認した（7.4）
+- [ ] Authentication → Emails → Templates の「Confirm signup」と「Reset password」の文面が日本語で、`{{ .ConfirmationURL }}` を使っている
+- [ ] Redirect URLs に `/mypage` が入っている
+- [ ] §3 の SQL で `unconfirmed = 0`（読み取りのみ）
+- [ ] **リリース（DB の適用と新しいコードのデプロイ）が完了している。** 今の本番のコードは、新規登録の後に「登録が完了しました」と表示してしまう
+- [ ] 戻す手順（「Confirm email」をオフにする）を確認した
