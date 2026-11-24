@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
+import { rejectReadIfFullMaintenance } from '@/lib/server/maintenance';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,8 @@ const noStore = { 'Cache-Control': 'private, no-store', Vary: 'Authorization' };
  * authorization itself stays in requireAdmin() / RLS on each operation.
  */
 export async function GET(request: Request) {
+  const maintenance = rejectReadIfFullMaintenance();
+  if (maintenance) return maintenance;
   const user = await requireUser(request);
   if (!user) return NextResponse.json({ error: 'Authentication required' }, { status: 401, headers: noStore });
 

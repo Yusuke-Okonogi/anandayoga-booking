@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { enforceRateLimit, requireAdmin } from '@/lib/server/security';
+import { rejectIfMaintenance } from '@/lib/server/maintenance';
 
 const normalizeString = (str: string) => {
   if (!str) return '';
@@ -12,6 +13,8 @@ const normalizeString = (str: string) => {
 };
 
 export async function POST(request: Request) {
+  const maintenance = rejectIfMaintenance();
+  if (maintenance) return maintenance;
   const limited = enforceRateLimit(request, 'calendar-sync', 5, 60_000);
   if (limited) return limited;
   const auth = await requireAdmin(request);

@@ -18,6 +18,7 @@ import type { News } from '../components/NewsSection';
 import { Icon } from '@/app/components/ui/Icons';
 import { PublicPageHeader } from '@/app/components/ui/PublicPageHeader';
 import { Modal } from '@/app/components/ui/Modal';
+import { blockedByMaintenance } from '@/lib/client/maintenance';
 
 // microCMS monthly schedule images (client side, through our API route)
 async function getSchedules() {
@@ -170,6 +171,7 @@ export default function BookingPage() {
   };
 
   const handleMemberReserve = async (lessonId: string, lessonTitle: string) => {
+    if (blockedByMaintenance()) return;
     if (!user || !confirm(`「${lessonTitle}」を予約しますか？`)) return;
     setReservingId(lessonId);
     // A transient /api/me failure must not block booking; reserve_lesson validates the member anyway.
@@ -196,6 +198,7 @@ export default function BookingPage() {
   };
 
   const handleCancel = async (reservationId: string, lessonTitle: string) => {
+    if (blockedByMaintenance()) return;
     if (!confirm(`「${lessonTitle}」の予約をキャンセルしますか？`)) return;
     // Phase 1: soft cancel through the RPC (1-hour deadline enforced in the DB).
     const { error } = await supabase.rpc('cancel_reservation', { p_reservation_id: reservationId });
@@ -222,6 +225,7 @@ export default function BookingPage() {
 
   const handleContactSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (blockedByMaintenance()) return;
     if (targetLesson?.type === 'personal') {
       if (!personalInput.time1) { alert('第一希望時間は必須です'); return; }
     } else if (!contactForm.subject || !contactForm.body) return;
@@ -256,6 +260,7 @@ export default function BookingPage() {
 
   const handleVisitorReserve = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (blockedByMaintenance()) return;
     if (!targetLesson || !visitorForm.fullName || !visitorForm.email) return;
     if (targetLesson.type === 'personal' && !personalInput.time1) { alert('第一希望時間は必須です'); return; }
     if (!confirm(`「${targetLesson.title}」${targetLesson.type === 'personal' ? 'のリクエストを送信' : 'を予約'}しますか？`)) return;
@@ -308,6 +313,7 @@ export default function BookingPage() {
 
   const handleVisitorConfirm = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (blockedByMaintenance()) return;
     if (!visitorVerification || visitorSubmitting) return;
     setVisitorSubmitting(true);
     try {
@@ -336,6 +342,7 @@ export default function BookingPage() {
   };
 
   const handleVisitorResend = async () => {
+    if (blockedByMaintenance()) return;
     if (!visitorVerification || visitorSubmitting) return;
     setVisitorSubmitting(true);
     try {

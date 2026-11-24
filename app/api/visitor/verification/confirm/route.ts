@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { rejectIfMaintenance } from '@/lib/server/maintenance';
 import { enforceRateLimit, isUuid } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { createMailTransport } from '@/lib/server/mailer';
@@ -29,6 +30,8 @@ const CHECK_RESPONSES: Record<Exclude<CheckResult['status'], 'verified' | 'inval
 // and book through visitor_reserve_verified. Name / email / phone come from the
 // verification row stored at step 1, never from this request.
 export async function POST(request: Request) {
+  const maintenance = rejectIfMaintenance();
+  if (maintenance) return maintenance;
   const limited = enforceRateLimit(request, 'visitor-verification-confirm', 20, 15 * 60_000);
   if (limited) return limited;
   const secret = visitorSecret();

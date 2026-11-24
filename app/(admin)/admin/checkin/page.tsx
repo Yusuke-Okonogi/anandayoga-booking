@@ -12,6 +12,7 @@ import { reservationErrorMessage } from '@/lib/shared/reservation-errors';
 import { AdminTopbar } from '@/app/components/ui/AdminNav';
 import { Icon } from '@/app/components/ui/Icons';
 import { Toast, useToast } from '@/app/components/ui/Toast';
+import { blockedByMaintenance } from '@/lib/client/maintenance';
 
 type Reservation = {
   id: string;
@@ -86,6 +87,7 @@ export default function CheckInPage() {
   }, [fetchData]);
 
   const handleCheckIn = useCallback(async (reservationId: string, currentStatus: string, userName?: string | null) => {
+    if (blockedByMaintenance((m) => show(m, true))) return false;
     const attended = currentStatus !== 'attended';
     setBusyId(reservationId);
     // Phase 1: admin-only RPC (row lock, refuses cancelled reservations, audited).

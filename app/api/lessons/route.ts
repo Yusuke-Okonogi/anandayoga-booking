@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 import { enforceRateLimit, requireUser } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
+import { rejectReadIfFullMaintenance } from '@/lib/server/maintenance';
 
 export async function GET(request: Request) {
+  const maintenance = rejectReadIfFullMaintenance();
+  if (maintenance) return maintenance;
   const limited = enforceRateLimit(request, 'public-lessons', 120, 60_000);
   if (limited) return limited;
   const { searchParams } = new URL(request.url);

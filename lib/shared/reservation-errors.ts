@@ -43,8 +43,14 @@ export function reservationErrorCode(error: unknown): string | null {
 
 export function reservationErrorMessage(error: unknown, fallback = '処理に失敗しました。'): string {
   const code = reservationErrorCode(error);
-  return code ? RESERVATION_ERROR_MESSAGES[code] : fallback;
+  if (code) return RESERVATION_ERROR_MESSAGES[code];
+  // 42501 = privilege revoked, e.g. while supabase/maintenance/maintenance_on.sql is active
+  const pgCode = typeof error === 'object' && error && 'code' in error ? String((error as { code: unknown }).code) : '';
+  if (pgCode === '42501') return MAINTENANCE_OR_FORBIDDEN_MESSAGE;
+  return fallback;
 }
+
+export const MAINTENANCE_OR_FORBIDDEN_MESSAGE = 'この操作は現在ご利用いただけません（メンテナンス中の可能性があります）。';
 
 /** Admin may retry these with an explicit override. */
 export function isOverridableReservationError(error: unknown): boolean {

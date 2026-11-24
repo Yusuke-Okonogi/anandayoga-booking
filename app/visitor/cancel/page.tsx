@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { blockedByMaintenance } from '@/lib/client/maintenance';
 
 type Preview = {
   lesson_title: string;
@@ -62,6 +63,7 @@ export default function VisitorCancelPage() {
   const blocked = !preview || preview.token_used || preview.token_expired || preview.reservation_status !== 'confirmed' || closed;
 
   const handleCancel = async () => {
+    if (blockedByMaintenance()) return;
     if (!token || blocked) return;
     if (!confirm(`「${preview!.lesson_title}」の予約をキャンセルしますか？`)) return;
     setBusy(true);

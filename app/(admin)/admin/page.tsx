@@ -14,6 +14,7 @@ import { AdminKpiStrip, AdminPageHeader, AdminSectionHeader } from '@/app/compon
 import { Icon } from '@/app/components/ui/Icons';
 import { Modal } from '@/app/components/ui/Modal';
 import { Toast, useToast } from '@/app/components/ui/Toast';
+import { blockedByMaintenance } from '@/lib/client/maintenance';
 
 type ReservationRow = {
   id: string;
@@ -157,6 +158,7 @@ function AdminContent() {
 
   // --- lessons / reservations --------------------------------------------
   const handleSync = async () => {
+    if (blockedByMaintenance((m) => show(m, true))) return;
     setSyncLoading(true);
     try {
       const res = await fetch('/api/sync', { method: 'POST', headers: await authHeaders() });
@@ -177,6 +179,7 @@ function AdminContent() {
   };
 
   const handleLessonDelete = async (lesson: Lesson) => {
+    if (blockedByMaintenance((m) => show(m, true))) return;
     if (!confirm(`「${lesson.title}」(${dateTimeOf(lesson.start_time)}) を削除しますか？`)) return;
     // Phase 1: refused while active reservations exist (history is kept).
     const { error } = await supabase.rpc('admin_delete_lesson', { p_lesson_id: lesson.id });
@@ -202,6 +205,7 @@ function AdminContent() {
   };
 
   const handleManualReserve = async () => {
+    if (blockedByMaintenance((m) => show(m, true))) return;
     if (!selectedLesson) return;
     setLoading(true);
     let targetUserId = selectedUserIdToReserve;
@@ -238,6 +242,7 @@ function AdminContent() {
   };
 
   const handleReservationCancel = async (reservationId: string, name: string) => {
+    if (blockedByMaintenance((m) => show(m, true))) return;
     if (!selectedLesson || !confirm(`${name} さんの予約をキャンセルしますか？（履歴は残ります）`)) return;
     let { error } = await supabase.rpc('admin_cancel_reservation', { p_reservation_id: reservationId, p_reason: null, p_override: false });
     if (error && isOverridableReservationError(error)
@@ -249,6 +254,7 @@ function AdminContent() {
   };
 
   const handleAttendance = async (reservation: ReservationRow) => {
+    if (blockedByMaintenance((m) => show(m, true))) return;
     if (!selectedLesson || attendanceBusyId) return;
     const attended = reservation.status !== 'attended';
     setAttendanceBusyId(reservation.id);
@@ -290,6 +296,7 @@ function AdminContent() {
 
   const handleUserSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (blockedByMaintenance((m) => show(m, true))) return;
     if (!userFormData.full_name) return;
     setLoading(true);
     const tagsArray = userFormData.tags.split(',').map((tag) => tag.trim()).filter(Boolean);
@@ -312,6 +319,7 @@ function AdminContent() {
 
   // Phase 1.6: removes only the 'ビジター' tag (other tags, reservations and history stay).
   const handleConvertVisitor = async (user: Profile) => {
+    if (blockedByMaintenance((m) => show(m, true))) return;
     if (!confirm(`${user.full_name || 'この会員'} を正式会員に切り替えますか？\n「ビジター」タグだけを外します（他のタグ・予約・履歴はそのまま）。\nログインは会員本人がパスワード再設定で行います。`)) return;
     const { error } = await supabase.rpc('admin_convert_visitor_to_member', { p_user_id: user.id });
     if (error) show(`切替に失敗しました: ${reservationErrorMessage(error, error.message)}`, true);
@@ -338,6 +346,7 @@ function AdminContent() {
 
   const handleAnnouncementSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (blockedByMaintenance((m) => show(m, true))) return;
     if (!announcementForm.title || !announcementForm.content) return;
     setLoading(true);
     const payload = {
@@ -360,6 +369,7 @@ function AdminContent() {
   };
 
   const handleAnnouncementDelete = async (announcement: Announcement) => {
+    if (blockedByMaintenance((m) => show(m, true))) return;
     if (!confirm(`お知らせ「${announcement.title}」を削除しますか？`)) return;
     const { error } = await supabase.from('announcements').delete().eq('id', announcement.id);
     if (error) show('削除に失敗しました', true); else { show('お知らせを削除しました'); fetchAnnouncements(); }

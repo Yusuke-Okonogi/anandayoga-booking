@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { rejectIfMaintenance } from '@/lib/server/maintenance';
 import { enforceRateLimit, isUuid } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { createMailTransport } from '@/lib/server/mailer';
@@ -13,6 +14,8 @@ export const dynamic = 'force-dynamic';
 // address is the one stored at step 1; the client cannot change it.
 // Registered addresses receive the login notice again (same response).
 export async function POST(request: Request) {
+  const maintenance = rejectIfMaintenance();
+  if (maintenance) return maintenance;
   const startedAt = Date.now();
   const respond = (body: object, status = 200) =>
     padResponse(startedAt, NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } }));

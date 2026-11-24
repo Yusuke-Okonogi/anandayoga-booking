@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cleanSingleLine, cleanText, enforceRateLimit, isEmail, isUuid, requireAdmin } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
+import { rejectIfMaintenance } from '@/lib/server/maintenance';
 
 type AdminClient = ReturnType<typeof createSupabaseAdmin>;
 
@@ -16,6 +17,8 @@ async function saveAdminNotes(client: AdminClient, memberId: string, notes: stri
 
 // ユーザー作成 (POST)
 export async function POST(request: Request) {
+  const maintenance = rejectIfMaintenance();
+  if (maintenance) return maintenance;
   try {
     const limited = enforceRateLimit(request, 'admin-users-write', 30, 60_000);
     if (limited) return limited;
@@ -76,6 +79,8 @@ export async function POST(request: Request) {
 
 // ユーザー削除 (DELETE)
 export async function DELETE(request: Request) {
+  const maintenance = rejectIfMaintenance();
+  if (maintenance) return maintenance;
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');
 
@@ -104,6 +109,8 @@ export async function DELETE(request: Request) {
 
 // ユーザー情報更新 (PUT)
 export async function PUT(request: Request) {
+  const maintenance = rejectIfMaintenance();
+  if (maintenance) return maintenance;
   try {
     const limited = enforceRateLimit(request, 'admin-users-write', 30, 60_000);
     if (limited) return limited;

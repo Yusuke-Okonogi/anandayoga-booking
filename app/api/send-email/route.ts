@@ -2,10 +2,13 @@ import { NextResponse } from 'next/server';
 import { cleanSingleLine, cleanText, enforceRateLimit, escapeHtml, isEmail, isUuid, requireUser } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { createMailTransport } from '@/lib/server/mailer';
+import { rejectIfMaintenance } from '@/lib/server/maintenance';
 
 type MailType = 'reservation' | 'cancellation' | 'contact';
 
 export async function POST(request: Request) {
+  const maintenance = rejectIfMaintenance();
+  if (maintenance) return maintenance;
   const limited = enforceRateLimit(request, 'send-email', 8, 10 * 60_000);
   if (limited) return limited;
 

@@ -14,6 +14,7 @@ import { Icon } from '@/app/components/ui/Icons';
 import { PublicPageHeader } from '@/app/components/ui/PublicPageHeader';
 import { Modal } from '@/app/components/ui/Modal';
 import { defaultBrand } from '@/lib/ui/brand';
+import { blockedByMaintenance } from '@/lib/client/maintenance';
 
 type Ticket = { id: string; ticket_name: string; remaining_count: number; expires_at: string | null };
 type Announcement = { id: string; title: string; content: string; target_tags: string[]; priority: number; created_at: string; link_url?: string | null };
@@ -90,6 +91,7 @@ function MyPageContent() {
   }, [router, searchParams]);
 
   const handleCancel = async (reservation: ReservationRow) => {
+    if (blockedByMaintenance()) return;
     if (!confirm(`「${reservation.lessons.title}」の予約をキャンセルしますか？`)) return;
     // Phase 1: soft cancel through the RPC (1-hour deadline enforced in the DB).
     const { error } = await supabase.rpc('cancel_reservation', { p_reservation_id: reservation.id });

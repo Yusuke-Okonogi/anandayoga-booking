@@ -4,6 +4,7 @@ import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { createMailTransport } from '@/lib/server/mailer';
 import { escapeHtml } from '@/lib/shared/security-utils';
 import { formatJst, hashCancelToken, isCancelToken, rpcErrorResponse } from '@/lib/server/visitor';
+import { rejectIfMaintenance } from '@/lib/server/maintenance';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +13,8 @@ export const dynamic = 'force-dynamic';
 //   { token, action: 'preview' } -> lesson details, no state change
 //   { token, action: 'cancel' }  -> one-time cancellation (deadline in the DB)
 export async function POST(request: Request) {
+  const maintenance = rejectIfMaintenance();
+  if (maintenance) return maintenance;
   const limited = enforceRateLimit(request, 'visitor-cancel', 20, 15 * 60_000);
   if (limited) return limited;
 
