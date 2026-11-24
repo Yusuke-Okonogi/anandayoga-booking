@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { loadCurrentProfile } from '@/lib/client/current-profile';
+import { blockedByMaintenance } from '@/lib/client/maintenance';
 
 type Mode = 'login' | 'signup' | 'reset';
 
@@ -17,7 +18,7 @@ const TITLES: Record<Mode, [string, string]> = {
 function toJapaneseError(message: string) {
   if (message.includes('Invalid login credentials')) return 'メールアドレスまたはパスワードが正しくありません。';
   if (message.includes('already registered')) return 'このメールアドレスは既に登録されています。';
-  if (message.includes('Email not confirmed')) return 'メールアドレスの確認が完了していません。';
+  if (message.includes('Email not confirmed')) return 'メールアドレスの確認が完了していません。登録時にお送りした確認メールのリンクを開いてください（同じメールアドレスで新規登録をやり直すと、確認メールを再送できます）。';
   if (message.includes('User not found')) return 'ユーザーが見つかりませんでした。';
   return `エラー: ${message}`;
 }
@@ -40,6 +41,8 @@ export default function LoginPage() {
   // Member login / sign-up / password reset (behaviour unchanged).
   const handleAuth = async (event: React.FormEvent) => {
     event.preventDefault();
+    // Sign-up creates a profile row (auth trigger), so it pauses during maintenance.
+    if (mode === 'signup' && blockedByMaintenance((m) => showMessage(m, true))) return;
     if (mode === 'signup' && !agreed) { showMessage('利用規約とプライバシーポリシーへの同意が必要です。', true); return; }
     setLoading(true);
     setMessage('');
@@ -53,8 +56,18 @@ export default function LoginPage() {
         return;
       }
       if (mode === 'signup') {
-        const { error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/mypage` },
+        });
         if (error) throw error;
+        if (!data.session) {
+          // "Confirm email" is on: the account becomes usable only after the link in the e-mail is opened.
+          // (Supabase answers the same way for an already registered address, so nothing is revealed.)
+          showMessage('確認メールを送信しました。\nメール内のリンクを開いて登録を完了してください。\n届かない場合は迷惑メールフォルダもご確認ください。', false);
+          return;
+        }
         showMessage('登録が完了しました。', false);
         setTimeout(() => { router.push('/'); router.refresh(); }, 1000);
       } else {
