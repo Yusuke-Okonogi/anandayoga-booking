@@ -1,10 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+import { enforceRateLimit, requireAdmin } from '@/lib/server/security';
 
 const normalizeString = (str: string) => {
   if (!str) return '';
@@ -16,9 +11,15 @@ const normalizeString = (str: string) => {
     .trim();
 };
 
-export async function POST() {
+export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, 'calendar-sync', 5, 60_000);
+  if (limited) return limited;
+  const auth = await requireAdmin(request);
+  if ('error' in auth) return auth.error;
+  const supabase = auth.admin;
   const apiKey = process.env.GOOGLE_CALENDAR_API_KEY;
   const calendarId = process.env.GOOGLE_CALENDAR_ID;
+  const calendarApiBase = process.env.GOOGLE_CALENDAR_API_BASE_URL || 'https://www.googleapis.com/calendar/v3';
 
   if (!apiKey || !calendarId) {
     return NextResponse.json({ error: 'API Key or Calendar ID is missing' }, { status: 500 });
@@ -33,11 +34,11 @@ export async function POST() {
 
     let pageToken = '';
     let count = 0;
-    let deletedCount = 0;
-    let lastError = null;
+    let skippedCancelledCount = 0;
+    const syncErrors: string[] = [];
 
     do {
-      let url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?key=${apiKey}&timeMin=${startDate.toISOString()}&timeMax=${endDate.toISOString()}&singleEvents=true&orderBy=startTime&showDeleted=true&maxResults=2500`;
+      let url = `${calendarApiBase}/calendars/${encodeURIComponent(calendarId)}/events?key=${apiKey}&timeMin=${startDate.toISOString()}&timeMax=${endDate.toISOString()}&singleEvents=true&orderBy=startTime&showDeleted=true&maxResults=2500`;
       
       if (pageToken) {
         url += `&pageToken=${pageToken}`;
@@ -45,6 +46,7 @@ export async function POST() {
       
       console.log('Fetching Google Calendar Page...');
       const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`Google Calendar request failed (${res.status})`);
       const data = await res.json();
 
       if (data.error) {
@@ -56,12 +58,8 @@ export async function POST() {
       
       for (const event of events) {
         if (event.status === 'cancelled') {
-          const { error } = await supabase
-            .from('lessons')
-            .delete()
-            .eq('google_calendar_event_id', event.id);
-
-          if (!error) deletedCount++;
+          // Phase 0: Google側の削除・キャンセルをDBの物理削除へ反映しない。
+          skippedCancelledCount++;
           continue; 
         }
 
@@ -157,7 +155,7 @@ export async function POST() {
 
         if (error) {
           console.error('Supabase Upsert Error:', error);
-          lastError = error.message;
+          syncErrors.push(`${event.id}: ${error.message}`);
         } else {
           count++;
         }
@@ -167,13 +165,24 @@ export async function POST() {
 
     } while (pageToken);
 
+    if (syncErrors.length > 0) {
+      return NextResponse.json({
+        error: 'Calendar sync completed with database errors',
+        updatedCount: count,
+        skippedCancelledCount,
+        failedCount: syncErrors.length,
+      }, { status: 502 });
+    }
+
     return NextResponse.json({ 
       success: true, 
-      message: `${count}件更新、${deletedCount}件削除` + (lastError ? ` (一部エラー: ${lastError})` : '')
+      message: `${count}件更新、キャンセル済み${skippedCancelledCount}件は安全のため削除を保留`,
+      updatedCount: count,
+      skippedCancelledCount,
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Sync Error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Sync failed' }, { status: 500 });
   }
 }

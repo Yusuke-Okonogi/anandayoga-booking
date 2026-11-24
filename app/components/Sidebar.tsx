@@ -4,11 +4,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { authHeaders } from '@/lib/client/auth-fetch';
+import { isAppRoute } from '@/lib/ui/routes';
+import { Icon, type IconName } from '@/app/components/ui/Icons';
+import { useCurrentProfile } from '@/lib/client/current-profile';
 
-export default function Sidebar() {
+export default function Sidebar({ force = false }: { force?: boolean }) {
   const pathname = usePathname();
-  const [user, setUser] = useState<any>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  // Shared, server-verified profile (one /api/me request for all nav components).
+  const { userId: user, profile, sessionEmail } = useCurrentProfile();
   const [activeSection, setActiveSection] = useState('');
 
   const [contactModalOpen, setContactModalOpen] = useState(false);
@@ -16,35 +20,6 @@ export default function Sidebar() {
   const [sendingContact, setSendingContact] = useState(false);
 
   useEffect(() => {
-    const checkUser = async () => {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        const currentUser = session?.user ?? null;
-        setUser(currentUser);
-        
-        if (currentUser) {
-          const { data: profile, error } = await supabase
-            .from('profiles')
-            .select('role, full_name, email')
-            .eq('id', currentUser.id)
-            .single();
-          setIsAdmin(!error && profile?.role === 'admin');
-          
-          setContactForm(prev => ({
-            ...prev,
-            name: profile?.full_name || '',
-            email: profile?.email || currentUser.email || ''
-          }));
-        } else {
-          setIsAdmin(false);
-        }
-      } catch (e) {
-        console.error("Auth check failed", e);
-      }
-    };
-
-    checkUser();
-
     if (pathname === '/') {
       const observerOptions = { root: null, rootMargin: '-40% 0px -50% 0px', threshold: 0 };
       const observerCallback = (entries: IntersectionObserverEntry[]) => {
@@ -62,11 +37,7 @@ export default function Sidebar() {
       setActiveSection('');
     }
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') checkUser();
-    });
-
-    return () => authListener.subscription.unsubscribe();
+    return undefined;
   }, [pathname]);
 
   const handleContactSubmit = async (e: React.FormEvent) => {
@@ -75,11 +46,11 @@ export default function Sidebar() {
     try {
       const res = await fetch('/api/send-email', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: user ? await authHeaders(true) : { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           type: 'contact',
-          userEmail: contactForm.email,
-          userName: contactForm.name,
+          userEmail: user ? (profile?.email || sessionEmail || '') : contactForm.email,
+          userName: user ? (profile?.full_name || '') : contactForm.name,
           contactSubject: contactForm.subject,
           contactBody: contactForm.body
         }),
@@ -88,75 +59,49 @@ export default function Sidebar() {
       alert('お問い合わせを送信しました。');
       setContactModalOpen(false);
       setContactForm(prev => ({ ...prev, subject: '', body: '' }));
-    } catch (err) {
+    } catch {
       alert('送信に失敗しました。');
     }
     setSendingContact(false);
   };
 
   // 通常メニュー（管理画面を除外）
-  const menuItems = [
-    { href: "/#news", label: "お知らせ", id: "news" },
-    { href: "/#class", label: "クラス", id: "class" },
-    { href: "/#price", label: "料金", id: "price" },
-    { href: "/#trial", label: "体験レッスン", id: "trial" },
-    { href: "/#access", label: "アクセス", id: "access" },
-    { href: "/#instructor", label: "講師紹介", id: "instructor" },
-    { href: "/program", label: "養成講座" },
+  const menuItems: { href: string; label: string; id?: string; icon: IconName }[] = [
+    { href: "/", label: "ホーム", icon: "home" },
+    { href: "/#class", label: "クラス・スケジュール", id: "class", icon: "calendar" },
+    { href: "/#trial", label: "体験レッスン", id: "trial", icon: "check" },
+    { href: "/#price", label: "料金", id: "price", icon: "notice" },
+    { href: "/#instructor", label: "講師紹介", id: "instructor", icon: "users" },
+    { href: "/#access", label: "アクセス", id: "access", icon: "external" },
+    { href: "/#news", label: "お知らせ", id: "news", icon: "info" },
   ];
 
+  if (!force && isAppRoute(pathname)) return null;
+
   return (
-    <div className="hidden md:flex flex-col fixed top-0 left-0 h-screen w-[280px] p-4 z-50 pointer-events-none">
-      <aside className="w-full h-full bg-white rounded-3xl shadow-xl flex flex-col pointer-events-auto overflow-hidden border border-stone-100 relative">
+    <div className="hidden lg:flex flex-col fixed top-0 left-0 h-screen w-[302px] p-4 z-50 pointer-events-none">
+      <aside className="w-[270px] h-full bg-white rounded-[24px] shadow-[0_12px_32px_rgba(28,25,20,0.14)] flex flex-col pointer-events-auto overflow-hidden border border-stone-200 relative">
         
         {/* ヘッダーセクション（ロゴ＋管理者ステータス） */}
-        <div className={`px-4 py-4 border-b transition-all duration-500 ${isAdmin ? 'bg-stone-900 border-stone-800' : 'bg-white border-stone-50'}`}>
-          <Link href="/" className="flex flex-col items-center gap-2 hover:opacity-80 transition shrink-0" onClick={() => setActiveSection('')}>
-            {isAdmin && (
-              <div className="flex flex-col items-center mb-1">
-                <span className="text-[12px] font-bold text-[#EEA51A] tracking-[0.1em] bg-[#EEA51A]/10 px-4 py-1 rounded-full border border-[#EEA51A]/40 shadow-[0_0_15px_rgba(238,165,26,0.15)] animate-pulse">
-                  管理者ログイン中
-                </span>
-              </div>
-            )}
-            <img 
-              src="/img/logo.png" 
-              alt="Ananda Yoga" 
-              className={`h-7 w-auto object-contain transition-all ${isAdmin ? 'brightness-0 invert' : ''}`} 
-            />
-            <div className={`flex items-center justify-center gap-3 transition-all ${isAdmin ? 'opacity-40 brightness-0 invert' : 'opacity-40'}`}>
-              <img src="/img/rys200.png" alt="RYS200" className="h-8 w-auto object-contain" />
-              <img src="/img/yoga_alliance.png" alt="Yoga Alliance" className="h-8 w-auto object-contain" />
+        <div className="px-[14px] pt-[18px] bg-white">
+          <Link href="/" className="block hover:opacity-80 transition shrink-0" onClick={() => setActiveSection('')}>
+            <div className="grid grid-cols-[3fr_1fr_1fr] items-center gap-2 w-full">
+              <img src="/img/logo.png" alt="Ananda Yoga" className="w-full h-[34px] object-contain object-left" />
+              <img src="/img/rys200.png" alt="RYS200" className="w-full h-[34px] object-contain" />
+              <img src="/img/yoga_alliance.png" alt="Yoga Alliance" className="w-full h-[34px] object-contain" />
             </div>
           </Link>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-4 py-4 [&::-webkit-scrollbar]:hidden">
-          {/* ★ 管理画面専用枠（一番上に表示） */}
-          {isAdmin && (
-            <div className="mb-6 px-2">
-              <Link 
-                href="/admin" 
-                className={`flex items-center gap-3 w-full p-2 rounded-2xl border transition-all duration-200 ${pathname.startsWith('/admin') ? 'bg-stone-900 text-white border-stone-900 shadow-md' : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'}`}
-              >
-                <div className={`p-2 rounded-lg ${pathname.startsWith('/admin') ? 'bg-[#EEA51A]' : 'bg-stone-100'}`}>
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={pathname.startsWith('/admin') ? 'text-white' : 'text-stone-500'}><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
-                </div>
-                <span className="text-sm font-bold">管理画面へ</span>
-              </Link>
-            </div>
-          )}
-
-          <p className="px-2 mb-3 text-[10px] font-bold text-stone-400 tracking-widest uppercase">メニュー</p>
-          <div className="grid grid-cols-2">
-            {menuItems.map((item, index) => (
+        <nav className="flex-1 overflow-y-auto px-[14px] pt-[26px] pb-5 [&::-webkit-scrollbar]:hidden">
+          <div className="grid grid-cols-1 gap-1">
+            {menuItems.map((item) => (
               <NavItem 
                 key={item.label}
                 href={item.href} 
                 label={item.label} 
-                active={item.id ? (pathname === '/' && activeSection === item.id) : pathname === item.href}
-                index={index}
-                total={menuItems.length}
+                active={item.id ? (pathname === '/' && activeSection === item.id) : (item.href === '/' ? pathname === '/' && !activeSection : pathname === item.href)}
+                icon={item.icon}
                 onClick={() => item.id && setActiveSection(item.id)}
               />
             ))}
@@ -164,30 +109,31 @@ export default function Sidebar() {
         </nav>
 
         {/* フッター（予約・問合せ・ログイン） */}
-        <div className="p-6 bg-stone-50 border-t border-stone-100 mt-auto rounded-b-3xl space-y-2">
-          <Link href="/booking" className="block w-full py-3 rounded-2xl transition-all duration-200 text-sm font-bold text-center bg-[#EEA51A] text-white shadow-md hover:bg-[#D99000] active:scale-95 transform">
-            予約カレンダー
+        <div className="p-4 bg-white border-t border-stone-200 mt-auto space-y-2.5">
+          <Link href="/booking" className="block w-full py-3 rounded-[6px] transition-colors text-sm font-bold text-center bg-[#EEA51A] text-stone-950 hover:bg-[#D99000]">
+            レッスン予約
           </Link>
-          <button onClick={() => setContactModalOpen(true)} className="block w-full py-3 rounded-xl transition-all duration-200 text-xs font-bold text-center bg-white border border-stone-200 text-stone-600 hover:bg-stone-100 active:scale-95 transform">
-            お問合せ
-          </button>
           {user ? (
             <div className="flex gap-2 w-full">
-              <Link href="/mypage" className={`flex-1 flex flex-col items-center justify-center py-2 rounded-xl border transition-all ${pathname === '/mypage' ? 'bg-[#EEA51A] border-[#EEA51A] text-white' : 'bg-white border-stone-200 text-stone-500 hover:bg-stone-100'}`}>
+              <Link
+                href="/mypage"
+                className={`sidebar-mypage-link flex-1 flex items-center justify-center gap-2 py-2.5 rounded-[6px] border transition-colors text-xs font-bold ${pathname === '/mypage' ? 'is-active bg-[#1d1d1b] border-[#1d1d1b]' : 'bg-white border-stone-300 text-stone-600 hover:bg-stone-50'}`}
+              >
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                <span className="text-[8px] mt-0.5 font-bold uppercase">Mypage</span>
+                <span>マイページ</span>
               </Link>
-              <button onClick={async () => { await supabase.auth.signOut(); window.location.href = '/'; }} className="flex-1 flex flex-col items-center justify-center py-2 bg-stone-200 rounded-xl text-stone-500 hover:bg-stone-300 transition">
+              <button onClick={async () => { await supabase.auth.signOut(); window.location.href = '/'; }} className="w-11 flex items-center justify-center rounded-[6px] border border-stone-300 bg-white text-stone-500 hover:bg-stone-50 transition" aria-label="ログアウト">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                <span className="text-[8px] mt-0.5 font-bold uppercase">Logout</span>
               </button>
             </div>
           ) : (
-            <Link href="/login" className="block w-full py-3 bg-stone-800 text-white text-center rounded-xl font-bold text-[10px] shadow-sm hover:bg-stone-700 transition">
+            <Link href="/login" className="block w-full py-2.5 rounded-[6px] bg-white border border-stone-300 text-stone-800 text-center font-bold text-xs hover:bg-stone-50 transition">
               ログイン
             </Link>
           )}
-          <p className="text-[9px] text-center text-stone-400 pt-2 tracking-wider font-medium uppercase">© 2026 ANANDA YOGA</p>
+          <button onClick={() => setContactModalOpen(true)} className="block w-full py-1.5 text-xs text-stone-500 hover:text-stone-900 underline underline-offset-4">
+            お問い合わせ
+          </button>
         </div>
 
         {/* お問い合わせモーダル */}
@@ -236,15 +182,13 @@ export default function Sidebar() {
   );
 }
 
-function NavItem({ href, label, active, index, total, onClick }: any) {
-  const isLeftColumn = index % 2 === 0;
-  const isLastRow = index >= total - (total % 2 === 0 ? 2 : 1);
+function NavItem({ href, label, active, icon, onClick }: { href: string; label: string; active: boolean; icon: IconName; onClick?: () => void }) {
   return (
     <Link href={href || '#'} onClick={onClick} className="w-full h-full block">
-      <div className={`flex items-center justify-center py-4 px-1 transition-all duration-200 border-stone-100 w-full h-full
-        ${isLeftColumn ? 'border-r' : ''} ${!isLastRow ? 'border-b' : ''}
-        ${active ? 'bg-[#FFF8E1]/60 text-[#EEA51A] font-bold' : 'text-stone-600 hover:bg-stone-50/50 hover:text-stone-900'}`}>
-        <span className="text-[12px] tracking-tight text-center leading-tight">{label}</span>
+      <div className={`flex items-center gap-3 min-h-10 px-3 rounded-[4px] transition-colors w-full
+        ${active ? 'bg-[#1d1d1b] text-white font-bold' : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900'}`}>
+        <Icon name={icon} size={19} />
+        <span className="text-[13px] leading-tight">{label}</span>
       </div>
     </Link>
   );

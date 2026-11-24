@@ -1,0 +1,504 @@
+<!DOCTYPE html><html lang="ja"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ananda 管理 — 会員</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#FAF9F7',
+            surface: '#FFFFFF',
+            'surface-tint': '#F3F2EE',
+            ink: '#18181B',
+            'ink-muted': '#52525B',
+            hairline: '#E2E1DC',
+            'hairline-strong': '#C4C2BA',
+            accent: '#1E3A5F',
+            'accent-hover': '#162C49',
+            'accent-soft': '#EFF6FF',
+            amber: '#92400E',
+            'amber-soft': '#FEF3C7',
+            emerald: '#047857',
+            'emerald-soft': '#ECFDF5',
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', '"Noto Sans JP"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+JP:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,300,0,0&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-paper text-ink font-sans antialiased">
+  <div class="min-h-[1024px] flex flex-col md:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Sidebar (Floating panel design) -->
+    <div class="hidden md:block md:w-[228px] shrink-0 p-4 pr-0">
+      <aside class="sticky top-4 h-[calc(1024px-2rem)] max-h-[680px] min-h-[540px] bg-surface border border-hairline rounded-2xl flex flex-col justify-between p-3.5" data-stitch-vh="h-[calc(1024px-2rem)]===h-[calc(100vh-2rem)]">
+      <div class="flex flex-col">
+        <!-- Workspace Identity -->
+        <div class="px-2 pt-1 pb-5 flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-md bg-ink text-white flex items-center justify-center text-[13px] font-bold shrink-0">A</span>
+          <span class="text-[14px] font-bold tracking-tight text-ink whitespace-nowrap">Ananda管理</span>
+        </div>
+
+        <!-- Primary Navigation (Active: 会員管理) -->
+        <nav class="flex flex-col gap-1 text-[13px]" aria-label="サイドナビゲーション">
+          <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded-full text-ink-muted hover:text-ink hover:bg-surface-tint transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2">
+            <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="nav-dashboard">
+              <span class="material-symbols-outlined text-[18px]">home</span>
+            </span>
+            <span class="whitespace-nowrap">ダッシュボード</span>
+          </a>
+          <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded-full text-ink-muted hover:text-ink hover:bg-surface-tint transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2">
+            <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="nav-lessons">
+              <span class="material-symbols-outlined text-[18px]">calendar_today</span>
+            </span>
+            <span class="whitespace-nowrap">レッスン管理</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-2.5 px-3 py-2.5 rounded-full bg-ink text-white font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2">
+            <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="nav-members">
+              <span class="material-symbols-outlined text-[18px]">group</span>
+            </span>
+            <span class="whitespace-nowrap">会員管理</span>
+          </a>
+          <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded-full text-ink-muted hover:text-ink hover:bg-surface-tint transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2">
+            <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="nav-notices">
+              <span class="material-symbols-outlined text-[18px]">notifications</span>
+            </span>
+            <span class="whitespace-nowrap">お知らせ</span>
+          </a>
+          <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded-full text-ink-muted hover:text-ink hover:bg-surface-tint transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2">
+            <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="nav-settings">
+              <span class="material-symbols-outlined text-[18px]">settings</span>
+            </span>
+            <span class="whitespace-nowrap">設定</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom ANANDA BASE & Account Strip -->
+      <div class="border-t border-hairline pt-3.5 flex flex-col gap-3">
+        <a href="#" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-hairline bg-paper text-[12px] font-medium text-ink-muted hover:text-ink hover:border-hairline-strong transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2">
+          <span class="inline-flex items-center gap-2 min-w-0">
+            <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="nav-base">
+              <span class="material-symbols-outlined text-[16px]">login</span>
+            </span>
+            <span class="tracking-wide whitespace-nowrap">ANANDA BASE</span>
+          </span>
+          <span class="material-symbols-outlined text-[14px] shrink-0">north_east</span>
+        </a>
+        <div class="px-1.5 flex items-center gap-2.5 text-[12px] text-ink-muted">
+          <span class="w-6 h-6 rounded-full bg-surface-tint border border-hairline flex items-center justify-center shrink-0" data-icon-slot="nav-account">
+            <span class="material-symbols-outlined text-[15px]">person</span>
+          </span>
+          <span class="whitespace-nowrap">管理者アカウント</span>
+        </div>
+      </div>
+      </aside>
+    </div>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Utility Bar (Floating rounded-2xl panel aligned with sidebar) -->
+      <div class="pt-4 px-4 sm:px-6 lg:px-8 sticky top-0 z-20">
+        <header class="h-14 max-w-[1200px] mx-auto bg-surface border border-hairline rounded-2xl px-4 sm:px-5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-[13px] min-w-0">
+            <span class="md:hidden w-7 h-7 rounded-md bg-ink text-white flex items-center justify-center text-[12px] font-bold shrink-0">A</span>
+            <span class="hidden sm:inline text-ink-muted">Ananda 管理</span>
+            <span class="hidden sm:inline text-ink-muted">/</span>
+            <span class="font-semibold text-ink whitespace-nowrap">会員</span>
+          </div>
+
+          <button type="button" class="inline-flex items-center gap-2 min-h-9 px-4 py-1.5 rounded-full bg-ink text-white text-[13px] font-medium hover:bg-ink/90 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 shrink-0">
+            <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="header-add-member">
+              <span class="material-symbols-outlined text-[16px]">add</span>
+            </span>
+            <span>会員を追加</span>
+          </button>
+        </header>
+      </div>
+
+      <!-- Main Canvas (1366x768 priority, clean responsive scaling down to 390px) -->
+      <main class="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-8 flex flex-col gap-5">
+        <!-- Page Title Row (26px title, 20px icon, 8px gap) -->
+        <section class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center shrink-0 text-accent" data-icon-slot="title-members">
+                <span class="material-symbols-outlined text-[20px]">group</span>
+              </span>
+              <h1 class="text-[26px] leading-8 font-bold tracking-tight text-ink">会員</h1>
+            </div>
+            <p class="text-[13px] text-ink-muted">会員情報・プラン・タグを管理します。</p>
+          </div>
+          <p class="text-[13px] font-medium text-ink-muted tabular-nums shrink-0">12 / 12名</p>
+        </section>
+
+        <!-- Notice Strip (0px radius, 1px hairline border, 17px line icon) -->
+        <div role="note" class="bg-surface border border-hairline px-4 py-2.5 flex items-center gap-2 text-[13px] text-ink-muted">
+          <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="notice-info">
+            <span class="material-symbols-outlined text-[17px]">info</span>
+          </span>
+          <span class="text-balance">会員の削除は、関連レコードを含む安全性確認が完了するまで無効にしています。</span>
+        </div>
+
+        <!-- Frameless Hairline-Separated Filter Bar -->
+        <section aria-label="会員の絞り込み検索" class="border-y border-hairline py-3.5 flex flex-col lg:flex-row lg:items-center gap-3">
+          <div class="relative flex-1 min-w-0">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none inline-flex items-center" data-icon-slot="search-members">
+              <span class="material-symbols-outlined text-[17px]">search</span>
+            </span>
+            <input type="search" placeholder="氏名・メール・電話・会員番号で検索" aria-label="氏名・メール・電話・会員番号で検索" class="w-full min-h-[36px] pl-9 pr-3 py-1.5 rounded-sm border border-hairline-strong bg-surface text-[13px] text-ink placeholder:text-ink-muted focus:border-accent focus:ring-1 focus:ring-accent">
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <select aria-label="タグフィルター" class="min-h-[36px] pl-3 pr-8 py-1.5 rounded-sm border border-hairline-strong bg-surface text-[13px] text-ink focus:border-accent focus:ring-1 focus:ring-accent">
+              <option selected>すべてのタグ</option>
+              <option>スタッフ</option>
+              <option>養成講座</option>
+              <option>ビジター</option>
+            </select>
+
+            <select aria-label="プランフィルター" class="min-h-[36px] pl-3 pr-8 py-1.5 rounded-sm border border-hairline-strong bg-surface text-[13px] text-ink focus:border-accent focus:ring-1 focus:ring-accent">
+              <option selected>すべてのプラン</option>
+              <option>月4回プラン</option>
+              <option>月8回プラン</option>
+              <option>通い放題プラン</option>
+              <option>回数券のみ</option>
+            </select>
+
+            <select aria-label="養成講座フィルター" class="min-h-[36px] pl-3 pr-8 py-1.5 rounded-sm border border-hairline-strong bg-surface text-[13px] text-ink focus:border-accent focus:ring-1 focus:ring-accent">
+              <option selected>養成講座：すべて</option>
+              <option>受講済</option>
+              <option>受講中</option>
+              <option>未受講</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Frameless Editorial Members Table (Internal horizontal scroll on narrow screens) -->
+        <section aria-label="会員一覧" class="w-full overflow-x-auto">
+          <table class="w-full min-w-[820px] text-left border-collapse">
+            <thead>
+              <tr class="border-b border-hairline text-[12px] font-medium text-ink-muted">
+                <th scope="col" class="py-2.5 pr-4 font-medium whitespace-nowrap">会員</th>
+                <th scope="col" class="py-2.5 px-3 font-medium whitespace-nowrap">会員番号</th>
+                <th scope="col" class="py-2.5 px-3 font-medium whitespace-nowrap">電話</th>
+                <th scope="col" class="py-2.5 px-3 font-medium whitespace-nowrap">プラン</th>
+                <th scope="col" class="py-2.5 px-3 font-medium whitespace-nowrap">タグ</th>
+                <th scope="col" class="py-2.5 px-3 font-medium whitespace-nowrap">養成講座</th>
+                <th scope="col" class="py-2.5 pl-3 text-right font-medium whitespace-nowrap">操作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-hairline text-[14px]">
+              <!-- Row 1 -->
+              <tr class="hover:bg-surface-tint/60 transition-colors">
+                <td class="py-3.5 pr-4">
+                  <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 border border-hairline bg-surface-tint text-[12px] font-bold text-ink flex items-center justify-center shrink-0">開</span>
+                    <div class="min-w-0">
+                      <span class="block text-[14px] font-bold text-ink">開発 管理者</span>
+                      <span class="block text-[12px] font-mono text-ink-muted">dev-admin@example.test</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">10001</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink-muted whitespace-nowrap">—</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink-muted whitespace-nowrap">未設定</td>
+                <td class="py-3.5 px-3 whitespace-nowrap">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-surface-tint border border-hairline text-[12px] font-medium text-ink-muted">スタッフ</span>
+                </td>
+                <td class="py-3.5 px-3 whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-emerald-soft border border-emerald/20 text-[12px] font-semibold text-emerald">
+                    <span class="w-1.5 h-1.5 bg-emerald"></span>
+                    受講済
+                  </span>
+                </td>
+                <td class="py-3.5 pl-3 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <button type="button" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline-strong bg-surface text-[13px] font-medium text-ink hover:border-ink transition-colors">
+                      <span class="material-symbols-outlined text-[16px] text-ink-muted">tune</span>
+                      <span>詳細・編集</span>
+                    </button>
+                    <button type="button" disabled class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline bg-surface-tint text-[13px] font-medium text-ink-muted cursor-not-allowed">
+                      削除
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Row 2 -->
+              <tr class="hover:bg-surface-tint/60 transition-colors">
+                <td class="py-3.5 pr-4">
+                  <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 border border-hairline bg-surface-tint text-[12px] font-bold text-ink flex items-center justify-center shrink-0">開</span>
+                    <div class="min-w-0">
+                      <span class="block text-[14px] font-bold text-ink">開発 会員</span>
+                      <span class="block text-[12px] font-mono text-ink-muted">dev-member@example.test</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">10003</td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">090-0000-0000</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink whitespace-nowrap">月4回プラン</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink-muted whitespace-nowrap">—</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink-muted whitespace-nowrap">未受講</td>
+                <td class="py-3.5 pl-3 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <button type="button" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline-strong bg-surface text-[13px] font-medium text-ink hover:border-ink transition-colors">
+                      <span class="material-symbols-outlined text-[16px] text-ink-muted">tune</span>
+                      <span>詳細・編集</span>
+                    </button>
+                    <button type="button" disabled class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline bg-surface-tint text-[13px] font-medium text-ink-muted cursor-not-allowed">
+                      削除
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Row 3 -->
+              <tr class="hover:bg-surface-tint/60 transition-colors">
+                <td class="py-3.5 pr-4">
+                  <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 border border-hairline bg-surface-tint text-[12px] font-bold text-ink flex items-center justify-center shrink-0">青</span>
+                    <div class="min-w-0">
+                      <span class="block text-[14px] font-bold text-ink">青木 さくら</span>
+                      <span class="block text-[12px] font-mono text-ink-muted">dummy-member-01@example.test</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">10005</td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">080-0000-1000</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink whitespace-nowrap">月4回プラン</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink-muted whitespace-nowrap">—</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink-muted whitespace-nowrap">未受講</td>
+                <td class="py-3.5 pl-3 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <button type="button" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline-strong bg-surface text-[13px] font-medium text-ink hover:border-ink transition-colors">
+                      <span class="material-symbols-outlined text-[16px] text-ink-muted">tune</span>
+                      <span>詳細・編集</span>
+                    </button>
+                    <button type="button" disabled class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline bg-surface-tint text-[13px] font-medium text-ink-muted cursor-not-allowed">
+                      削除
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Row 4 -->
+              <tr class="hover:bg-surface-tint/60 transition-colors">
+                <td class="py-3.5 pr-4">
+                  <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 border border-hairline bg-surface-tint text-[12px] font-bold text-ink flex items-center justify-center shrink-0">石</span>
+                    <div class="min-w-0">
+                      <span class="block text-[14px] font-bold text-ink">石田 はると</span>
+                      <span class="block text-[12px] font-mono text-ink-muted">dummy-member-02@example.test</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">10007</td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">080-0000-1001</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink whitespace-nowrap">月8回プラン</td>
+                <td class="py-3.5 px-3 whitespace-nowrap">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-surface-tint border border-hairline text-[12px] font-medium text-ink-muted">養成講座</span>
+                </td>
+                <td class="py-3.5 px-3 whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-accent-soft border border-accent/20 text-[12px] font-semibold text-accent">
+                    <span class="w-1.5 h-1.5 bg-accent"></span>
+                    受講中
+                  </span>
+                </td>
+                <td class="py-3.5 pl-3 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <button type="button" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline-strong bg-surface text-[13px] font-medium text-ink hover:border-ink transition-colors">
+                      <span class="material-symbols-outlined text-[16px] text-ink-muted">tune</span>
+                      <span>詳細・編集</span>
+                    </button>
+                    <button type="button" disabled class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline bg-surface-tint text-[13px] font-medium text-ink-muted cursor-not-allowed">
+                      削除
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Row 5 -->
+              <tr class="hover:bg-surface-tint/60 transition-colors">
+                <td class="py-3.5 pr-4">
+                  <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 border border-hairline bg-surface-tint text-[12px] font-bold text-ink flex items-center justify-center shrink-0">上</span>
+                    <div class="min-w-0">
+                      <span class="block text-[14px] font-bold text-ink">上野 みお</span>
+                      <span class="block text-[12px] font-mono text-ink-muted">dummy-member-03@example.test</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">10009</td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">080-0000-1002</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink whitespace-nowrap">通い放題プラン</td>
+                <td class="py-3.5 px-3 whitespace-nowrap">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-surface-tint border border-hairline text-[12px] font-medium text-ink-muted">養成講座</span>
+                </td>
+                <td class="py-3.5 px-3 whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-emerald-soft border border-emerald/20 text-[12px] font-semibold text-emerald">
+                    <span class="w-1.5 h-1.5 bg-emerald"></span>
+                    受講済
+                  </span>
+                </td>
+                <td class="py-3.5 pl-3 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <button type="button" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline-strong bg-surface text-[13px] font-medium text-ink hover:border-ink transition-colors">
+                      <span class="material-symbols-outlined text-[16px] text-ink-muted">tune</span>
+                      <span>詳細・編集</span>
+                    </button>
+                    <button type="button" disabled class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline bg-surface-tint text-[13px] font-medium text-ink-muted cursor-not-allowed">
+                      削除
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Row 6 -->
+              <tr class="hover:bg-surface-tint/60 transition-colors">
+                <td class="py-3.5 pr-4">
+                  <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 border border-hairline bg-surface-tint text-[12px] font-bold text-ink flex items-center justify-center shrink-0">遠</span>
+                    <div class="min-w-0">
+                      <span class="block text-[14px] font-bold text-ink">遠藤 そうた</span>
+                      <span class="block text-[12px] font-mono text-ink-muted">dummy-member-04@example.test</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">10011</td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">080-0000-1003</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink whitespace-nowrap">回数券のみ</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink-muted whitespace-nowrap">—</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink-muted whitespace-nowrap">未受講</td>
+                <td class="py-3.5 pl-3 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <button type="button" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline-strong bg-surface text-[13px] font-medium text-ink hover:border-ink transition-colors">
+                      <span class="material-symbols-outlined text-[16px] text-ink-muted">tune</span>
+                      <span>詳細・編集</span>
+                    </button>
+                    <button type="button" disabled class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline bg-surface-tint text-[13px] font-medium text-ink-muted cursor-not-allowed">
+                      削除
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Row 7 (Visitor with 会員に切替 action) -->
+              <tr class="hover:bg-surface-tint/60 transition-colors">
+                <td class="py-3.5 pr-4">
+                  <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 border border-hairline bg-surface-tint text-[12px] font-bold text-ink flex items-center justify-center shrink-0">大</span>
+                    <div class="min-w-0">
+                      <span class="block text-[14px] font-bold text-ink">大川 ゆい</span>
+                      <span class="block text-[12px] font-mono text-ink-muted">dummy-member-05@example.test</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">10013</td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">080-0000-1004</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink whitespace-nowrap">月4回プラン</td>
+                <td class="py-3.5 px-3 whitespace-nowrap">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-amber-soft border border-amber/20 text-[12px] font-semibold text-amber">ビジター</span>
+                </td>
+                <td class="py-3.5 px-3 text-[13px] text-ink-muted whitespace-nowrap">未受講</td>
+                <td class="py-3.5 pl-3 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <button type="button" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline-strong bg-surface text-[13px] font-medium text-ink hover:border-ink transition-colors">
+                      <span class="material-symbols-outlined text-[16px] text-ink-muted">tune</span>
+                      <span>詳細・編集</span>
+                    </button>
+                    <button type="button" class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-sm border border-accent/30 bg-accent-soft text-[13px] font-medium text-accent hover:bg-accent hover:text-white transition-colors">
+                      会員に切替
+                    </button>
+                    <button type="button" disabled class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline bg-surface-tint text-[13px] font-medium text-ink-muted cursor-not-allowed">
+                      削除
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Row 8 -->
+              <tr class="hover:bg-surface-tint/60 transition-colors">
+                <td class="py-3.5 pr-4">
+                  <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 border border-hairline bg-surface-tint text-[12px] font-bold text-ink flex items-center justify-center shrink-0">加</span>
+                    <div class="min-w-0">
+                      <span class="block text-[14px] font-bold text-ink">加藤 れん</span>
+                      <span class="block text-[12px] font-mono text-ink-muted">dummy-member-06@example.test</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">10015</td>
+                <td class="py-3.5 px-3 font-mono text-[13px] tabular-nums text-ink whitespace-nowrap">080-0000-1005</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink whitespace-nowrap">月8回プラン</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink-muted whitespace-nowrap">—</td>
+                <td class="py-3.5 px-3 text-[13px] text-ink-muted whitespace-nowrap">未受講</td>
+                <td class="py-3.5 pl-3 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <button type="button" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline-strong bg-surface text-[13px] font-medium text-ink hover:border-ink transition-colors">
+                      <span class="material-symbols-outlined text-[16px] text-ink-muted">tune</span>
+                      <span>詳細・編集</span>
+                    </button>
+                    <button type="button" disabled class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-sm border border-hairline bg-surface-tint text-[13px] font-medium text-ink-muted cursor-not-allowed">
+                      削除
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation (390px) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-surface border-t border-hairline px-2 py-2 flex items-center justify-around z-30" aria-label="モバイルナビゲーション">
+      <a href="#" class="flex flex-col items-center gap-0.5 px-3 py-1 text-ink-muted">
+        <span class="material-symbols-outlined text-[19px]">home</span>
+        <span class="text-[11px]">ホーム</span>
+      </a>
+      <a href="#" class="flex flex-col items-center gap-0.5 px-3 py-1 text-ink-muted">
+        <span class="material-symbols-outlined text-[19px]">calendar_today</span>
+        <span class="text-[11px]">レッスン</span>
+      </a>
+      <a href="#" aria-current="page" class="flex flex-col items-center gap-0.5 px-3 py-1 text-accent">
+        <span class="material-symbols-outlined text-[19px]">group</span>
+        <span class="text-[11px] font-semibold">会員</span>
+      </a>
+      <a href="#" class="flex flex-col items-center gap-0.5 px-3 py-1 text-ink-muted">
+        <span class="material-symbols-outlined text-[19px]">notifications</span>
+        <span class="text-[11px]">お知らせ</span>
+      </a>
+      <a href="#" class="flex flex-col items-center gap-0.5 px-3 py-1 text-ink-muted">
+        <span class="material-symbols-outlined text-[19px]">settings</span>
+        <span class="text-[11px]">設定</span>
+      </a>
+    </nav>
+  </div>
+
+
+</body></html>

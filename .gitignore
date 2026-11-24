@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.vercel
+
+# local dev-server output dirs (NEXT_DIST_DIR variants)
+/.next-*/

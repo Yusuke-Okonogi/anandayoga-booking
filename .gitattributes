@@ -1,0 +1,7 @@
+# Release tooling and SQL must keep LF line endings on every checkout:
+# - shell scripts run inside Linux containers (CRLF breaks bash);
+# - docs/production-release-procedure.md records SHA-256 values of these files.
+*.sh                        text eol=lf
+scripts/release/*           text eol=lf
+scripts/*.mjs               text eol=lf
+supabase/**/*.sql           text eol=lf

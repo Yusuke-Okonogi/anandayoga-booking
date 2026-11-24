@@ -1,76 +1,42 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { usePathname } from 'next/navigation';
+import { authHeaders } from '@/lib/client/auth-fetch';
+import { isAppRoute } from '@/lib/ui/routes';
+import { useCurrentProfile } from '@/lib/client/current-profile';
+import { MobileMenuButton } from './MobileMenuButton';
 
-export default function MobileHeader() {
+export default function MobileHeader({ force = false }: { force?: boolean }) {
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [user, setUser] = useState<any>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  // Shared, server-verified profile (one /api/me request for all nav components).
+  const { userId: user, profile, sessionEmail } = useCurrentProfile();
   
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [contactForm, setContactForm] = useState({ name: '', email: '', subject: '', body: '' });
   const [sendingContact, setSendingContact] = useState(false);
-
-  // ★ 認証チェックと監視の設定（pathnameを依存配列から外して無限ループを防止）
-  useEffect(() => {
-    let isMounted = true; // メモリリーク防止フラグ
-
-    const checkUser = async () => {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!isMounted) return;
-
-        const currentUser = session?.user ?? null;
-        setUser(currentUser);
-
-        if (currentUser) {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('role, full_name, email')
-            .eq('id', currentUser.id)
-            .single();
-          
-          if (isMounted && profile) {
-            setIsAdmin(profile.role === 'admin');
-            setContactForm(prev => ({
-              ...prev,
-              name: profile.full_name || '',
-              email: profile.email || currentUser.email || ''
-            }));
-          }
-        } else {
-          if (isMounted) {
-            setIsAdmin(false);
-            setContactForm({ name: '', email: '', subject: '', body: '' });
-          }
-        }
-      } catch (error) {
-        console.error("Auth check error:", error);
-      }
-    };
-
-    checkUser();
-
-    // ★ 認証状態の変化を監視（SIGNED_IN / SIGNED_OUT のみに反応）
-    const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
-        checkUser();
-      }
-    });
-
-    return () => {
-      isMounted = false; // クリーンアップ
-      authListener.subscription.unsubscribe();
-    };
-  }, []); // 依存配列を空にすることで、ページ遷移ごとの再登録を防ぐ
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
 
   // メニュー開閉時のスクロール制御
   useEffect(() => {
     document.body.style.overflow = isMenuOpen ? 'hidden' : '';
+    if (!isMenuOpen) return;
+    drawerRef.current?.querySelector<HTMLElement>('a, button')?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+      document.body.style.overflow = '';
+    };
   }, [isMenuOpen]);
 
   // ★ ページ遷移時にメニューを閉じる処理（これのみ pathname を監視）
@@ -91,11 +57,11 @@ export default function MobileHeader() {
     try {
       const res = await fetch('/api/send-email', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: user ? await authHeaders(true) : { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           type: 'contact',
-          userEmail: contactForm.email,
-          userName: contactForm.name,
+          userEmail: user ? (profile?.email || sessionEmail || '') : contactForm.email,
+          userName: user ? (profile?.full_name || '') : contactForm.name,
           contactSubject: contactForm.subject,
           contactBody: contactForm.body
         }),
@@ -103,40 +69,32 @@ export default function MobileHeader() {
       if (!res.ok) throw new Error();
       alert('送信しました。');
       setContactModalOpen(false);
-    } catch (err) {
+    } catch {
       alert('送信に失敗しました。');
     }
     setSendingContact(false);
   };
 
-  const menuItems = [
-    { href: "/#news", label: "お知らせ" },
+  const menuItems: { href: string; label: string }[] = [
+    { href: "/", label: "ホーム" },
     { href: "/#class", label: "クラス" },
-    { href: "/#price", label: "料金" },
     { href: "/#trial", label: "体験レッスン" },
-    { href: "/#access", label: "アクセス" },
+    { href: "/#price", label: "料金" },
     { href: "/#instructor", label: "講師紹介" },
-    { href: "/program", label: "養成講座" },
+    { href: "/#access", label: "アクセス" },
+    { href: "/#news", label: "お知らせ" },
   ];
+
+  if (!force && isAppRoute(pathname)) return null;
 
   return (
     <>
-      <style jsx global>{`
-        .menu-fab { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-        .menu-fab:not(.open) { animation: pulse-ripple 2s infinite; }
-        @keyframes pulse-ripple {
-          0% { box-shadow: 0 0 0 0 rgba(238, 165, 26, 0.7); }
-          70% { box-shadow: 0 0 0 15px rgba(238, 165, 26, 0); }
-          100% { box-shadow: 0 0 0 0 rgba(238, 165, 26, 0); }
-        }
-      `}</style>
-
       {/* トップヘッダー */}
-      <header className="md:hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-100 h-14 flex items-center justify-between px-4">
+      <header data-global-mobile-header className="lg:hidden sticky top-0 z-40 bg-white border-b border-stone-200 h-14 flex items-center justify-between px-4 shadow-sm">
         <Link href="/">
           <img src="/img/logo.png" alt="Ananda Yoga" className="h-6 w-auto" />
         </Link>
-        {user ? (
+        <div>{user ? (
           <Link href="/mypage" className="bg-[#EEA51A] text-white text-[10px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1 shadow-sm">
             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             マイページ
@@ -145,42 +103,15 @@ export default function MobileHeader() {
           <Link href="/login" className="bg-stone-800 text-white text-[10px] font-bold px-4 py-1.5 rounded-full shadow-sm">
             ログイン
           </Link>
-        )}
+        )}</div>
       </header>
 
-      {/* FABボタン */}
-      <button 
-        onClick={() => setIsMenuOpen(!isMenuOpen)}
-        className={`md:hidden menu-fab fixed bottom-6 left-1/2 -translate-x-1/2 z-[10001] flex flex-col items-center justify-center w-16 h-16 rounded-full border-2 transition-all duration-300 shadow-lg
-          ${isMenuOpen ? 'open bg-stone-900 border-stone-800 text-white' : 'bg-white border-[#EEA51A] text-[#EEA51A]'}`}
-      >
-        {isMenuOpen ? (
-          <>
-            <span className="text-xl leading-none">✕</span>
-            <span className="text-[8px] font-black tracking-widest mt-0.5">CLOSE</span>
-          </>
-        ) : (
-          <>
-            <img src="/img/icon.png" alt="" className="w-7 h-7 object-contain" />
-            <span className="text-[8px] font-black tracking-widest">MENU</span>
-          </>
-        )}
-      </button>
-
       {/* メニューオーバーレイ */}
-      <div className={`md:hidden fixed inset-0 z-[10000] bg-[#F9F8F6] transition-all duration-300 ${isMenuOpen ? 'opacity-100 visible' : 'opacity-0 invisible'}`}>
-        <div className="h-full flex flex-col p-6 pt-16 overflow-y-auto pb-32">
+      <div ref={drawerRef} id="public-mobile-drawer" className={`lg:hidden fixed inset-0 z-[90] bg-[#faf9f7] transition-all duration-200 ${isMenuOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`} aria-hidden={!isMenuOpen}>
+        <div className="h-full w-full max-w-md mx-auto flex flex-col px-7 pt-14 pb-28 overflow-y-auto">
           
-          {isAdmin && (
-            <div className="mb-6 bg-stone-900 rounded-2xl p-4 flex items-center justify-between border border-[#EEA51A]/30 shadow-md">
-              <span className="text-white text-xs font-bold tracking-wider">管理者ログイン中</span>
-              <Link href="/admin" className="text-[#EEA51A] text-[10px] font-black bg-[#EEA51A]/10 px-3 py-1.5 rounded-full border border-[#EEA51A]/20">管理画面へ</Link>
-            </div>
-          )}
-
-          <p className="text-[10px] font-black text-stone-400 tracking-widest uppercase mb-4 px-2 text-center">Main Menu</p>
-          
-          <div className="grid grid-cols-2 gap-2 mb-6">
+          <p className="mb-3 text-center text-[10px] font-bold tracking-[0.14em] text-[#a99e94]">MAIN MENU</p>
+          <div className="grid grid-cols-2 gap-2 mb-7">
             {menuItems.map((item) => (
               <Link 
                 key={item.href}
@@ -190,7 +121,7 @@ export default function MobileHeader() {
                 onClick={() => {
                   setIsMenuOpen(false); // メニューを閉じる
                 }}
-                className="flex items-center justify-center py-4 px-2 bg-white rounded-xl border border-stone-200 text-stone-600 text-[13px] font-bold shadow-sm active:scale-95 transition-transform"
+                className="flex min-h-14 items-center justify-center rounded-xl border border-stone-200 bg-white px-3 text-center text-[13px] font-bold text-stone-700 shadow-sm"
               >
                 {item.label}
               </Link>
@@ -198,37 +129,37 @@ export default function MobileHeader() {
           </div>
 
           <div className="space-y-2.5">
-            <Link href="/booking" className="block w-full py-4 bg-[#EEA51A] text-white text-center rounded-2xl font-black text-sm shadow-md active:opacity-90">
+            <Link href="/booking" onClick={() => setIsMenuOpen(false)} className="block w-full rounded-xl bg-[#f5a712] py-4 text-center text-sm font-bold text-white shadow-sm">
               予約カレンダー
             </Link>
-            <button onClick={() => setContactModalOpen(true)} className="block w-full py-4 bg-white border border-stone-200 text-stone-700 rounded-2xl font-bold text-sm shadow-sm active:bg-stone-50">
-              お問合せ
-            </button>
+            <button onClick={() => { setIsMenuOpen(false); setContactModalOpen(true); }} className="block w-full rounded-xl border border-stone-200 bg-white py-3.5 text-center text-sm font-bold text-stone-700 shadow-sm">お問合せ</button>
             {user ? (
               <div className="flex gap-2 pt-2">
-                <Link href="/mypage" className="flex-1 flex flex-col items-center justify-center py-3 bg-white border border-stone-200 text-stone-600 rounded-xl shadow-sm">
+                <Link href="/mypage" onClick={() => setIsMenuOpen(false)} className="flex-1 flex flex-col items-center justify-center py-3 bg-white border border-stone-200 text-stone-600 rounded-xl shadow-sm">
                   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                   <span className="text-[8px] font-bold uppercase mt-0.5">Mypage</span>
                 </Link>
-                <button onClick={handleLogout} className="flex-1 flex flex-col items-center justify-center py-3 bg-stone-200 text-stone-600 rounded-xl">
+                <button onClick={handleLogout} className="flex-1 flex flex-col items-center justify-center py-3 bg-stone-200 text-stone-600 rounded-xl shadow-sm">
                   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                   <span className="text-[8px] font-bold uppercase mt-0.5">Logout</span>
                 </button>
               </div>
             ) : (
-              <Link href="/login" className="block w-full py-4 bg-stone-800 text-white text-center rounded-xl font-bold text-sm shadow-md mt-2">
+              <Link href="/login" onClick={() => setIsMenuOpen(false)} className="block w-full rounded-xl border border-stone-300 bg-white py-3 text-center text-sm font-bold text-stone-800 shadow-sm mt-2">
                 ログイン / 会員登録
               </Link>
             )}
           </div>
 
-          <div className="mt-auto pt-8 flex justify-center gap-4 opacity-30 grayscale scale-90">
+          <div className="mt-auto pt-12 flex justify-center gap-4 opacity-30 grayscale scale-90">
             <img src="/img/rys200.png" alt="" className="h-6" />
             <img src="/img/yoga_alliance.png" alt="" className="h-6" />
           </div>
           <p className="text-center text-[9px] text-stone-400 mt-4 tracking-[0.2em] font-medium uppercase">© 2026 ANANDA YOGA</p>
         </div>
       </div>
+
+      <MobileMenuButton open={isMenuOpen} onToggle={() => setIsMenuOpen((open) => !open)} controls="public-mobile-drawer" buttonRef={menuButtonRef} />
 
       {/* お問合せモーダル */}
       {contactModalOpen && (

@@ -1,215 +1,204 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
-import { supabase } from '@/lib/supabase';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { addDays, format, isSameDay, startOfMonth } from 'date-fns';
+import { ja } from 'date-fns/locale';
+import { supabase } from '@/lib/supabase';
+import { loadCurrentProfile } from '@/lib/client/current-profile';
+import { authHeaders } from '@/lib/client/auth-fetch';
+import { isOverridableReservationError, reservationErrorMessage } from '@/lib/shared/reservation-errors';
+import { AdminTopbar } from '@/app/components/ui/AdminNav';
+import { AdminKpiStrip, AdminPageHeader, AdminSectionHeader } from '@/app/components/ui/AdminPrimitives';
+import { Icon } from '@/app/components/ui/Icons';
+import { Modal } from '@/app/components/ui/Modal';
+import { Toast, useToast } from '@/app/components/ui/Toast';
 
-// 型定義
+type ReservationRow = {
+  id: string;
+  status?: string;
+  user_id?: string;
+  profiles?: { full_name: string | null; email: string | null; member_number: number | null; tags: string[] | null } | null;
+};
 type Lesson = {
   id: string;
   title: string;
-  instructor_name: string;
+  instructor_name: string | null;
   start_time: string;
   end_time: string;
-  capacity: number;
-  difficulty_level: string;
+  capacity: number | null;
+  difficulty_level: string | null;
   description: string | null;
   google_calendar_event_id: string | null;
-  type: string; 
-  reservations?: { id: string }[];
+  type: string | null;
+  reservations: ReservationRow[];
 };
+type Announcement = { id: string; title: string; content: string; target_tags: string[]; priority: number; created_at: string; link_url?: string | null };
+type Profile = {
+  id: string; member_number: number; email: string | null; full_name: string | null; phone: string | null;
+  line_user_id: string | null; training_status: string | null; tags: string[] | null; plan_id: string | null; created_at: string;
+};
+type Plan = { id: string; name: string };
+type Tab = 'dashboard' | 'lessons' | 'users' | 'announcements' | 'settings';
 
-type Announcement = { id: string; title: string; content: string; target_tags: string[]; priority: number; created_at: string; link_url?: string; };
-type Profile = { id: string; member_number: number; email: string; full_name: string; phone: string | null; line_user_id: string | null; training_status: string | null; tags: string[] | null; };
+const TAB_TITLES: Record<Tab, string> = {
+  dashboard: 'ダッシュボード', lessons: '予約・レッスン', users: '会員', announcements: 'お知らせ', settings: '設定・同期',
+};
+const TYPE_LABELS: Record<string, string> = { normal: '通常', personal: 'パーソナル', training: '養成講座' };
+const emptyUserForm = { email: '', full_name: '', phone: '', training_status: '未受講', tags: '', plan_id: '' };
+const emptyAnnouncementForm = { title: '', content: '', target_tags: '', priority: 0, link_url: '' };
 
-// 内部コンポーネント
+const timeOf = (iso: string) => format(new Date(iso), 'HH:mm');
+const dateTimeOf = (iso: string) => format(new Date(iso), 'M/d(E) HH:mm', { locale: ja });
+const capacityOf = (lesson: Lesson) => lesson.capacity || 15;
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+function lessonState(lesson: Lesson): { label: string; tone: string } {
+  if (lesson.type === 'training') return { label: '予約不可', tone: 'neutral' };
+  if (lesson.type === 'personal') return { label: '日程調整', tone: 'info' };
+  if (new Date(lesson.start_time) < new Date()) return { label: '終了', tone: 'neutral' };
+  const booked = lesson.reservations.length;
+  const capacity = capacityOf(lesson);
+  if (booked >= capacity) return { label: '満員', tone: 'danger' };
+  if (capacity - booked <= 2) return { label: `残り${capacity - booked}`, tone: 'warning' };
+  return { label: '受付中', tone: 'success' };
+}
+
 function AdminContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [activeTab, setActiveTab] = useState<'lessons' | 'users' | 'announcements'>('lessons');
-  
-  const [message, setMessage] = useState('');
+  const tabParam = searchParams.get('tab');
+  const tab: Tab = tabParam === 'lessons' || tabParam === 'users' || tabParam === 'announcements' || tabParam === 'settings' ? tabParam : 'dashboard';
+  const { toast, show } = useToast();
+
+  const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [initLoading, setInitLoading] = useState(true);
-
-  // --- レッスン管理用 ---
   const [lessons, setLessons] = useState<Lesson[]>([]);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [users, setUsers] = useState<Profile[]>([]);
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [syncLoading, setSyncLoading] = useState(false);
-  const [lessonFormData, setLessonFormData] = useState({
-    title: '',
-    instructor_name: '',
-    start_time: '',
-    end_time: '',
-    capacity: 15,
-    difficulty_level: '★',
-    description: '',
-    type: 'normal',
-  });
+  const [lastSync, setLastSync] = useState<{ at: Date; text: string; ok: boolean } | null>(null);
 
-  const [reservationModalOpen, setReservationModalOpen] = useState(false);
+  // reservation modal
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
-  const [selectedUserIdToReserve, setSelectedUserIdToReserve] = useState('');
+  const [attendanceBusyId, setAttendanceBusyId] = useState<string | null>(null);
   const [reserveMode, setReserveMode] = useState<'member' | 'guest'>('member');
-  const [userSearchTerm, setUserSearchTerm] = useState(''); 
+  const [memberQuery, setMemberQuery] = useState('');
+  const [selectedUserIdToReserve, setSelectedUserIdToReserve] = useState('');
   const [guestFormData, setGuestFormData] = useState({ full_name: '', phone: '', email: '' });
 
-  // --- ユーザー管理用 ---
-  const [users, setUsers] = useState<Profile[]>([]);
+  // user modal
   const [userModalOpen, setUserModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<Profile | null>(null);
-  const [userFormData, setUserFormData] = useState({ email: '', full_name: '', phone: '', training_status: '未受講', tags: '' });
+  const [userFormData, setUserFormData] = useState(emptyUserForm);
   const [createdPassword, setCreatedPassword] = useState('');
 
-  // --- お知らせ管理用 ---
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  // ★追加: お知らせ用モーダル開閉ステート
+  // announcement modal
   const [announcementModalOpen, setAnnouncementModalOpen] = useState(false);
   const [editingAnnouncementId, setEditingAnnouncementId] = useState<string | null>(null);
-  const [announcementForm, setAnnouncementForm] = useState({ title: '', content: '', target_tags: '', priority: 0, link_url: '' });
+  const [announcementForm, setAnnouncementForm] = useState(emptyAnnouncementForm);
 
-  // URLクエリパラメータからタブを切り替える処理
-  useEffect(() => {
-    const tab = searchParams.get('tab');
-    if (tab && ['lessons', 'users', 'announcements'].includes(tab)) {
-      setActiveTab(tab as any);
-    }
-  }, [searchParams]);
+  // list filters
+  const [lessonQuery, setLessonQuery] = useState('');
+  const [lessonType, setLessonType] = useState('all');
+  const [lessonPeriod, setLessonPeriod] = useState<'upcoming' | 'month' | 'all'>('upcoming');
+  const [userQuery, setUserQuery] = useState('');
+  const [userTag, setUserTag] = useState('all');
+  const [userPlan, setUserPlan] = useState('all');
+  const [userTraining, setUserTraining] = useState('all');
 
-  useEffect(() => {
-    const checkAdmin = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { return; }
-      
-      const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
-
-      if (profile?.role !== 'admin') {
-        alert('管理者権限がありません。トップページへ移動します。');
-        router.push('/');
-      } else {
-        Promise.all([fetchLessons(), fetchUsers(), fetchAnnouncements()]).then(() => {
-          setInitLoading(false);
-        });
-      }
-    };
-    checkAdmin();
-  }, [router]);
-
-  useEffect(() => {
-    if (activeTab === 'users') fetchUsers();
-    if (activeTab === 'announcements') fetchAnnouncements();
-  }, [activeTab]);
-
-  // --- データ取得関数 ---
-  const fetchLessons = async () => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+  // --- data ---------------------------------------------------------------
+  const fetchLessons = useCallback(async () => {
+    // From the start of this month: the dashboard needs this month's attendance.
     const { data } = await supabase
       .from('lessons')
-      .select('*, reservations(id, user_id, profiles(*))')
-      .gte('start_time', today.toISOString())
+      .select('*, reservations(id, status, user_id, profiles(full_name, email, member_number, tags))')
+      .gte('start_time', startOfMonth(new Date()).toISOString())
       .order('start_time', { ascending: true });
-    if (data) setLessons(data as any);
-  };
-
-  const fetchUsers = async () => {
-    const { data } = await supabase.from('profiles').select(`*`).order('member_number', { ascending: true });
-    if (data) setUsers(data as any);
-  };
-
-  const fetchAnnouncements = async () => {
+    // Phase 1: cancelled rows stay for history but never count as bookings.
+    if (data) setLessons((data as Lesson[]).map((lesson) => ({
+      ...lesson,
+      reservations: (lesson.reservations || []).filter((reservation) => reservation.status !== 'cancelled'),
+    })));
+  }, []);
+  const fetchUsers = useCallback(async () => {
+    const { data } = await supabase.from('profiles').select('*').order('member_number', { ascending: true });
+    if (data) setUsers(data as Profile[]);
+  }, []);
+  const fetchPlans = useCallback(async () => {
+    const { data } = await supabase.from('plans').select('id, name').order('name');
+    if (data) setPlans(data as Plan[]);
+  }, []);
+  const fetchAnnouncements = useCallback(async () => {
     const { data } = await supabase.from('announcements').select('*').order('created_at', { ascending: false });
-    if (data) setAnnouncements(data);
-  };
+    if (data) setAnnouncements(data as Announcement[]);
+  }, []);
 
-  // --- レッスン管理機能 ---
-  const handleLessonChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setLessonFormData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const handleLessonSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setMessage('');
-    try {
-      const payload = {
-        title: lessonFormData.title,
-        instructor_name: lessonFormData.instructor_name,
-        start_time: lessonFormData.start_time,
-        end_time: lessonFormData.end_time,
-        capacity: Number(lessonFormData.capacity),
-        difficulty_level: lessonFormData.difficulty_level,
-        description: lessonFormData.description,
-        type: lessonFormData.type,
-      };
-      if (editingId) {
-        const { error } = await supabase.from('lessons').update(payload).eq('id', editingId);
-        if (error) throw error;
-        setMessage('✅ クラスを更新しました！');
-        setEditingId(null);
-      } else {
-        const { error } = await supabase.from('lessons').insert([payload]);
-        if (error) throw error;
-        setMessage('✅ クラスを登録しました！');
+  useEffect(() => {
+    const init = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { router.replace('/login'); return; }
+      // UI gate only: every admin API / RPC re-checks the role on the server.
+      const me = await loadCurrentProfile({ force: true });
+      if (!me.isAdmin) {
+        alert('管理者権限がありません。トップページへ移動します。');
+        router.push('/');
+        return;
       }
-      resetLessonForm();
-      fetchLessons();
-    } catch (error: any) {
-      setMessage(`エラー: ${error.message}`);
-    }
-    setLoading(false);
-  };
+      await Promise.all([fetchLessons(), fetchUsers(), fetchPlans(), fetchAnnouncements()]);
+      setReady(true);
+    };
+    init();
+  }, [router, fetchLessons, fetchUsers, fetchPlans, fetchAnnouncements]);
 
-  const handleLessonDelete = async (id: string) => {
-    if (!confirm('本当に削除しますか？')) return;
-    await supabase.from('reservations').delete().eq('lesson_id', id);
-    const { error } = await supabase.from('lessons').delete().eq('id', id);
-    if (error) alert(`削除エラー: ${error.message}`);
-    else { setMessage('🗑️ クラスを削除しました'); fetchLessons(); }
-  };
+  const planName = useMemo(() => new Map(plans.map((plan) => [plan.id, plan.name])), [plans]);
 
-  const handleLessonEdit = (lesson: Lesson) => {
-    setEditingId(lesson.id);
-    const formatForInput = (isoString: string) => isoString ? new Date(isoString).toISOString().slice(0, 16) : '';
-    setLessonFormData({
-      title: lesson.title,
-      instructor_name: lesson.instructor_name,
-      start_time: formatForInput(lesson.start_time),
-      end_time: formatForInput(lesson.end_time),
-      capacity: lesson.capacity,
-      difficulty_level: lesson.difficulty_level,
-      description: lesson.description || '',
-      type: lesson.type || 'normal',
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const resetLessonForm = () => {
-    setEditingId(null);
-    setLessonFormData({ title: '', instructor_name: '', start_time: '', end_time: '', capacity: 15, difficulty_level: '★', description: '', type: 'normal' });
-  };
-
+  // --- lessons / reservations --------------------------------------------
   const handleSync = async () => {
     setSyncLoading(true);
-    setMessage('同期中...');
     try {
-      const res = await fetch('/api/sync', { method: 'POST' });
+      const res = await fetch('/api/sync', { method: 'POST', headers: await authHeaders() });
       const data = await res.json();
-      if (data.error) setMessage(`同期エラー: ${data.error}`);
-      else { setMessage(`✅ ${data.message}`); fetchLessons(); }
-    } catch (err) { setMessage('同期に失敗しました'); }
+      if (!res.ok || data.error) {
+        setLastSync({ at: new Date(), text: data.error || `HTTP ${res.status}`, ok: false });
+        show(`同期エラー: ${data.error || res.status}`, true);
+      } else {
+        setLastSync({ at: new Date(), text: data.message || '同期しました', ok: true });
+        show(data.message || '同期しました');
+        fetchLessons();
+      }
+    } catch {
+      setLastSync({ at: new Date(), text: '通信に失敗しました', ok: false });
+      show('同期に失敗しました', true);
+    }
     setSyncLoading(false);
+  };
+
+  const handleLessonDelete = async (lesson: Lesson) => {
+    if (!confirm(`「${lesson.title}」(${dateTimeOf(lesson.start_time)}) を削除しますか？`)) return;
+    // Phase 1: refused while active reservations exist (history is kept).
+    const { error } = await supabase.rpc('admin_delete_lesson', { p_lesson_id: lesson.id });
+    if (error) show(`削除できません: ${reservationErrorMessage(error, error.message)}`, true);
+    else { show('レッスンを削除しました'); fetchLessons(); }
   };
 
   const openReservationModal = (lesson: Lesson) => {
     setSelectedLesson(lesson);
     setSelectedUserIdToReserve('');
-    setUserSearchTerm(''); 
+    setMemberQuery('');
     setReserveMode('member');
     setGuestFormData({ full_name: '', phone: '', email: '' });
-    setReservationModalOpen(true);
+  };
+
+  const refreshSelectedLesson = async (lessonId: string) => {
+    await fetchLessons();
+    const { data } = await supabase.from('lessons').select('*, reservations(id, status, user_id, profiles(full_name, email, member_number, tags))').eq('id', lessonId).single();
+    if (data) {
+      const lesson = data as Lesson;
+      setSelectedLesson({ ...lesson, reservations: (lesson.reservations || []).filter((reservation) => reservation.status !== 'cancelled') });
+    }
   };
 
   const handleManualReserve = async () => {
@@ -218,10 +207,10 @@ function AdminContent() {
     let targetUserId = selectedUserIdToReserve;
     try {
       if (reserveMode === 'guest') {
-        if (!guestFormData.full_name) { alert('お名前は必須です'); setLoading(false); return; }
+        if (!guestFormData.full_name) { show('お名前は必須です', true); setLoading(false); return; }
         const res = await fetch('/api/admin/users', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await authHeaders(true),
           body: JSON.stringify({ full_name: guestFormData.full_name, phone: guestFormData.phone, email: guestFormData.email || undefined, tags: ['ゲスト'] }),
         });
         const data = await res.json();
@@ -229,834 +218,558 @@ function AdminContent() {
         targetUserId = data.user.id;
         await fetchUsers();
       }
-      if (!targetUserId) { alert('ユーザーを選択してください'); setLoading(false); return; }
-      
-      const lessonWithReservations = selectedLesson as any;
-      const alreadyReserved = lessonWithReservations.reservations?.some((r: any) => r.user_id === targetUserId);
-      if (alreadyReserved) { alert('このユーザーは既にこのレッスンを予約しています。'); setLoading(false); return; }
+      if (!targetUserId) { show('会員を選択してください', true); setLoading(false); return; }
 
-      const { error } = await supabase.from('reservations').insert([{ lesson_id: selectedLesson.id, user_id: targetUserId, status: 'confirmed' }]);
-      if (error) alert(`予約追加エラー: ${error.message}`);
-      else { alert('予約を追加しました'); await fetchLessons(); setReservationModalOpen(false); }
-    } catch (err: any) { alert(`エラー: ${err.message}`); }
+      // Phase 1: the RPC checks duplicates, capacity and deadline under a lesson lock.
+      let { error } = await supabase.rpc('admin_reserve_lesson', { p_lesson_id: selectedLesson.id, p_user_id: targetUserId, p_override: false });
+      if (error && isOverridableReservationError(error)
+        && confirm(`${reservationErrorMessage(error)}\n管理者の例外操作として予約を追加しますか？（操作履歴に記録されます）`)) {
+        ({ error } = await supabase.rpc('admin_reserve_lesson', { p_lesson_id: selectedLesson.id, p_user_id: targetUserId, p_override: true }));
+      }
+      if (error) show(`予約追加エラー: ${reservationErrorMessage(error, error.message)}`, true);
+      else {
+        show('予約を追加しました');
+        setSelectedUserIdToReserve('');
+        setGuestFormData({ full_name: '', phone: '', email: '' });
+        await refreshSelectedLesson(selectedLesson.id);
+      }
+    } catch (error) { show(`エラー: ${errorText(error)}`, true); }
     setLoading(false);
   };
 
-  const handleReservationCancel = async (reservationId: string) => {
-    if (!confirm('この予約をキャンセル（削除）しますか？')) return;
-    const { error } = await supabase.from('reservations').delete().eq('id', reservationId);
-    if (error) alert(`キャンセル失敗: ${error.message}`);
-    else { alert('予約をキャンセルしました'); await fetchLessons(); setReservationModalOpen(false); }
+  const handleReservationCancel = async (reservationId: string, name: string) => {
+    if (!selectedLesson || !confirm(`${name} さんの予約をキャンセルしますか？（履歴は残ります）`)) return;
+    let { error } = await supabase.rpc('admin_cancel_reservation', { p_reservation_id: reservationId, p_reason: null, p_override: false });
+    if (error && isOverridableReservationError(error)
+      && confirm(`${reservationErrorMessage(error)}\n管理者の例外操作としてキャンセルしますか？（操作履歴に記録されます）`)) {
+      ({ error } = await supabase.rpc('admin_cancel_reservation', { p_reservation_id: reservationId, p_reason: '管理者による例外キャンセル', p_override: true }));
+    }
+    if (error) show(`キャンセル失敗: ${reservationErrorMessage(error, error.message)}`, true);
+    else { show('予約をキャンセルしました'); await refreshSelectedLesson(selectedLesson.id); }
   };
 
-  const filteredUsers = users.filter(u => {
-    if (!userSearchTerm) return false;
-    const searchLower = userSearchTerm.toLowerCase();
-    return (
-      u.full_name?.toLowerCase().includes(searchLower) ||
-      u.member_number?.toString().includes(searchLower) ||
-      u.phone?.includes(searchLower) ||
-      u.email?.toLowerCase().includes(searchLower)
-    );
-  });
+  const handleAttendance = async (reservation: ReservationRow) => {
+    if (!selectedLesson || attendanceBusyId) return;
+    const attended = reservation.status !== 'attended';
+    setAttendanceBusyId(reservation.id);
+    const { error } = await supabase.rpc('admin_set_attendance', {
+      p_reservation_id: reservation.id,
+      p_attended: attended,
+    });
+    if (error) {
+      show(`出席の更新に失敗しました: ${reservationErrorMessage(error, error.message)}`, true);
+      // Always reload after a failed mutation so the UI reflects the DB.
+      await refreshSelectedLesson(selectedLesson.id);
+    } else {
+      show(attended ? '出席済みにしました' : '出席を取り消しました');
+      await refreshSelectedLesson(selectedLesson.id);
+    }
+    setAttendanceBusyId(null);
+  };
 
-  // --- ユーザー管理機能 ---
+  // --- members --------------------------------------------------------------
   const openUserModal = (user?: Profile) => {
+    setCreatedPassword('');
     if (user) {
       setEditingUser(user);
-      setUserFormData({ 
-        email: user.email, 
-        full_name: user.full_name, 
-        phone: user.phone || '', 
-        training_status: user.training_status || '未受講', 
-        tags: user.tags ? user.tags.join(', ') : '' 
+      setUserFormData({
+        // Keep generated @dummy.local addresses in state (shown empty) so saving does not clear them.
+        email: user.email || '',
+        full_name: user.full_name || '',
+        phone: user.phone || '',
+        training_status: user.training_status || '未受講',
+        tags: user.tags ? user.tags.join(', ') : '',
+        plan_id: user.plan_id || '',
       });
     } else {
       setEditingUser(null);
-      setUserFormData({ email: '', full_name: '', phone: '', training_status: '未受講', tags: '' });
-      setCreatedPassword('');
+      setUserFormData(emptyUserForm);
     }
     setUserModalOpen(true);
   };
 
-  const handleUserSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleUserSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (!userFormData.full_name) return;
     setLoading(true);
-    const tagsArray = userFormData.tags.split(',').map(t => t.trim()).filter(t => t !== '');
-    const payload = { ...userFormData, tags: tagsArray };
+    const tagsArray = userFormData.tags.split(',').map((tag) => tag.trim()).filter(Boolean);
+    // plan_id is always sent so saving the form never clears an existing plan.
+    const payload = { ...userFormData, tags: tagsArray, plan_id: userFormData.plan_id || null };
     try {
-      let res;
-      if (editingUser) {
-        res = await fetch('/api/admin/users', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: editingUser.id, ...payload }) });
-      } else {
-        res = await fetch('/api/admin/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      }
-      const contentType = res.headers.get("content-type");
-      if (!contentType || !contentType.includes("application/json")) throw new Error(`API Error: ${res.status}`);
+      const res = editingUser
+        ? await fetch('/api/admin/users', { method: 'PUT', headers: await authHeaders(true), body: JSON.stringify({ id: editingUser.id, ...payload }) })
+        : await fetch('/api/admin/users', { method: 'POST', headers: await authHeaders(true), body: JSON.stringify(payload) });
+      const contentType = res.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) throw new Error(`API Error: ${res.status}`);
       const data = await res.json();
       if (data.error) throw new Error(data.error);
-      if (!editingUser) { setCreatedPassword(data.tempPassword); setMessage('✅ ユーザーを作成しました'); }
-      else { setMessage('✅ ユーザー情報を更新しました'); setUserModalOpen(false); }
+      if (!editingUser) { setCreatedPassword(data.tempPassword); show('会員を登録しました'); }
+      else { show('会員情報を更新しました'); setUserModalOpen(false); }
       fetchUsers();
-    } catch (err: any) { alert(err.message); }
+    } catch (error) { show(errorText(error), true); }
     setLoading(false);
   };
 
-  const handleUserDelete = async (id: string) => {
-    if (!confirm('本当にこのユーザーを削除しますか？')) return;
-    try {
-      const res = await fetch(`/api/admin/users?id=${id}`, { method: 'DELETE' });
-      const contentType = res.headers.get("content-type");
-      if (!contentType || !contentType.includes("application/json")) throw new Error(`API Error: ${res.status}`);
-      const data = await res.json();
-      if (data.error) throw new Error(data.error);
-      setMessage('🗑️ ユーザーを削除しました');
-      fetchUsers();
-    } catch (err: any) { alert(`削除失敗: ${err.message}`); }
+  // Phase 1.6: removes only the 'ビジター' tag (other tags, reservations and history stay).
+  const handleConvertVisitor = async (user: Profile) => {
+    if (!confirm(`${user.full_name || 'この会員'} を正式会員に切り替えますか？\n「ビジター」タグだけを外します（他のタグ・予約・履歴はそのまま）。\nログインは会員本人がパスワード再設定で行います。`)) return;
+    const { error } = await supabase.rpc('admin_convert_visitor_to_member', { p_user_id: user.id });
+    if (error) show(`切替に失敗しました: ${reservationErrorMessage(error, error.message)}`, true);
+    else { show('正式会員に切り替えました'); await fetchUsers(); setUserModalOpen(false); }
   };
 
-  // --- お知らせ管理機能 ---
-  
-  // ★追加: お知らせモーダルを開く関数（新規・編集共通）
-  const openAnnouncementModal = (ann?: Announcement) => {
-    if (ann) {
-      setEditingAnnouncementId(ann.id);
+  // --- announcements --------------------------------------------------------
+  const openAnnouncementModal = (announcement?: Announcement) => {
+    if (announcement) {
+      setEditingAnnouncementId(announcement.id);
       setAnnouncementForm({
-        title: ann.title,
-        content: ann.content,
-        target_tags: ann.target_tags ? ann.target_tags.join(', ') : '',
-        priority: ann.priority,
-        link_url: ann.link_url || ''
+        title: announcement.title,
+        content: announcement.content,
+        target_tags: announcement.target_tags ? announcement.target_tags.join(', ') : '',
+        priority: announcement.priority || 0,
+        link_url: announcement.link_url || '',
       });
     } else {
       setEditingAnnouncementId(null);
-      setAnnouncementForm({ title: '', content: '', target_tags: '', priority: 0, link_url: '' });
+      setAnnouncementForm(emptyAnnouncementForm);
     }
     setAnnouncementModalOpen(true);
   };
 
-  const handleAnnouncementSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAnnouncementSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (!announcementForm.title || !announcementForm.content) return;
     setLoading(true);
-    const tagsArray = announcementForm.target_tags.split(',').map(t => t.trim()).filter(t => t !== '');
-    
-    const payload = { 
-      title: announcementForm.title, 
-      content: announcementForm.content, 
-      target_tags: tagsArray, 
-      priority: announcementForm.priority || 0, 
-      link_url: announcementForm.link_url || null 
+    const payload = {
+      title: announcementForm.title,
+      content: announcementForm.content,
+      target_tags: announcementForm.target_tags.split(',').map((tag) => tag.trim()).filter(Boolean),
+      priority: Number(announcementForm.priority) || 0,
+      link_url: announcementForm.link_url || null,
     };
-
     try {
-      if (editingAnnouncementId) {
-        // 更新処理
-        const { error } = await supabase.from('announcements').update(payload).eq('id', editingAnnouncementId);
-        if (error) throw error;
-        setMessage('✅ お知らせを更新しました');
-      } else {
-        // 新規登録
-        const { error } = await supabase.from('announcements').insert([payload]);
-        if (error) throw error;
-        setMessage('✅ お知らせを投稿しました');
-      }
-      setAnnouncementModalOpen(false); // モーダルを閉じる
+      const { error } = editingAnnouncementId
+        ? await supabase.from('announcements').update(payload).eq('id', editingAnnouncementId)
+        : await supabase.from('announcements').insert([payload]);
+      if (error) throw error;
+      show(editingAnnouncementId ? 'お知らせを更新しました' : 'お知らせを投稿しました');
+      setAnnouncementModalOpen(false);
       fetchAnnouncements();
-    } catch (error: any) {
-      alert(`エラー: ${error.message}`);
-    }
+    } catch (error) { show(`エラー: ${errorText(error)}`, true); }
     setLoading(false);
   };
 
-  const handleAnnouncementDelete = async (id: string) => {
-    if (!confirm('このお知らせを削除しますか？')) return;
-    const { error } = await supabase.from('announcements').delete().eq('id', id);
-    if (error) alert('削除失敗'); else { setMessage('🗑️ お知らせを削除しました'); fetchAnnouncements(); }
+  const handleAnnouncementDelete = async (announcement: Announcement) => {
+    if (!confirm(`お知らせ「${announcement.title}」を削除しますか？`)) return;
+    const { error } = await supabase.from('announcements').delete().eq('id', announcement.id);
+    if (error) show('削除に失敗しました', true); else { show('お知らせを削除しました'); fetchAnnouncements(); }
   };
 
-  if (initLoading) {
-    return (
-      <div className="min-h-screen bg-[#F7F5F0] flex flex-col items-center justify-center">
-        <div className="w-32 animate-pulse">
-          <img src="/logo.png" alt="Loading..." className="w-full h-auto object-contain" />
-        </div>
-      </div>
-    );
-  }
+  // --- derived --------------------------------------------------------------
+  const now = new Date();
+  const todayLessons = lessons.filter((lesson) => isSameDay(new Date(lesson.start_time), now));
+  const todayReservations = todayLessons.reduce((sum, lesson) => sum + lesson.reservations.length, 0);
+  const todayAttended = todayLessons.reduce((sum, lesson) => sum + lesson.reservations.filter((r) => r.status === 'attended').length, 0);
+  const pastThisMonth = lessons.filter((lesson) => new Date(lesson.start_time) < now);
+  const pastReservations = pastThisMonth.flatMap((lesson) => lesson.reservations);
+  const attendanceRate = pastReservations.length
+    ? `${Math.round((pastReservations.filter((r) => r.status === 'attended').length / pastReservations.length) * 100)}%`
+    : '—';
+  const nextWeek = lessons.filter((lesson) => { const start = new Date(lesson.start_time); return start >= now && start < addDays(now, 7); });
+  const fullNextWeek = nextWeek.filter((lesson) => (lesson.type || 'normal') === 'normal' && lesson.reservations.length >= capacityOf(lesson)).length;
+
+  const visibleLessons = lessons.filter((lesson) => {
+    const start = new Date(lesson.start_time);
+    if (lessonPeriod === 'upcoming' && start < new Date(now.getFullYear(), now.getMonth(), now.getDate())) return false;
+    if (lessonPeriod === 'month' && (start.getMonth() !== now.getMonth() || start.getFullYear() !== now.getFullYear())) return false;
+    if (lessonType !== 'all' && (lesson.type || 'normal') !== lessonType) return false;
+    const q = lessonQuery.trim().toLowerCase();
+    return !q || lesson.title.toLowerCase().includes(q) || (lesson.instructor_name || '').toLowerCase().includes(q);
+  });
+
+  const allTags = Array.from(new Set(users.flatMap((user) => user.tags || []))).sort();
+  const visibleUsers = users.filter((user) => {
+    if (userTag !== 'all' && !(user.tags || []).includes(userTag)) return false;
+    if (userPlan === 'none' ? !!user.plan_id : userPlan !== 'all' && user.plan_id !== userPlan) return false;
+    if (userTraining !== 'all' && (user.training_status || '未受講') !== userTraining) return false;
+    const q = userQuery.trim().toLowerCase();
+    return !q || [user.full_name, user.email, user.phone, String(user.member_number)].some((value) => (value || '').toLowerCase().includes(q));
+  });
+
+  const memberOptions = users.filter((user) => {
+    const q = memberQuery.trim().toLowerCase();
+    return !q || [user.full_name, user.email, user.phone, String(user.member_number)].some((value) => (value || '').toLowerCase().includes(q));
+  }).slice(0, 50);
+
+  const upcomingFor = (userId: string) => lessons
+    .filter((lesson) => new Date(lesson.start_time) >= now && lesson.reservations.some((reservation) => reservation.user_id === userId))
+    .slice(0, 5);
+
+  if (!ready) return <div className="loading-state">読み込み中…</div>;
+
+  // --- render -----------------------------------------------------------------
+  const topbarAction = {
+    dashboard: <Link className="button button-small" href="/admin?tab=lessons"><Icon name="calendar" size={16} />本日のレッスン</Link>,
+    lessons: <button type="button" className="button button-small" onClick={handleSync} disabled={syncLoading}><Icon name="refresh" size={16} />{syncLoading ? '同期中…' : 'Google Calendar と同期'}</button>,
+    users: <button type="button" className="button button-small button-primary" onClick={() => openUserModal()}><Icon name="plus" size={16} />会員を追加</button>,
+    announcements: <button type="button" className="button button-small button-primary" onClick={() => openAnnouncementModal()}><Icon name="plus" size={16} />お知らせを作成</button>,
+    settings: null,
+  }[tab];
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] p-4 sm:p-8 font-sans text-stone-700 md:pl-[332px]">
-      <div className="max-w-4xl mx-auto space-y-5">
-        
-        {/* メニューヘッダー */}
-        <div className="flex flex-col sm:flex-row justify-between items-center bg-white p-6 rounded-3xl shadow-sm border border-stone-200 gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-stone-700">管理者ダッシュボード</h1>
-            <p className="text-sm text-stone-500">スタジオの運営管理を行います</p>
-          </div>
-          <Link 
-            href="/admin/checkin" 
-            className="bg-stone-800 text-white px-6 py-3 rounded-full font-bold shadow-md hover:bg-[#EEA51A] transition flex items-center gap-2 text-sm"
-          >
-            📋 チェックインへ
-          </Link>
-        </div>
-
-        {/* タブナビゲーション */}
-        <div className="flex gap-2 border-b-2 border-stone-200 pb-1 overflow-x-auto text-base">
-          <button 
-            onClick={() => setActiveTab('lessons')}
-            className={`px-6 py-2 rounded-t-lg font-bold transition whitespace-nowrap ${activeTab === 'lessons' ? 'bg-[#EEA51A] text-white' : 'bg-stone-100 text-stone-500 hover:bg-stone-200'}`}
-          >
-            予約管理
-          </button>
-          <button 
-            onClick={() => setActiveTab('users')}
-            className={`px-6 py-2 rounded-t-lg font-bold transition whitespace-nowrap ${activeTab === 'users' ? 'bg-[#EEA51A] text-white' : 'bg-stone-100 text-stone-500 hover:bg-stone-200'}`}
-          >
-            ユーザー管理
-          </button>
-          <button 
-            onClick={() => setActiveTab('announcements')}
-            className={`px-6 py-2 rounded-t-lg font-bold transition whitespace-nowrap ${activeTab === 'announcements' ? 'bg-[#EEA51A] text-white' : 'bg-stone-100 text-stone-500 hover:bg-stone-200'}`}
-          >
-            お知らせ管理
-          </button>
-        </div>
-
-        {/* タブ1: 予約管理 */}
-        {activeTab === 'lessons' && (
-          <div className="space-y-8 animate-fadeIn">
-            {/* Googleカレンダー連携 */}
-            <div className="bg-white p-6 rounded-3xl shadow-sm border border-blue-100">
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                <div className="flex-1">
-                  <h2 className="text-lg font-bold text-blue-800 mb-3 flex items-center gap-2">
-                    📅 Googleカレンダー連携
-                  </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="bg-blue-50/50 p-3 rounded-2xl border border-blue-100">
-                      <p className="font-bold text-blue-800 text-[11px] mb-2 flex items-center gap-1">
-                        <span className="text-base">🕒</span> 時間帯の箇所に入れる（通常クラス等）
-                      </p>
-                      <div className="space-y-1.5">
-                        <div className="flex flex-col gap-1">
-                          <code className="bg-white px-2 py-1 rounded border border-blue-200 text-blue-600 text-[11px] font-bold">
-                            [★2][Tetsu][10]パワーヨガ
-                          </code>
-                          <span className="text-[10px] text-stone-500 ml-1">※ [レベル][講師][定員]タイトル</span>
-                        </div>
-                        <div className="flex flex-col gap-1">
-                          <code className="bg-white px-2 py-1 rounded border border-blue-200 text-blue-600 text-[11px] font-bold">
-                            [Tetsu]RYT200養成講座
-                          </code>
-                          <span className="text-[10px] text-stone-500 ml-1">※ [講師]タイトル（定員なし・予約不可）</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="bg-emerald-50/50 p-3 rounded-2xl border border-emerald-100">
-                      <p className="font-bold text-emerald-800 text-[11px] mb-2 flex items-center gap-1">
-                        <span className="text-base">☀️</span> 日の予定に入れる（パーソナル等）
-                      </p>
-                      <div className="space-y-1.5">
-                        <div className="flex flex-col gap-1">
-                          <code className="bg-white px-2 py-1 rounded border border-emerald-200 text-emerald-600 text-[11px] font-bold">
-                            [Tetsu]パーソナル
-                          </code>
-                          <span className="text-[10px] text-stone-500 ml-1">※ [講師]タイトル（日程調整用として表示）</span>
-                        </div>
-                        <p className="text-[10px] text-emerald-600 leading-relaxed mt-1 font-medium bg-white/50 p-2 rounded-lg">
-                          カレンダー最上部の「終日」欄に入れると、HP上では「日程調整（パーソナル）」枠として表示されます。
-                        </p>
-                      </div>
-                    </div>
+    <>
+      <AdminTopbar title={TAB_TITLES[tab]}>{topbarAction}</AdminTopbar>
+      <main className={`admin-main${tab === 'dashboard' ? ' admin-dashboard' : ''}`}>
+        {tab === 'dashboard' && (
+          <>
+            <AdminPageHeader icon="home" title="ダッシュボード" description={<><strong>{format(now, 'yyyy年M月d日(E)', { locale: ja })}</strong> の運営状況</>} />
+            <AdminKpiStrip items={[
+              { icon: 'check', label: '本日の出席', value: <>{todayAttended}<small>/ {todayReservations}名</small></>, note: '予約者に対する出席人数' },
+              { icon: 'calendar', label: '本日のレッスン', value: todayLessons.length, note: `今後7日間 ${nextWeek.length}件` },
+              { icon: 'users', label: '登録会員数', value: users.length, note: `ビジター ${users.filter((user) => user.tags?.includes('ビジター')).length}名を含む` },
+              { icon: 'user', label: '今月の出席率', value: attendanceRate, note: `今月の終了済みレッスン ${pastThisMonth.length}件` },
+            ]} />
+            <div className="admin-grid">
+              <section className="admin-editorial-section" aria-labelledby="today-title">
+                <AdminSectionHeader icon="calendar" title="本日のレッスン" description="予約と空席の状況" action={<Link className="button button-small" href="/admin?tab=lessons">すべて見る</Link>} />
+                {todayLessons.length ? (
+                  <div className="table-wrap"><table className="data-table admin-dashboard-table">
+                    <thead><tr><th>時間</th><th>レッスン</th><th>講師</th><th>予約 / 定員</th><th>出席</th><th>状態</th><th /></tr></thead>
+                    <tbody>{todayLessons.map((lesson) => {
+                      const state = lessonState(lesson);
+                      return (
+                        <tr key={lesson.id}>
+                          <td className="num"><strong>{timeOf(lesson.start_time)}</strong></td>
+                          <td>{lesson.title}</td>
+                          <td>{lesson.instructor_name || '—'}</td>
+                          <td className="num">{lesson.reservations.length} / {capacityOf(lesson)}</td>
+                          <td className="num">{lesson.reservations.filter((r) => r.status === 'attended').length}</td>
+                          <td><span className={`status status-${state.tone}`}>{state.label}</span></td>
+                          <td className="cell-actions"><button type="button" className="button button-small" onClick={() => openReservationModal(lesson)}>予約・出席管理</button></td>
+                        </tr>
+                      );
+                    })}</tbody>
+                  </table></div>
+                ) : <div className="empty-state"><strong>本日のレッスンはありません</strong></div>}
+              </section>
+              <aside className="admin-editorial-section admin-ops" aria-labelledby="ops-title">
+                <AdminSectionHeader icon="info" title="運営ステータス" description="確認が必要な項目" />
+                <div className="status-list">
+                  <div className="status-item"><span>本日の出席</span><strong className="num">{todayAttended} / {todayReservations}名</strong></div>
+                  <div className="status-item"><span>今後7日の満員レッスン</span><strong className="num">{fullNextWeek}件</strong></div>
+                  <div className="status-item"><span>配信中のお知らせ</span><strong className="num">{announcements.length}件</strong></div>
+                  <div className="status-item">
+                    <span>Google Calendar 同期</span>
+                    {lastSync
+                      ? <span className={`status status-${lastSync.ok ? 'success' : 'danger'}`}>{lastSync.ok ? '同期済み' : '失敗'} {format(lastSync.at, 'HH:mm')}</span>
+                      : <span className="status status-neutral">手動同期</span>}
                   </div>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={handleSync}
-                  disabled={syncLoading}
-                  className="w-full md:w-auto whitespace-nowrap bg-blue-600 text-white font-bold py-4 px-8 rounded-2xl hover:bg-blue-700 transition disabled:opacity-50 flex justify-center items-center gap-2 shadow-lg hover:shadow-blue-200"
-                >
-                  {syncLoading ? (
-                    <span className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></span>
-                  ) : (
-                    <>
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                      </svg>
-                      Googleカレンダーと同期
-                    </>
-                  )}
-                </button>
-              </div>
+                <div className="admin-ops-actions row">
+                  <button type="button" className="button button-small" onClick={handleSync} disabled={syncLoading}><Icon name="refresh" size={16} />{syncLoading ? '同期中…' : '今すぐ同期'}</button>
+                  <Link className="button button-small button-ghost" href="/admin?tab=settings">同期の設定</Link>
+                </div>
+              </aside>
             </div>
-
-            {/* レッスンリスト */}
-            <div className="bg-white p-6 rounded-3xl shadow-sm border border-stone-200">
-              <h2 className="text-xl font-bold text-stone-700 mb-4 flex justify-between items-center">
-                同期済みのクラス一覧
-              </h2>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {lessons.map((lesson) => {
-                  const reservationCount = lesson.reservations?.length || 0;
-                  return (
-                    <div key={lesson.id} className="p-4 rounded-xl border border-stone-100 bg-[#FDFBF7] shadow-sm flex flex-col gap-3 relative">
-                      {/* 上段 */}
-                      <div>
-                         <div className="text-sm font-bold text-[#EEA51A] mb-1">
-                           {new Date(lesson.start_time).toLocaleDateString()} {new Date(lesson.start_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                         </div>
-                         <h3 className="font-bold text-lg text-stone-800 mb-2 truncate">{lesson.title}</h3>
-                         <div className="flex items-center gap-3 text-xs text-stone-500">
-                            <span className="whitespace-nowrap flex items-center gap-1">👤 {lesson.instructor_name}</span>
-                            <span className="bg-white px-2 py-0.5 rounded border border-stone-200">
-                               予約: {reservationCount}/{lesson.capacity}
-                            </span>
-                         </div>
-                      </div>
-
-                      {/* 下段：ボタンエリア */}
-                      <div className="grid grid-cols-2 gap-3 mt-auto pt-2 border-t border-stone-200/50">
-                        <button 
-                          onClick={() => openReservationModal(lesson)} 
-                          className="py-2 text-xs font-bold text-stone-600 bg-white border border-stone-200 rounded-xl hover:bg-stone-50 transition shadow-sm w-full"
-                        >
-                          予約管理
-                        </button>
-                        <button 
-                          onClick={() => handleLessonDelete(lesson.id)} 
-                          className="py-2 text-xs font-bold text-red-600 bg-white border border-red-200 rounded-xl hover:bg-red-50 transition shadow-sm w-full"
-                        >
-                          削除
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+          </>
         )}
-        
-        {/* タブ2: ユーザー管理 */}
-        {activeTab === 'users' && (
-          <div className="bg-white p-8 rounded-3xl shadow-sm border border-stone-200 animate-fadeIn">
-            <div className="flex justify-end items-center mb-6">
-              <button 
-                type="button"
-                onClick={() => openUserModal()}
-                className="bg-[#EEA51A] text-white px-4 py-2 rounded-full font-bold shadow hover:bg-[#D99000] text-sm"
-              >
-                + 新規ユーザー登録
-              </button>
-            </div>
-            
-            {/* SP用: カード形式 */}
-            <div className="md:hidden space-y-4">
-              {users.map((u) => (
-                <div key={u.id} className="bg-[#FDFBF7] p-4 rounded-xl border border-stone-100 shadow-sm relative flex flex-col gap-3">
-                  {/* 上段 */}
-                  <div>
-                     <div className="flex justify-between items-start mb-1">
-                        <span className="text-xs font-bold text-stone-400 bg-white px-2 py-0.5 rounded border border-stone-200">No.{u.member_number}</span>
-                     </div>
-                     <h3 className="font-bold text-lg text-stone-800 mt-1 flex items-center gap-2 flex-wrap">
-                       {u.full_name || 'ゲスト'}
-                       {/* バッジ類 */}
-                       {u.line_user_id && <span className="text-[#06C755] bg-[#06C755]/10 px-1.5 py-0.5 rounded text-[10px]">LINE</span>}
-                       {u.training_status === '受講済' && <span className="text-white bg-green-500 px-1.5 py-0.5 rounded text-[10px]">受講済</span>}
-                       {u.training_status === '受講中' && <span className="text-white bg-blue-500 px-1.5 py-0.5 rounded text-[10px]">受講中</span>}
-                       {u.tags && u.tags.length > 0 && u.tags.map(tag => (
-                         <span key={tag} className="text-stone-500 bg-white px-2 py-0.5 rounded text-[10px] border border-stone-100">#{tag}</span>
-                       ))}
-                     </h3>
-                     <div className="text-sm text-stone-500 mt-2 space-y-0.5">
-                       {u.email && !u.email.includes('@dummy.local') && <p className="truncate">✉️ {u.email}</p>}
-                       {u.phone && <p>📞 {u.phone}</p>}
-                     </div>
-                  </div>
 
-                  {/* 下段：ボタンエリア */}
-                  <div className="grid grid-cols-2 gap-3 mt-auto pt-2 border-t border-stone-200/50">
-                      <button 
-                        type="button"
-                        onClick={() => openUserModal(u)} 
-                        className="py-2 text-xs font-bold text-blue-600 bg-white border border-blue-200 rounded-xl hover:bg-blue-50 transition shadow-sm w-full"
-                      >
-                        編集
-                      </button>
-                      <button 
-                        type="button"
-                        onClick={() => handleUserDelete(u.id)} 
-                        className="py-2 text-xs font-bold text-red-600 bg-white border border-red-200 rounded-xl hover:bg-red-50 transition shadow-sm w-full"
-                      >
-                        削除
-                      </button>
-                   </div>
-                </div>
-              ))}
-            </div>
+        {tab === 'lessons' && (
+          <>
+            <div className="page-heading"><div><h1>予約・レッスン</h1><p>Google Calendar から同期したレッスンと予約者を管理します。</p></div></div>
+            <section className="panel">
+              <div className="table-toolbar">
+                <label className="search"><Icon name="search" size={16} /><input className="input" placeholder="レッスン名・講師で検索" aria-label="レッスンを検索" value={lessonQuery} onChange={(e) => setLessonQuery(e.target.value)} /></label>
+                <select className="select" aria-label="期間" value={lessonPeriod} onChange={(e) => setLessonPeriod(e.target.value as typeof lessonPeriod)}>
+                  <option value="upcoming">今日以降</option><option value="month">今月</option><option value="all">取得済みすべて</option>
+                </select>
+                <select className="select" aria-label="種別" value={lessonType} onChange={(e) => setLessonType(e.target.value)}>
+                  <option value="all">すべての種別</option><option value="normal">通常</option><option value="personal">パーソナル</option><option value="training">養成講座</option>
+                </select>
+                <span className="muted num" style={{ fontSize: 12 }}>{visibleLessons.length}件</span>
+              </div>
+              {visibleLessons.length ? (
+                <div className="table-wrap"><table className="data-table">
+                  <thead><tr><th>日時</th><th>レッスン</th><th>種別</th><th>予約 / 定員</th><th>状態</th><th /></tr></thead>
+                  <tbody>{visibleLessons.map((lesson) => {
+                    const state = lessonState(lesson);
+                    return (
+                      <tr key={lesson.id}>
+                        <td className="num" style={{ whiteSpace: 'nowrap' }}>
+                          {lesson.type === 'personal'
+                            ? <>{format(new Date(lesson.start_time), 'M/d(E)', { locale: ja })}<div className="cell-sub">終日（日程調整）</div></>
+                            : <>{dateTimeOf(lesson.start_time)}<div className="cell-sub">〜{timeOf(lesson.end_time)}</div></>}
+                        </td>
+                        <td><strong>{lesson.title}</strong><div className="cell-sub">{lesson.instructor_name || '講師未定'}{lesson.difficulty_level && lesson.type === 'normal' ? ` ・ ${lesson.difficulty_level}` : ''}</div></td>
+                        <td>{TYPE_LABELS[lesson.type || 'normal'] || lesson.type}</td>
+                        <td className="num">{lesson.reservations.length} / {capacityOf(lesson)}</td>
+                        <td><span className={`status status-${state.tone}`}>{state.label}</span></td>
+                        <td className="cell-actions">
+                          <button type="button" className="button button-small" onClick={() => openReservationModal(lesson)}>予約・出席管理</button>
+                          <button type="button" className="button button-small button-danger" onClick={() => handleLessonDelete(lesson)}>削除</button>
+                        </td>
+                      </tr>
+                    );
+                  })}</tbody>
+                </table></div>
+              ) : <div className="empty-state"><strong>条件に合うレッスンはありません</strong>期間や種別の条件を変更してください。</div>}
+            </section>
+          </>
+        )}
 
-            {/* PC用: テーブル形式 */}
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="text-sm text-stone-500 border-b border-stone-200">
-                    <th className="p-4 font-medium w-2/12">会員No.</th>
-                    <th className="p-4 font-medium w-8/12">お名前 / 連絡先</th>
-                    <th className="p-4 font-medium w-2/12 text-right">操作</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-100">
-                  {users.map((u) => (
-                    <tr key={u.id} className="hover:bg-[#FDFBF7] transition align-top">
-                      <td className="p-4 text-base font-mono text-stone-500">
-                        {u.member_number}
-                      </td>
-                      <td className="p-4">
-                        <div className="font-bold text-stone-700 flex items-center gap-2 text-base flex-wrap">
-                          {u.full_name || 'ゲスト'}
-                          {/* LINE連携バッジ */}
-                          {u.line_user_id && (
-                            <span className="text-[#06C755] bg-[#06C755]/10 px-1.5 py-0.5 rounded text-xs border border-[#06C755]/20" title="LINE連携済み">
-                              LINE
-                            </span>
-                          )}
-                          {/* 養成講座ステータスバッジ */}
-                          {u.training_status === '受講済' && (
-                            <span className="text-white bg-green-500 px-1.5 py-0.5 rounded text-xs">受講済</span>
-                          )}
-                          {u.training_status === '受講中' && (
-                            <span className="text-white bg-blue-500 px-1.5 py-0.5 rounded text-xs">受講中</span>
-                          )}
-                          {/* タグ */}
-                          {u.tags && u.tags.length > 0 && u.tags.map(tag => (
-                            <span key={tag} className="text-[#EEA51A] bg-[#FFF8E1] px-1.5 py-0.5 rounded text-xs border border-[#FCEFCF]">
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="text-sm text-stone-400 mt-1">
-                          {u.email && !u.email.includes('@dummy.local') && <div>✉️ {u.email}</div>}
-                          {u.phone && <div>📞 {u.phone}</div>}
-                        </div>
-                      </td>
-                      <td className="p-4 text-right">
-                        <div className="flex flex-col gap-2 justify-center items-end">
-                            <button type="button" onClick={() => openUserModal(u)} className="w-16 py-1.5 text-xs font-bold text-blue-600 bg-white border border-blue-200 rounded hover:bg-blue-50 transition shadow-sm">編集</button>
-                            <button type="button" onClick={() => handleUserDelete(u.id)} className="w-16 py-1.5 text-xs font-bold text-red-600 bg-white border border-red-200 rounded hover:bg-red-50 transition shadow-sm">削除</button>
-                        </div>
+        {tab === 'users' && (
+          <>
+            <div className="page-heading"><div><h1>会員</h1><p>会員情報・プラン・タグを管理します。</p></div></div>
+            <p className="notice"><Icon name="info" size={16} /><span>会員の削除は、関連レコードを含む安全性確認が完了するまで無効にしています。</span></p>
+            <section className="panel">
+              <div className="table-toolbar">
+                <label className="search"><Icon name="search" size={16} /><input className="input" placeholder="氏名・メール・電話・会員番号で検索" aria-label="会員を検索" value={userQuery} onChange={(e) => setUserQuery(e.target.value)} /></label>
+                <select className="select" aria-label="タグで絞り込み" value={userTag} onChange={(e) => setUserTag(e.target.value)}>
+                  <option value="all">すべてのタグ</option>{allTags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+                </select>
+                <select className="select" aria-label="プランで絞り込み" value={userPlan} onChange={(e) => setUserPlan(e.target.value)}>
+                  <option value="all">すべてのプラン</option><option value="none">プラン未設定</option>{plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}
+                </select>
+                <select className="select" aria-label="養成講座で絞り込み" value={userTraining} onChange={(e) => setUserTraining(e.target.value)}>
+                  <option value="all">養成講座：すべて</option><option value="未受講">未受講</option><option value="受講中">受講中</option><option value="受講済">受講済</option>
+                </select>
+                <span className="muted num" style={{ fontSize: 12 }}>{visibleUsers.length} / {users.length}名</span>
+              </div>
+              {visibleUsers.length ? (
+                <div className="table-wrap"><table className="data-table">
+                  <thead><tr><th>会員</th><th>会員番号</th><th>電話</th><th>プラン</th><th>タグ</th><th>養成講座</th><th /></tr></thead>
+                  <tbody>{visibleUsers.map((user) => (
+                    <tr key={user.id}>
+                      <td><div className="person"><span className="person-avatar" aria-hidden="true">{(user.full_name || '?').slice(0, 1)}</span><div style={{ minWidth: 0 }}><strong>{user.full_name || '（未設定）'}</strong><div className="cell-sub">{user.email && !user.email.includes('@dummy.local') ? user.email : 'メール未登録'}</div></div></div></td>
+                      <td className="num">{user.member_number}</td>
+                      <td className="num">{user.phone || '—'}</td>
+                      <td>{user.plan_id ? planName.get(user.plan_id) || '—' : <span className="subtle">未設定</span>}</td>
+                      <td>{(user.tags || []).length ? (user.tags || []).map((tag) => <span key={tag} className={`tag${tag === 'ビジター' ? ' tag-brand' : ''}`}>{tag}</span>) : <span className="subtle">—</span>}{user.line_user_id && <span className="tag">LINE</span>}</td>
+                      <td>{user.training_status && user.training_status !== '未受講' ? <span className={`status status-${user.training_status === '受講済' ? 'success' : 'info'}`}>{user.training_status}</span> : <span className="subtle">未受講</span>}</td>
+                      <td className="cell-actions">
+                        <button type="button" className="button button-small" onClick={() => openUserModal(user)}>詳細・編集</button>
+                        {user.tags?.includes('ビジター') && <button type="button" className="button button-small" onClick={() => handleConvertVisitor(user)}>会員に切替</button>}
+                        <button type="button" className="button button-small" disabled title="関連レコードを含む削除処理の安全性を検証中です">削除</button>
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                  ))}</tbody>
+                </table></div>
+              ) : <div className="empty-state"><strong>該当する会員はいません</strong>検索条件を変更してください。</div>}
+            </section>
+          </>
         )}
 
-        {/* タブ3: お知らせ管理 */}
-        {activeTab === 'announcements' && (
-          <div className="bg-white p-8 rounded-3xl shadow-sm border border-stone-200 animate-fadeIn">
-            {/* 上部: 新規登録ボタン */}
-            <div className="flex justify-end items-center mb-6">
-              <button 
-                type="button"
-                onClick={() => openAnnouncementModal()}
-                className="bg-[#EEA51A] text-white px-4 py-2 rounded-full font-bold shadow hover:bg-[#D99000] text-sm"
-              >
-                + 新規お知らせ投稿
-              </button>
-            </div>
-
-            {/* お知らせ一覧 */}
-            <div className="space-y-4">
-              <h2 className="text-xl font-bold text-stone-700 mb-4">📋 配信中のお知らせ</h2>
-              {announcements.length === 0 ? (
-                <p className="text-stone-400 text-sm">お知らせはありません</p>
-              ) : (
-                <div className="space-y-4">
-                  {announcements.map((ann) => {
-                    const targetCount = (!ann.target_tags || ann.target_tags.length === 0)
-                      ? users.length 
-                      : users.filter(u => u.tags?.some(t => ann.target_tags.includes(t))).length;
-
+        {tab === 'announcements' && (
+          <>
+            <div className="page-heading"><div><h1>お知らせ</h1><p>マイページに表示されるお知らせを管理します。対象タグが空の場合は全員に表示されます。</p></div></div>
+            <section className="panel">
+              {announcements.length ? (
+                <div className="table-wrap"><table className="data-table">
+                  <thead><tr><th>投稿日</th><th>タイトル</th><th>対象</th><th>対象人数</th><th>優先度</th><th /></tr></thead>
+                  <tbody>{announcements.map((announcement) => {
+                    const everyone = !announcement.target_tags || announcement.target_tags.length === 0;
+                    const targetCount = everyone ? users.length : users.filter((user) => user.tags?.some((tag) => announcement.target_tags.includes(tag))).length;
                     return (
-                      <div key={ann.id} className="bg-[#FDFBF7] p-4 rounded-xl border border-stone-100 shadow-sm flex flex-col gap-3">
-                        {/* 上段 */}
-                        <div>
-                           <div className="flex justify-between items-center mb-1">
-                             <span className="text-sm font-bold text-stone-600">
-                                {new Date(ann.created_at).toLocaleDateString()}
-                             </span>
-                             <span className="text-[10px] font-bold text-stone-500 bg-white border border-stone-200 px-2 py-0.5 rounded-lg">
-                               配信対象: {targetCount}名
-                             </span>
-                           </div>
-
-                           <h3 className="font-bold text-lg text-stone-800 mb-1">{ann.title}</h3>
-                           <p className="text-sm text-stone-500 whitespace-pre-wrap mb-2 line-clamp-3">{ann.content}</p>
-                           {ann.link_url && (
-                             <div className="text-xs text-[#EEA51A] underline mb-2 truncate">
-                               <a href={ann.link_url} target="_blank" rel="noopener noreferrer">
-                                 {ann.link_url}
-                               </a>
-                             </div>
-                           )}
-                           <div className="flex gap-1 flex-wrap">
-                             {ann.target_tags && ann.target_tags.length > 0 ? (
-                               ann.target_tags.map(tag => (
-                                 <span key={tag} className="text-xs bg-white border border-stone-200 px-2 py-0.5 rounded text-stone-500">
-                                   {tag}
-                                 </span>
-                               ))
-                             ) : (
-                               <span className="text-xs bg-stone-100 px-2 py-0.5 rounded text-stone-400">全員</span>
-                             )}
-                           </div>
-                        </div>
-
-                        {/* 下段: ボタンエリア */}
-                        <div className="grid grid-cols-2 gap-3 mt-auto pt-2 border-t border-stone-200/50">
-                          <button 
-                            type="button"
-                            onClick={() => openAnnouncementModal(ann)}
-                            className="py-2 text-xs font-bold text-blue-600 bg-white border border-blue-200 rounded-xl hover:bg-blue-50 transition shadow-sm w-full"
-                          >
-                            編集
-                          </button>
-                          <button 
-                            type="button"
-                            onClick={() => handleAnnouncementDelete(ann.id)}
-                            className="py-2 text-xs font-bold text-red-600 bg-white border border-red-200 rounded-xl hover:bg-red-50 transition shadow-sm w-full"
-                          >
-                            削除
-                          </button>
-                        </div>
-                      </div>
+                      <tr key={announcement.id}>
+                        <td className="num" style={{ whiteSpace: 'nowrap' }}>{format(new Date(announcement.created_at), 'yyyy/MM/dd')}</td>
+                        <td style={{ maxWidth: 420 }}><strong>{announcement.title}</strong><div className="cell-sub" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{announcement.content}</div>{announcement.link_url && <div className="cell-sub"><a className="link-button" href={announcement.link_url} target="_blank" rel="noopener noreferrer">リンク</a></div>}</td>
+                        <td>{everyone ? <span className="tag">全員</span> : announcement.target_tags.map((tag) => <span key={tag} className="tag">{tag}</span>)}</td>
+                        <td className="num">{targetCount}名</td>
+                        <td className="num">{announcement.priority || 0}</td>
+                        <td className="cell-actions">
+                          <button type="button" className="button button-small" onClick={() => openAnnouncementModal(announcement)}>編集</button>
+                          <button type="button" className="button button-small button-danger" onClick={() => handleAnnouncementDelete(announcement)}>削除</button>
+                        </td>
+                      </tr>
                     );
-                  })}
+                  })}</tbody>
+                </table></div>
+              ) : <div className="empty-state"><strong>お知らせはありません</strong>右上の「お知らせを作成」から投稿できます。</div>}
+            </section>
+          </>
+        )}
+
+        {tab === 'settings' && (
+          <>
+            <div className="page-heading"><div><h1>設定・同期</h1><p>Google Calendar からのレッスン取り込みと予約ルールの確認。</p></div></div>
+            <div className="stack">
+              <section className="panel" id="calendar-sync">
+                <div className="panel-header">
+                  <div><h2>Google Calendar 同期</h2><p>カレンダーの予定をレッスンとして取り込みます（取り込みのみ・カレンダーへの書き込みはしません）。</p></div>
+                  <button type="button" className="button button-primary" onClick={handleSync} disabled={syncLoading}><Icon name="refresh" size={16} />{syncLoading ? '同期中…' : '今すぐ同期'}</button>
+                </div>
+                {lastSync && <div className="panel-body" style={{ paddingBottom: 0 }}><p className={`form-message${lastSync.ok ? '' : ' is-error'}`}>{format(lastSync.at, 'HH:mm')} {lastSync.text}</p></div>}
+                <div className="table-wrap"><table className="data-table">
+                  <thead><tr><th>カレンダーへの入れ方</th><th>予定タイトルの書式</th><th>例</th><th>取り込み結果</th></tr></thead>
+                  <tbody>
+                    <tr><td>時間指定の予定</td><td><code className="inline">[レベル][講師][定員]タイトル</code></td><td><code className="inline">[★2][Tetsu][10]パワーヨガ</code></td><td>通常レッスン（★1=やさしい / ★2=中級、定員省略時15名）</td></tr>
+                    <tr><td>時間指定の予定</td><td><code className="inline">[講師]タイトル</code>（タイトルに「養成講座」）</td><td><code className="inline">[Tetsu]RYT200養成講座</code></td><td>養成講座（表示のみ・Web予約不可）</td></tr>
+                    <tr><td>終日の予定</td><td><code className="inline">[講師]タイトル</code></td><td><code className="inline">[Tetsu]パーソナル</code></td><td>パーソナル（日程調整の受付枠・定員1）</td></tr>
+                  </tbody>
+                </table></div>
+                <div className="panel-footer muted" style={{ fontSize: 12 }}>Google 側で削除・キャンセルされた予定は、予約データ保護のため自動では削除しません。</div>
+              </section>
+              <section className="panel">
+                <div className="panel-header"><div><h2>予約ルール</h2><p>現在 DB で適用されているルール（変更はマイグレーションで行います）</p></div></div>
+                <div className="status-list">
+                  <div className="status-item"><span>通常レッスンの予約・キャンセル締切</span><strong>開始1時間前</strong></div>
+                  <div className="status-item"><span>パーソナル</span><strong>お問い合わせ制（キャンセル期限は運用決定待ち）</strong></div>
+                  <div className="status-item"><span>管理者の例外操作（定員超過・締切後）</span><strong>確認のうえ実行・操作履歴に記録</strong></div>
+                  <div className="status-item"><span>ビジター予約</span><strong>メール確認コード必須</strong></div>
+                </div>
+              </section>
+            </div>
+          </>
+        )}
+      </main>
+
+      {selectedLesson && (
+        <Modal
+          wide
+          title={selectedLesson.title}
+          description={`${dateTimeOf(selectedLesson.start_time)}〜${timeOf(selectedLesson.end_time)} ・ ${selectedLesson.instructor_name || '講師未定'}`}
+          onClose={() => setSelectedLesson(null)}
+        >
+          <div className="lesson-detail-summary">
+            <div><span>定員</span><strong>{capacityOf(selectedLesson)}名</strong></div>
+            <div><span>予約者</span><strong>{selectedLesson.reservations.length}名</strong></div>
+            <div><span>出席済み</span><strong>{selectedLesson.reservations.filter((reservation) => reservation.status === 'attended').length}名</strong></div>
+            <div><span>状態</span><strong><span className={`status status-${lessonState(selectedLesson).tone}`}>{lessonState(selectedLesson).label}</span></strong></div>
+          </div>
+          <div>
+            <div className="section-title">予約者一覧（{selectedLesson.reservations.length}名）</div>
+            <div className="panel">
+              {selectedLesson.reservations.length ? (
+                <div className="row-list">{selectedLesson.reservations.map((reservation) => {
+                  const name = reservation.profiles?.full_name || '（削除されたユーザー）';
+                  const visitor = reservation.profiles?.tags?.includes('ビジター');
+                  const attended = reservation.status === 'attended';
+                  return (
+                    <div key={reservation.id} className="list-row attendance-row">
+                      <span className={`attend-dot${attended ? ' is-on' : ''}`} aria-hidden="true" />
+                      <div className="grow"><div className="title">{name}</div><div className="meta"><span>会員番号 {reservation.profiles?.member_number ?? '—'}</span><span>{visitor ? 'ビジター' : '会員'}</span></div></div>
+                      <span className={`status status-${attended ? 'success' : 'neutral'}`}>{attended ? '出席済み' : '予約済み'}</span>
+                      <button type="button" className={`button button-small${attended ? ' attendance-cancel' : ' button-primary'}`}
+                        disabled={attendanceBusyId === reservation.id}
+                        onClick={() => handleAttendance(reservation)}>{attendanceBusyId === reservation.id ? '更新中…' : attended ? '出席取消' : '出席にする'}</button>
+                      <button type="button" className="button button-small button-danger" disabled={attendanceBusyId === reservation.id} onClick={() => handleReservationCancel(reservation.id, name)}>予約取消</button>
+                    </div>
+                  );
+                })}</div>
+              ) : <div className="empty-state">予約はありません</div>}
+            </div>
+          </div>
+          <div className="subtle-box">
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <strong style={{ fontSize: 13 }}>予約を追加</strong>
+              <div className="segmented" role="group" aria-label="追加方法">
+                <button type="button" className="segment" aria-pressed={reserveMode === 'member'} onClick={() => setReserveMode('member')}>登録済み会員</button>
+                <button type="button" className="segment" aria-pressed={reserveMode === 'guest'} onClick={() => setReserveMode('guest')}>新規ゲスト</button>
+              </div>
+            </div>
+            {reserveMode === 'member' ? (
+              <div className="form-grid">
+                <input className="input" placeholder="氏名・会員番号・電話で絞り込み" aria-label="会員を絞り込み" value={memberQuery} onChange={(e) => setMemberQuery(e.target.value)} />
+                <div className="row">
+                  <select className="select" aria-label="会員を選択" value={selectedUserIdToReserve} onChange={(e) => setSelectedUserIdToReserve(e.target.value)}>
+                    <option value="">会員を選択…（{memberOptions.length}件）</option>
+                    {memberOptions.map((user) => <option key={user.id} value={user.id}>{user.member_number}: {user.full_name || '（未設定）'}{user.phone ? ` (${user.phone})` : ''}</option>)}
+                  </select>
+                  <button type="button" className="button button-primary" onClick={handleManualReserve} disabled={!selectedUserIdToReserve || loading}>追加</button>
+                </div>
+              </div>
+            ) : (
+              <div className="form-grid">
+                <div className="form-grid-2">
+                  <label className="field"><span>お名前（必須）</span><input className="input" value={guestFormData.full_name} onChange={(e) => setGuestFormData({ ...guestFormData, full_name: e.target.value })} /></label>
+                  <label className="field"><span>電話番号</span><input className="input" type="tel" value={guestFormData.phone} onChange={(e) => setGuestFormData({ ...guestFormData, phone: e.target.value })} /></label>
+                </div>
+                <label className="field"><span>メール（任意）</span><input className="input" type="email" value={guestFormData.email} onChange={(e) => setGuestFormData({ ...guestFormData, email: e.target.value })} /></label>
+                <div className="row"><small className="muted spacer">「ゲスト」タグ付きの会員として登録し、予約を確定します。</small><button type="button" className="button button-primary" onClick={handleManualReserve} disabled={!guestFormData.full_name || loading}>登録して予約</button></div>
+              </div>
+            )}
+            <small className="muted">満員・締切後の場合は確認のうえ、管理者の例外操作として追加できます（操作履歴に記録）。</small>
+          </div>
+        </Modal>
+      )}
+
+      {userModalOpen && (
+        <Modal
+          title={editingUser ? `${editingUser.full_name || '会員'} の詳細・編集` : '会員を追加'}
+          description={editingUser ? `会員番号 ${editingUser.member_number} ・ 登録 ${format(new Date(editingUser.created_at), 'yyyy/MM/dd')}` : undefined}
+          onClose={() => { setUserModalOpen(false); setCreatedPassword(''); }}
+          footer={createdPassword ? (
+            <button type="button" className="button button-dark" onClick={() => { setUserModalOpen(false); setCreatedPassword(''); }}>閉じる</button>
+          ) : (
+            <>
+              {editingUser?.tags?.includes('ビジター') && <button type="button" className="button" style={{ marginRight: 'auto' }} onClick={() => handleConvertVisitor(editingUser)}>正式会員に切替</button>}
+              <button type="button" className="button" onClick={() => setUserModalOpen(false)}>キャンセル</button>
+              <button type="submit" form="user-form" className="button button-primary" disabled={loading}>{loading ? '処理中…' : editingUser ? '更新する' : '登録する'}</button>
+            </>
+          )}
+        >
+          {createdPassword ? (
+            <div className="subtle-box">
+              <strong>会員を登録しました</strong>
+              <span className="muted">以下の仮パスワードを会員に伝えてください（この画面を閉じると再表示できません）。</span>
+              <code className="inline" style={{ fontSize: 16, padding: '8px 10px', userSelect: 'all' }}>{createdPassword}</code>
+            </div>
+          ) : (
+            <form id="user-form" className="form-grid" onSubmit={handleUserSubmit}>
+              <label className="field"><span>お名前（必須）</span><input className="input" required value={userFormData.full_name} onChange={(e) => setUserFormData({ ...userFormData, full_name: e.target.value })} /></label>
+              <div className="form-grid-2">
+                <label className="field"><span>メール</span><input className="input" type="email" placeholder="未入力の場合は自動生成" value={userFormData.email.includes('@dummy.local') ? '' : userFormData.email} onChange={(e) => setUserFormData({ ...userFormData, email: e.target.value })} /></label>
+                <label className="field"><span>電話番号</span><input className="input" type="tel" placeholder="090-1234-5678" value={userFormData.phone} onChange={(e) => setUserFormData({ ...userFormData, phone: e.target.value })} /></label>
+              </div>
+              <div className="form-grid-2">
+                <label className="field"><span>プラン</span><select className="select" value={userFormData.plan_id} onChange={(e) => setUserFormData({ ...userFormData, plan_id: e.target.value })}><option value="">未設定</option>{plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}</select></label>
+                <label className="field"><span>養成講座</span><select className="select" value={userFormData.training_status} onChange={(e) => setUserFormData({ ...userFormData, training_status: e.target.value })}><option value="未受講">未受講</option><option value="受講中">受講中</option><option value="受講済">受講済</option></select></label>
+              </div>
+              <label className="field"><span>タグ（カンマ区切り）</span><input className="input" placeholder="例: 体験, キャンペーン" value={userFormData.tags} onChange={(e) => setUserFormData({ ...userFormData, tags: e.target.value })} /><small>「ビジター」タグは「正式会員に切替」で外せます（他のタグは保持）。</small></label>
+              {editingUser && (
+                <div>
+                  <div className="section-title">今後の予約</div>
+                  <div className="panel">{upcomingFor(editingUser.id).length ? (
+                    <div className="row-list">{upcomingFor(editingUser.id).map((lesson) => (
+                      <div key={lesson.id} className="list-row"><span className="num muted" style={{ width: 96 }}>{dateTimeOf(lesson.start_time)}</span><span className="grow">{lesson.title}</span></div>
+                    ))}</div>
+                  ) : <div className="empty-state" style={{ padding: 16 }}>今後の予約はありません</div>}</div>
                 </div>
               )}
+            </form>
+          )}
+        </Modal>
+      )}
+
+      {announcementModalOpen && (
+        <Modal
+          title={editingAnnouncementId ? 'お知らせを編集' : 'お知らせを作成'}
+          onClose={() => setAnnouncementModalOpen(false)}
+          footer={<>
+            <button type="button" className="button" onClick={() => setAnnouncementModalOpen(false)}>キャンセル</button>
+            <button type="submit" form="announcement-form" className="button button-primary" disabled={loading}>{loading ? '処理中…' : editingAnnouncementId ? '更新する' : '投稿する'}</button>
+          </>}
+        >
+          <form id="announcement-form" className="form-grid" onSubmit={handleAnnouncementSubmit}>
+            <label className="field"><span>タイトル（必須）</span><input className="input" required placeholder="例: 年末年始の営業について" value={announcementForm.title} onChange={(e) => setAnnouncementForm({ ...announcementForm, title: e.target.value })} /></label>
+            <label className="field"><span>本文（必須）</span><textarea className="textarea" required rows={6} value={announcementForm.content} onChange={(e) => setAnnouncementForm({ ...announcementForm, content: e.target.value })} /></label>
+            <label className="field"><span>リンクURL（任意）</span><input className="input" type="url" placeholder="https://example.com/campaign" value={announcementForm.link_url} onChange={(e) => setAnnouncementForm({ ...announcementForm, link_url: e.target.value })} /></label>
+            <div className="form-grid-2">
+              <label className="field"><span>対象タグ（カンマ区切り）</span><input className="input" placeholder="空欄なら全員" value={announcementForm.target_tags} onChange={(e) => setAnnouncementForm({ ...announcementForm, target_tags: e.target.value })} /></label>
+              <label className="field"><span>優先度（大きいほど上に表示）</span><input className="input" type="number" value={announcementForm.priority} onChange={(e) => setAnnouncementForm({ ...announcementForm, priority: Number(e.target.value) })} /></label>
             </div>
-          </div>
-        )}
+          </form>
+        </Modal>
+      )}
 
-        {/* モーダル群 (変更なし) */}
-        {reservationModalOpen && selectedLesson && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-             {/* ...予約管理モーダルの中身... */}
-             <div className="bg-white rounded-3xl p-8 max-w-lg w-full shadow-2xl overflow-y-auto max-h-[90vh]">
-                <div className="flex justify-between items-start mb-6">
-                <div>
-                  <h3 className="text-xl font-bold text-stone-700">{selectedLesson.title}</h3>
-                  <p className="text-sm text-stone-500">
-                    {new Date(selectedLesson.start_time).toLocaleString()}
-                  </p>
-                </div>
-                <button type="button" onClick={() => setReservationModalOpen(false)} className="text-stone-400 hover:text-stone-600 text-2xl">×</button>
-              </div>
-
-              <div className="mb-8">
-                <h4 className="font-bold text-stone-600 mb-3 border-b pb-2">
-                  予約済みメンバー ({(selectedLesson as any).reservations?.length || 0}名)
-                </h4>
-                {(selectedLesson as any).reservations && (selectedLesson as any).reservations.length > 0 ? (
-                  <ul className="space-y-2">
-                    {(selectedLesson as any).reservations.map((res: any) => (
-                      <li key={res.id} className="flex justify-between items-center bg-[#FDFBF7] p-3 rounded-xl border border-stone-100">
-                        <div>
-                          <p className="font-bold text-stone-700">{res.profiles?.full_name || '削除されたユーザー'}</p>
-                          <p className="text-xs text-stone-400">{res.profiles?.email}</p>
-                        </div>
-                        <button 
-                          type="button"
-                          onClick={() => handleReservationCancel(res.id)}
-                          className="text-xs text-red-500 hover:bg-red-50 px-3 py-1.5 rounded-full border border-red-200 transition"
-                        >
-                          キャンセル
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-stone-400 text-sm italic">予約はありません</p>
-                )}
-              </div>
-
-              <div className="bg-stone-50 p-5 rounded-2xl border border-stone-200">
-                <h4 className="font-bold text-stone-600 mb-4 text-sm flex items-center gap-2">
-                  <span>➕ 手動で予約を追加</span>
-                </h4>
-
-                <div className="flex bg-stone-200 p-1 rounded-xl mb-4">
-                  <button
-                    onClick={() => setReserveMode('member')}
-                    className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition ${reserveMode === 'member' ? 'bg-white text-stone-800 shadow-sm' : 'text-stone-500'}`}
-                  >
-                    登録済み会員
-                  </button>
-                  <button
-                    onClick={() => setReserveMode('guest')}
-                    className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition ${reserveMode === 'guest' ? 'bg-white text-stone-800 shadow-sm' : 'text-stone-500'}`}
-                  >
-                    新規ゲスト (電話等)
-                  </button>
-                </div>
-
-                {reserveMode === 'member' ? (
-                  <div className="flex gap-2">
-                    <select 
-                      className="flex-1 p-3 text-sm border border-stone-200 rounded-xl focus:border-[#EEA51A] focus:outline-none bg-white font-medium"
-                      value={selectedUserIdToReserve}
-                      onChange={(e) => setSelectedUserIdToReserve(e.target.value)}
-                    >
-                      <option value="">会員を選択...</option>
-                      {users.map(u => (
-                        <option key={u.id} value={u.id}>
-                          {u.member_number}: {u.full_name} {u.phone ? `(${u.phone})` : ''}
-                        </option>
-                      ))}
-                    </select>
-                    <button 
-                      onClick={handleManualReserve}
-                      disabled={!selectedUserIdToReserve || loading}
-                      className="bg-stone-800 text-white px-5 py-2 rounded-xl font-bold text-sm hover:bg-[#EEA51A] disabled:opacity-50 transition-colors"
-                    >
-                      追加
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        placeholder="お名前 (必須)"
-                        className="p-3 text-sm border border-stone-200 rounded-xl focus:border-[#EEA51A] outline-none bg-white font-medium"
-                        value={guestFormData.full_name}
-                        onChange={e => setGuestFormData({...guestFormData, full_name: e.target.value})}
-                      />
-                      <input
-                        placeholder="電話番号"
-                        className="p-3 text-sm border border-stone-200 rounded-xl focus:border-[#EEA51A] outline-none bg-white font-medium"
-                        value={guestFormData.phone}
-                        onChange={e => setGuestFormData({...guestFormData, phone: e.target.value})}
-                      />
-                    </div>
-                    <button 
-                      onClick={handleManualReserve}
-                      disabled={!guestFormData.full_name || loading}
-                      className="w-full bg-[#EEA51A] text-white py-3 rounded-xl font-bold text-sm hover:bg-[#D99000] disabled:opacity-50 shadow-md transition-all active:scale-95"
-                    >
-                      ゲストとして登録・予約を確定
-                    </button>
-                    <p className="text-[9px] text-stone-400 text-center">※ 自動的に「ゲスト」タグ付きのユーザーとして登録されます</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ユーザー登録・編集モーダル (変更なし) */}
-        {userModalOpen && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-             {/* ...ユーザーモーダルの中身... */}
-            <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl overflow-y-auto max-h-[90vh]">
-              <h3 className="text-xl font-bold text-stone-700 mb-6">
-                {editingUser ? 'ユーザー編集' : '新規ユーザー登録'}
-              </h3>
-              
-              {createdPassword ? (
-                <div className="text-center space-y-4">
-                  <div className="bg-green-50 p-4 rounded-xl text-green-800">
-                    <p className="font-bold">✅ ユーザーを作成しました</p>
-                    <p className="text-sm mt-2">以下の仮パスワードをユーザーに伝えてください。</p>
-                    <div className="mt-2 text-xl font-mono bg-white p-2 rounded border border-green-200 select-all">
-                      {createdPassword}
-                    </div>
-                  </div>
-                  <button 
-                    type="button"
-                    onClick={() => { setUserModalOpen(false); setCreatedPassword(''); }}
-                    className="w-full bg-stone-800 text-white font-bold py-3 rounded-xl"
-                  >
-                    閉じる
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleUserSubmit} className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-bold text-stone-500 mb-1 ml-1">お名前 <span className="text-red-500">*</span></label>
-                    <input
-                      required
-                      value={userFormData.full_name}
-                      onChange={(e) => setUserFormData({...userFormData, full_name: e.target.value})}
-                      className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl focus:border-[#EEA51A] focus:bg-white focus:outline-none"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-bold text-stone-500 mb-1 ml-1">Email</label>
-                    <input
-                      type="email"
-                      value={userFormData.email && !userFormData.email.includes('@dummy.local') ? userFormData.email : ''}
-                      onChange={(e) => setUserFormData({...userFormData, email: e.target.value})}
-                      placeholder="未入力の場合は自動生成されます"
-                      className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl focus:border-[#EEA51A] focus:bg-white focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-bold text-stone-500 mb-1 ml-1">電話番号</label>
-                    <input
-                      type="tel"
-                      value={userFormData.phone}
-                      onChange={(e) => setUserFormData({...userFormData, phone: e.target.value})}
-                      placeholder="090-1234-5678"
-                      className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl focus:border-[#EEA51A] focus:bg-white focus:outline-none"
-                    />
-                  </div>
-                  
-                  <div>
-                      <label className="block text-sm font-bold text-stone-500 mb-1 ml-1">養成講座ステータス</label>
-                      <select
-                        value={userFormData.training_status}
-                        onChange={(e) => setUserFormData({...userFormData, training_status: e.target.value})}
-                        className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl focus:border-[#EEA51A] focus:bg-white focus:outline-none"
-                      >
-                        <option value="未受講">未受講</option>
-                        <option value="受講中">受講中</option>
-                        <option value="受講済">受講済</option>
-                      </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-bold text-stone-500 mb-1 ml-1">ユーザータグ (カンマ区切り)</label>
-                    <input
-                      value={userFormData.tags}
-                      onChange={(e) => setUserFormData({...userFormData, tags: e.target.value})}
-                      placeholder="例: 体験, キャンペーン, 会員"
-                      className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl focus:border-[#EEA51A] focus:bg-white focus:outline-none"
-                    />
-                  </div>
-                  
-                  <div className="flex gap-3 mt-6">
-                    <button
-                      type="button"
-                      onClick={() => setUserModalOpen(false)}
-                      className="flex-1 bg-stone-100 text-stone-500 font-bold py-3 rounded-xl hover:bg-stone-200"
-                    >
-                      キャンセル
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="flex-1 bg-[#EEA51A] text-white font-bold py-3 rounded-xl hover:bg-[#D99000] disabled:opacity-50"
-                    >
-                      {loading ? '処理中...' : editingUser ? '更新する' : '登録する'}
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ★追加: お知らせ登録・編集モーダル */}
-        {announcementModalOpen && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl overflow-y-auto max-h-[90vh]">
-              <h3 className="text-xl font-bold text-stone-700 mb-6">
-                {editingAnnouncementId ? 'お知らせ編集' : '新規お知らせ投稿'}
-              </h3>
-              
-              <form onSubmit={handleAnnouncementSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-bold text-stone-500 mb-1 ml-1">タイトル</label>
-                  <input
-                    required
-                    placeholder="例: 年末年始の営業について"
-                    value={announcementForm.title}
-                    onChange={(e) => setAnnouncementForm({...announcementForm, title: e.target.value})}
-                    className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl focus:border-[#EEA51A] focus:bg-white focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-bold text-stone-500 mb-1 ml-1">本文</label>
-                  <textarea
-                    required
-                    rows={6}
-                    placeholder="お知らせの内容を入力..."
-                    value={announcementForm.content}
-                    onChange={(e) => setAnnouncementForm({...announcementForm, content: e.target.value})}
-                    className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl focus:border-[#EEA51A] focus:bg-white focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-bold text-stone-500 mb-1 ml-1">リンクURL (任意)</label>
-                  <input
-                    placeholder="https://example.com/campaign"
-                    value={announcementForm.link_url}
-                    onChange={(e) => setAnnouncementForm({...announcementForm, link_url: e.target.value})}
-                    className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl focus:border-[#EEA51A] focus:bg-white focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-bold text-stone-500 mb-1 ml-1">対象ユーザータグ (カンマ区切り)</label>
-                  <input
-                    placeholder="例: 体験, 会員 (空欄なら全員)"
-                    value={announcementForm.target_tags}
-                    onChange={(e) => setAnnouncementForm({...announcementForm, target_tags: e.target.value})}
-                    className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl focus:border-[#EEA51A] focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex gap-3 mt-6">
-                  <button
-                    type="button"
-                    onClick={() => setAnnouncementModalOpen(false)}
-                    className="flex-1 bg-stone-100 text-stone-500 font-bold py-3 rounded-xl hover:bg-stone-200"
-                  >
-                    キャンセル
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="flex-1 bg-[#EEA51A] text-white font-bold py-3 rounded-xl hover:bg-[#D99000] disabled:opacity-50"
-                  >
-                    {loading ? '処理中...' : editingAnnouncementId ? '更新する' : '投稿する'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {message && (
-          <div className={`fixed bottom-4 right-4 p-4 rounded-xl shadow-xl font-bold animate-bounce z-50 ${message.includes('エラー') ? 'bg-red-50 text-red-600 border border-red-200' : 'bg-[#FFF8E1] text-[#EEA51A] border border-[#FCEFCF]'}`}>
-            {message}
-          </div>
-        )}
-      </div>
-    </div>
+      <Toast toast={toast} />
+    </>
   );
 }
 
-// デフォルトエクスポートするコンポーネント (Suspenseでラップ)
 export default function AdminPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-[#F7F5F0] flex flex-col items-center justify-center">
-        <div className="w-32 animate-pulse">
-          <img src="/logo.png" alt="Loading..." className="w-full h-auto object-contain" />
-        </div>
-      </div>
-    }>
+    <Suspense fallback={<div className="loading-state">読み込み中…</div>}>
       <AdminContent />
     </Suspense>
   );

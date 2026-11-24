@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
+import { authHeaders } from '@/lib/client/auth-fetch';
 
 export default function Header() {
   const router = useRouter();
@@ -116,7 +117,7 @@ export default function Header() {
 
       const res = await fetch('/api/send-email', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: user ? await authHeaders(true) : { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           type: 'contact',
           userEmail: userEmail,

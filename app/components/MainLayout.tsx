@@ -24,8 +24,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       <main 
         className={`min-h-screen transition-all duration-300 w-full ${
           // ログインページの場合: 余白なし
-          // それ以外の場合: PCでは左側にサイドバー分の余白(320px)を確保
-          isLoginPage ? '' : 'md:pl-[320px] pt-4 pr-4 pb-4' 
+          // それ以外の場合: PCでは270pxパネル＋左右余白分を確保
+          isLoginPage ? '' : 'lg:pl-[302px] pt-4 lg:pr-4 pb-4' 
         }`}
       >
         {children}

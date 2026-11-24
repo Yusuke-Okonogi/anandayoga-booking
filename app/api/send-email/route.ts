@@ -1,146 +1,115 @@
 import { NextResponse } from 'next/server';
-import nodemailer from 'nodemailer';
+import { cleanSingleLine, cleanText, enforceRateLimit, escapeHtml, isEmail, isUuid, requireUser } from '@/lib/server/security';
+import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
+import { createMailTransport } from '@/lib/server/mailer';
+
+type MailType = 'reservation' | 'cancellation' | 'contact';
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, 'send-email', 8, 10 * 60_000);
+  if (limited) return limited;
+
   try {
-    const { type, userEmail, userName, lessonTitle, lessonDate, instructorName, contactSubject, contactBody } = await request.json();
+    const body = await request.json();
+    const type: MailType | null = body.type === 'reservation' || body.type === 'cancellation' || body.type === 'contact'
+      ? body.type
+      : null;
+    if (!type) return NextResponse.json({ error: 'Invalid mail type' }, { status: 400 });
 
-    // 1. トランスポーター設定
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT),
-      secure: true,
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    });
-
+    const user = await requireUser(request);
+    const admin = createSupabaseAdmin();
     const adminEmail = process.env.ADMIN_EMAIL || process.env.SMTP_USER;
-    const commonStyle = `font-family: sans-serif; color: #333; line-height: 1.6;`;
+    if (!adminEmail || !isEmail(adminEmail)) throw new Error('Mail server configuration is incomplete');
 
-    // メールの内容を定義
+    let userEmail: string | null = null;
+    let userName = 'ゲスト';
     let subject = '';
-    let userHtml = '';
+    let userHtml: string | null = null;
     let adminSubject = '';
     let adminHtml = '';
+    const commonStyle = 'font-family: sans-serif; color: #333; line-height: 1.6;';
 
-    if (type === 'cancellation') {
-      // --- キャンセル時 ---
-      subject = '【Ananda Yoga】ご予約キャンセルの完了';
-      userHtml = `
-        <div style="${commonStyle}">
-          <h2>${userName} 様</h2>
-          <p>以下のご予約のキャンセルを承りました。</p>
-          <div style="border: 1px solid #ddd; padding: 15px; border-radius: 8px; margin: 20px 0; background-color: #fff0f0;">
-            <p style="margin: 5px 0;"><strong>クラス名:</strong> ${lessonTitle}</p>
-            <p style="margin: 5px 0;"><strong>日時:</strong> ${lessonDate}</p>
-            <p style="margin: 5px 0;"><strong>担当:</strong> ${instructorName}</p>
-          </div>
-          <p>またのご予約をお待ちしております。</p>
-          <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
-          <p style="font-size: 12px; color: #666;">Ananda Yoga Studio<br>Web: https://ananda-yogaschool.com</p>
-        </div>
-      `;
+    if (type === 'reservation') {
+      if (!user || !isUuid(body.reservationId)) return NextResponse.json({ error: 'Authentication and reservation ID are required' }, { status: 401 });
+      const { data: reservation, error } = await admin
+        .from('reservations')
+        .select('id,user_id,lessons(title,start_time,instructor_name),profiles!reservations_user_id_fkey(full_name,email)')
+        .eq('id', body.reservationId)
+        .eq('user_id', user.id)
+        .eq('status', 'confirmed')
+        .single();
+      if (error || !reservation) return NextResponse.json({ error: 'Reservation not found' }, { status: 404 });
 
-      adminSubject = `【キャンセル通知】${userName}様 - ${lessonTitle}`;
-      adminHtml = `
-        <div style="${commonStyle}">
-          <h2>予約キャンセルがありました</h2>
-          <ul style="background-color: #fff0f0; padding: 15px 15px 15px 30px; border-radius: 8px;">
-            <li><strong>会員名:</strong> ${userName} (${userEmail})</li>
-            <li><strong>クラス:</strong> ${lessonTitle}</li>
-            <li><strong>日時:</strong> ${lessonDate}</li>
-            <li><strong>担当:</strong> ${instructorName}</li>
-          </ul>
-          <p><a href="${process.env.NEXT_PUBLIC_APP_URL}/admin/checkin" style="color: #008080; font-weight: bold;">管理画面を確認する</a></p>
-        </div>
-      `;
-
-    } else if (type === 'contact') {
-      // --- お問い合わせ時 ---
-      subject = '【Ananda Yoga】お問い合わせを受け付けました';
-      userHtml = `
-        <div style="${commonStyle}">
-          <h2>${userName} 様</h2>
-          <p>お問い合わせありがとうございます。<br>以下の内容で受け付けました。パーソナルクラスはご希望日時で実施可能かどうか確認後、担当者よりご連絡いたします。</p>
-          <div style="border: 1px solid #ddd; padding: 15px; border-radius: 8px; margin: 20px 0; background-color: #f9f9f9;">
-            <p style="margin: 5px 0; font-weight: bold;">[件名] ${contactSubject}</p>
-            <p style="margin: 5px 0; white-space: pre-wrap;">${contactBody}</p>
-          </div>
-          <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
-          <p style="font-size: 12px; color: #666;">Ananda Yoga Studio</p>
-        </div>
-      `;
-
-      adminSubject = `【問い合わせ】${userName}様より: ${contactSubject}`;
-      // ★修正: 見出しを「マイページからのお問い合わせ」から「お問い合わせ」に変更
-      adminHtml = `
-        <div style="${commonStyle}">
-          <h2>お問い合わせ</h2>
-          <p><strong>会員名:</strong> ${userName} (<a href="mailto:${userEmail}">${userEmail}</a>)</p>
-          <div style="border: 1px solid #ddd; padding: 15px; border-radius: 8px; margin: 20px 0;">
-            <p style="margin: 5px 0; font-weight: bold;">${contactSubject}</p>
-            <p style="margin: 5px 0; white-space: pre-wrap;">${contactBody}</p>
-          </div>
-          <p>※このメールに返信するか、上記メールアドレス宛にご連絡ください。</p>
-        </div>
-      `;
-
-    } else {
-      // --- 予約時（デフォルト） ---
+      const profile = Array.isArray(reservation.profiles) ? reservation.profiles[0] : reservation.profiles;
+      const lesson = Array.isArray(reservation.lessons) ? reservation.lessons[0] : reservation.lessons;
+      if (!profile?.email || !isEmail(profile.email) || !lesson) return NextResponse.json({ error: 'Reservation mail data is incomplete' }, { status: 409 });
+      userEmail = profile.email;
+      userName = profile.full_name || 'ゲスト';
+      const lessonTitle = escapeHtml(lesson.title);
+      const lessonDate = escapeHtml(new Date(lesson.start_time).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }));
+      const instructorName = escapeHtml(lesson.instructor_name || '未定');
       subject = '【Ananda Yoga】ご予約ありがとうございます';
-      userHtml = `
-        <div style="${commonStyle}">
-          <h2>${userName} 様</h2>
-          <p>以下のレッスンでご予約を承りました。</p>
-          <div style="border: 1px solid #ddd; padding: 15px; border-radius: 8px; margin: 20px 0; background-color: #f9f9f9;">
-            <p style="margin: 5px 0;"><strong>クラス名:</strong> ${lessonTitle}</p>
-            <p style="margin: 5px 0;"><strong>日時:</strong> ${lessonDate}</p>
-            <p style="margin: 5px 0;"><strong>担当:</strong> ${instructorName}</p>
-          </div>
-          <p>当日はお気をつけてお越しくださいませ。開始時刻の10分前からご入室いただけます。<br>キャンセルはマイページより行えます。</p>
-          <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
-          <p style="font-size: 12px; color: #666;">Ananda Yoga Studio<br>Web: https://ananda-yogaschool.com</p>
-        </div>
-      `;
+      adminSubject = `【予約通知】${userName}様 - ${lesson.title}`;
+      userHtml = `<div style="${commonStyle}"><h2>${escapeHtml(userName)} 様</h2><p>以下のレッスンでご予約を承りました。</p><p><strong>クラス名:</strong> ${lessonTitle}<br><strong>日時:</strong> ${lessonDate}<br><strong>担当:</strong> ${instructorName}</p></div>`;
+      adminHtml = `<div style="${commonStyle}"><h2>新しい予約が入りました</h2><p><strong>会員名:</strong> ${escapeHtml(userName)} (${escapeHtml(userEmail)})<br><strong>クラス:</strong> ${lessonTitle}<br><strong>日時:</strong> ${lessonDate}<br><strong>担当:</strong> ${instructorName}</p></div>`;
+    } else if (type === 'cancellation') {
+      if (!user || !isUuid(body.reservationId)) return NextResponse.json({ error: 'Authentication and reservation ID are required' }, { status: 401 });
+      // Phase 1: only for the caller's own reservation that is actually cancelled.
+      const { data: cancelled } = await admin
+        .from('reservations')
+        .select('lessons(title,start_time,instructor_name)')
+        .eq('id', body.reservationId)
+        .eq('user_id', user.id)
+        .eq('status', 'cancelled')
+        .maybeSingle();
+      if (!cancelled) return NextResponse.json({ error: 'Reservation not found' }, { status: 404 });
+      const lesson = Array.isArray(cancelled.lessons) ? cancelled.lessons[0] : cancelled.lessons;
+      const { data: profile } = await admin.from('profiles').select('full_name,email').eq('id', user.id).single();
+      if (!profile?.email || !isEmail(profile.email) || !lesson) return NextResponse.json({ error: 'Cancellation mail data is incomplete' }, { status: 404 });
+      userEmail = profile.email;
+      userName = profile.full_name || 'ゲスト';
+      subject = '【Ananda Yoga】ご予約キャンセルの完了';
+      adminSubject = `【キャンセル通知】${userName}様 - ${lesson.title}`;
+      const details = `<strong>クラス名:</strong> ${escapeHtml(lesson.title)}<br><strong>日時:</strong> ${escapeHtml(new Date(lesson.start_time).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }))}<br><strong>担当:</strong> ${escapeHtml(lesson.instructor_name || '未定')}`;
+      userHtml = `<div style="${commonStyle}"><h2>${escapeHtml(userName)} 様</h2><p>以下のご予約のキャンセルを承りました。</p><p>${details}</p></div>`;
+      adminHtml = `<div style="${commonStyle}"><h2>予約キャンセルがありました</h2><p><strong>会員名:</strong> ${escapeHtml(userName)} (${escapeHtml(userEmail)})<br>${details}</p></div>`;
+    } else {
+      const contactSubject = cleanSingleLine(body.contactSubject, 120);
+      const contactBody = cleanText(body.contactBody, 5000);
+      if (!contactSubject || !contactBody) return NextResponse.json({ error: 'Invalid contact input' }, { status: 400 });
 
-      adminSubject = `【予約通知】${userName}様 - ${lessonTitle}`;
-      adminHtml = `
-        <div style="${commonStyle}">
-          <h2>新しい予約が入りました</h2>
-          <ul style="background-color: #eefcf5; padding: 15px 15px 15px 30px; border-radius: 8px;">
-            <li><strong>会員名:</strong> ${userName} (${userEmail})</li>
-            <li><strong>クラス:</strong> ${lessonTitle}</li>
-            <li><strong>日時:</strong> ${lessonDate}</li>
-            <li><strong>担当:</strong> ${instructorName}</li>
-          </ul>
-          <p><a href="${process.env.NEXT_PUBLIC_APP_URL}/admin/checkin" style="color: #008080; font-weight: bold;">管理画面で確認する</a></p>
-        </div>
-      `;
+      if (user) {
+        const { data: profile } = await admin.from('profiles').select('full_name,email').eq('id', user.id).single();
+        if (profile?.email && isEmail(profile.email)) {
+          userEmail = profile.email;
+          userName = profile.full_name || '会員';
+        }
+      } else {
+        const suppliedName = cleanSingleLine(body.userName, 100);
+        const suppliedEmail = cleanText(body.userEmail, 254)?.toLowerCase();
+        if (!suppliedName || !suppliedEmail || !isEmail(suppliedEmail)) return NextResponse.json({ error: 'Valid contact details are required' }, { status: 400 });
+        userName = suppliedName;
+        // Anonymous callers cannot make the server send to an arbitrary address.
+        userEmail = null;
+      }
+
+      const replyAddress = userEmail || cleanText(body.userEmail, 254)?.toLowerCase() || '';
+      subject = '【Ananda Yoga】お問い合わせを受け付けました';
+      adminSubject = `【問い合わせ】${userName}様より: ${contactSubject}`;
+      adminHtml = `<div style="${commonStyle}"><h2>お問い合わせ</h2><p><strong>お名前:</strong> ${escapeHtml(userName)}<br><strong>Email:</strong> ${escapeHtml(replyAddress)}</p><p><strong>${escapeHtml(contactSubject)}</strong></p><p style="white-space:pre-wrap">${escapeHtml(contactBody)}</p></div>`;
+      if (userEmail) {
+        userHtml = `<div style="${commonStyle}"><h2>${escapeHtml(userName)} 様</h2><p>お問い合わせありがとうございます。以下の内容で受け付けました。</p><p><strong>${escapeHtml(contactSubject)}</strong></p><p style="white-space:pre-wrap">${escapeHtml(contactBody)}</p></div>`;
+      }
     }
 
-    // 2. ユーザーへのメール送信
-    await transporter.sendMail({
-      from: `"Ananda Yoga" <${process.env.SMTP_USER}>`,
-      to: userEmail,
-      subject: subject,
-      html: userHtml,
-    });
-
-    // 3. 管理者への通知メール送信
-    if (adminEmail) {
-      await transporter.sendMail({
-        from: `"Ananda Yoga System" <${process.env.SMTP_USER}>`,
-        to: adminEmail,
-        subject: adminSubject,
-        html: adminHtml,
-      });
+    const transporter = createMailTransport();
+    if (userEmail && userHtml) {
+      await transporter.sendMail({ from: `"Ananda Yoga" <${process.env.SMTP_USER}>`, to: userEmail, subject, html: userHtml });
     }
-
+    await transporter.sendMail({ from: `"Ananda Yoga System" <${process.env.SMTP_USER}>`, to: adminEmail, subject: adminSubject, html: adminHtml });
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    console.error('Email Error:', error);
-    return NextResponse.json({ error: 'Failed to send email', details: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('Email delivery failed', error instanceof Error ? error.message : 'Unknown error');
+    return NextResponse.json({ error: 'Failed to send email' }, { status: 502 });
   }
 }

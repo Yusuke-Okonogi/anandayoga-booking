@@ -4,6 +4,7 @@ import { Inter } from 'next/font/google'
 import Sidebar from './components/Sidebar'
 import MobileHeader from './components/MobileHeader'
 import AdminStatusBanner from './components/AdminStatusBanner' // ★追加
+import { PublicRouteFrame } from './components/PublicRouteFrame'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -23,13 +24,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="flex flex-col min-h-screen">
           <Sidebar />
 
-          <div className="md:hidden">
-            <MobileHeader />
-          </div>
+          <MobileHeader />
 
-          <div className="flex-1 transition-all duration-300">
+          <PublicRouteFrame>
             {children}
-          </div>
+          </PublicRouteFrame>
         </div>
 
       </body>

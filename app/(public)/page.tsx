@@ -18,7 +18,7 @@ async function getInstagramMedia() {
   const businessId = process.env.INSTAGRAM_BUSINESS_ID;
 
   if (!accessToken || !businessId) {
-    console.error('Instagram API Key or ID is missing');
+    // Instagram連携は任意。未設定のローカル環境では空表示にフォールバックする。
     return [];
   }
 

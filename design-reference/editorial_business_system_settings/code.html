@@ -1,0 +1,289 @@
+<!DOCTYPE html><html lang="ja"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ananda 管理 — 設定・同期</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#FAF9F7',
+            surface: '#FFFFFF',
+            'surface-tint': '#F3F2EE',
+            ink: '#18181B',
+            'ink-muted': '#52525B',
+            hairline: '#E2E1DC',
+            'hairline-strong': '#C4C2BA',
+            accent: '#1E3A5F',
+            'accent-hover': '#162C49',
+            'accent-soft': '#EFF6FF',
+            amber: '#92400E',
+            'amber-soft': '#FEF3C7',
+            emerald: '#047857',
+            'emerald-soft': '#ECFDF5',
+            crimson: '#B91C1C',
+            'crimson-soft': '#FEF2F2',
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', '"Noto Sans JP"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+JP:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,300,0,0&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-paper text-ink font-sans antialiased">
+  <div class="min-h-[1024px] flex flex-col md:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Sidebar (Floating panel design) -->
+    <div class="hidden md:block md:w-[228px] shrink-0 p-4 pr-0">
+      <aside class="sticky top-4 h-[calc(1024px-2rem)] max-h-[680px] min-h-[540px] bg-surface border border-hairline rounded-2xl flex flex-col justify-between p-3.5" data-stitch-vh="h-[calc(1024px-2rem)]===h-[calc(100vh-2rem)]">
+      <div class="flex flex-col">
+        <!-- Workspace Identity -->
+        <div class="px-2 pt-1 pb-5 flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-md bg-ink text-white flex items-center justify-center text-[13px] font-bold shrink-0">A</span>
+          <span class="text-[14px] font-bold tracking-tight text-ink whitespace-nowrap">Ananda管理</span>
+        </div>
+
+        <!-- Primary Navigation (Active: 設定) -->
+        <nav class="flex flex-col gap-1 text-[13px]" aria-label="サイドナビゲーション">
+          <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded-full text-ink-muted hover:text-ink hover:bg-surface-tint transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2">
+            <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="nav-dashboard">
+              <span class="material-symbols-outlined text-[18px]">home</span>
+            </span>
+            <span class="whitespace-nowrap">ダッシュボード</span>
+          </a>
+          <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded-full text-ink-muted hover:text-ink hover:bg-surface-tint transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2">
+            <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="nav-lessons">
+              <span class="material-symbols-outlined text-[18px]">calendar_today</span>
+            </span>
+            <span class="whitespace-nowrap">レッスン管理</span>
+          </a>
+          <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded-full text-ink-muted hover:text-ink hover:bg-surface-tint transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2">
+            <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="nav-members">
+              <span class="material-symbols-outlined text-[18px]">group</span>
+            </span>
+            <span class="whitespace-nowrap">会員管理</span>
+          </a>
+          <a href="#" class="flex items-center gap-2.5 px-3 py-2.5 rounded-full text-ink-muted hover:text-ink hover:bg-surface-tint transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2">
+            <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="nav-notices">
+              <span class="material-symbols-outlined text-[18px]">notifications</span>
+            </span>
+            <span class="whitespace-nowrap">お知らせ</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-2.5 px-3 py-2.5 rounded-full bg-ink text-white font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2">
+            <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="nav-settings">
+              <span class="material-symbols-outlined text-[18px]">settings</span>
+            </span>
+            <span class="whitespace-nowrap">設定</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom ANANDA BASE & Account Strip -->
+      <div class="border-t border-hairline pt-3.5 flex flex-col gap-3">
+        <a href="#" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-hairline bg-paper text-[12px] font-medium text-ink-muted hover:text-ink hover:border-hairline-strong transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2">
+          <span class="inline-flex items-center gap-2 min-w-0">
+            <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="nav-base">
+              <span class="material-symbols-outlined text-[16px]">login</span>
+            </span>
+            <span class="tracking-wide whitespace-nowrap">ANANDA BASE</span>
+          </span>
+          <span class="material-symbols-outlined text-[14px] shrink-0">north_east</span>
+        </a>
+        <div class="px-1.5 flex items-center gap-2.5 text-[12px] text-ink-muted">
+          <span class="w-6 h-6 rounded-full bg-surface-tint border border-hairline flex items-center justify-center shrink-0" data-icon-slot="nav-account">
+            <span class="material-symbols-outlined text-[15px]">person</span>
+          </span>
+          <span class="whitespace-nowrap">管理者アカウント</span>
+        </div>
+      </div>
+      </aside>
+    </div>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Utility Bar (Floating rounded-2xl panel aligned with sidebar) -->
+      <div class="pt-4 px-4 sm:px-6 lg:px-8 sticky top-0 z-20">
+        <header class="h-14 max-w-[1200px] mx-auto bg-surface border border-hairline rounded-2xl px-4 sm:px-5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-[13px] min-w-0">
+            <span class="md:hidden w-7 h-7 rounded-md bg-ink text-white flex items-center justify-center text-[12px] font-bold shrink-0">A</span>
+            <span class="hidden sm:inline text-ink-muted">Ananda 管理</span>
+            <span class="hidden sm:inline text-ink-muted">/</span>
+            <span class="font-semibold text-ink whitespace-nowrap">設定・同期</span>
+          </div>
+        </header>
+      </div>
+
+      <!-- Main Canvas (1366x768 priority, clean responsive scaling down to 390px) -->
+      <main class="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-8 flex flex-col gap-8">
+        <!-- Page Title Row (26px title, 20px icon, 8px gap) -->
+        <section class="flex flex-col gap-1 pb-4 border-b border-hairline">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center shrink-0 text-accent" data-icon-slot="title-settings">
+              <span class="material-symbols-outlined text-[20px]">settings</span>
+            </span>
+            <h1 class="text-[26px] leading-8 font-bold tracking-tight text-ink">設定・同期</h1>
+          </div>
+          <p class="text-[13px] text-ink-muted">Google Calendar からのレッスン取り込みと予約ルールの確認。</p>
+        </section>
+
+        <!-- Section 1: Google Calendar 同期 (Frameless editorial table + inline action) -->
+        <section aria-labelledby="section-calendar-sync" class="flex flex-col gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center justify-center shrink-0 text-ink-muted" data-icon-slot="section-calendar-sync">
+                  <span class="material-symbols-outlined text-[18px]">sync</span>
+                </span>
+                <h2 id="section-calendar-sync" class="text-[18px] leading-6 font-bold text-ink">Google Calendar 同期</h2>
+              </div>
+              <p class="text-[13px] text-ink-muted">カレンダーの予定をレッスンとして取り込みます（取り込みのみ・カレンダーへの書き込みはしません）。</p>
+            </div>
+
+            <button type="button" class="inline-flex items-center justify-center gap-2 min-h-9 px-4 py-1.5 rounded-sm bg-accent text-white text-[13px] font-medium hover:bg-accent-hover transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 shrink-0 w-fit">
+              <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="action-sync-now">
+                <span class="material-symbols-outlined text-[16px]">sync</span>
+              </span>
+              <span>今すぐ同期</span>
+            </button>
+          </div>
+
+          <div class="w-full overflow-x-auto border-y border-hairline">
+            <table class="w-full min-w-[780px] text-left border-collapse">
+              <thead>
+                <tr class="border-b border-hairline text-[12px] font-medium text-ink-muted">
+                  <th scope="col" class="py-2.5 pr-4 font-medium whitespace-nowrap w-[150px]">カレンダーへの入れ方</th>
+                  <th scope="col" class="py-2.5 px-3 font-medium whitespace-nowrap w-[280px]">予定タイトルの書式</th>
+                  <th scope="col" class="py-2.5 px-3 font-medium whitespace-nowrap w-[240px]">例</th>
+                  <th scope="col" class="py-2.5 pl-3 font-medium whitespace-nowrap">取り込み結果</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-hairline text-[14px]">
+                <tr class="hover:bg-surface-tint/60 transition-colors">
+                  <td class="py-3.5 pr-4 text-[13px] font-medium text-ink whitespace-nowrap">時間指定の予定</td>
+                  <td class="py-3.5 px-3 whitespace-nowrap">
+                    <code class="inline-block px-2 py-0.5 rounded-sm bg-surface-tint border border-hairline font-mono text-[12px] text-ink">[レベル][講師][定員]タイトル</code>
+                  </td>
+                  <td class="py-3.5 px-3 whitespace-nowrap">
+                    <code class="inline-block px-2 py-0.5 rounded-sm bg-surface border border-hairline font-mono text-[12px] text-ink-muted">[★2][Tetsu][10]パワーヨガ</code>
+                  </td>
+                  <td class="py-3.5 pl-3 text-[13px] text-ink">通常レッスン（★1=やさしい / ★2=中級、定員省略時15名）</td>
+                </tr>
+
+                <tr class="hover:bg-surface-tint/60 transition-colors">
+                  <td class="py-3.5 pr-4 text-[13px] font-medium text-ink whitespace-nowrap">時間指定の予定</td>
+                  <td class="py-3.5 px-3 whitespace-nowrap">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <code class="inline-block px-2 py-0.5 rounded-sm bg-surface-tint border border-hairline font-mono text-[12px] text-ink">[講師]タイトル</code>
+                      <span class="text-[12px] text-ink-muted">（タイトルに「養成講座」）</span>
+                    </div>
+                  </td>
+                  <td class="py-3.5 px-3 whitespace-nowrap">
+                    <code class="inline-block px-2 py-0.5 rounded-sm bg-surface border border-hairline font-mono text-[12px] text-ink-muted">[Tetsu]RYT200養成講座</code>
+                  </td>
+                  <td class="py-3.5 pl-3 text-[13px] text-ink">養成講座（表示のみ・Web予約不可）</td>
+                </tr>
+
+                <tr class="hover:bg-surface-tint/60 transition-colors">
+                  <td class="py-3.5 pr-4 text-[13px] font-medium text-ink whitespace-nowrap">終日の予定</td>
+                  <td class="py-3.5 px-3 whitespace-nowrap">
+                    <code class="inline-block px-2 py-0.5 rounded-sm bg-surface-tint border border-hairline font-mono text-[12px] text-ink">[講師]タイトル</code>
+                  </td>
+                  <td class="py-3.5 px-3 whitespace-nowrap">
+                    <code class="inline-block px-2 py-0.5 rounded-sm bg-surface border border-hairline font-mono text-[12px] text-ink-muted">[Tetsu]パーソナル</code>
+                  </td>
+                  <td class="py-3.5 pl-3 text-[13px] text-ink">パーソナル（日程調整の受付枠・定員1）</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="flex items-center gap-2 text-[12px] text-ink-muted">
+            <span class="inline-flex items-center justify-center shrink-0" data-icon-slot="sync-note-info">
+              <span class="material-symbols-outlined text-[16px]">info</span>
+            </span>
+            <span>Google 側で削除・キャンセルされた予定は、予約データ保護のため自動では削除しません。</span>
+          </p>
+        </section>
+
+        <!-- Section 2: 予約ルール (Frameless hairline-separated key-value list) -->
+        <section aria-labelledby="section-booking-rules" class="flex flex-col gap-4">
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center shrink-0 text-ink-muted" data-icon-slot="section-booking-rules">
+                <span class="material-symbols-outlined text-[18px]">rule</span>
+              </span>
+              <h2 id="section-booking-rules" class="text-[18px] leading-6 font-bold text-ink">予約ルール</h2>
+            </div>
+            <p class="text-[13px] text-ink-muted">現在 DB で適用されているルール（変更はマイグレーションで行います）</p>
+          </div>
+
+          <dl class="border-y border-hairline divide-y divide-hairline">
+            <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
+              <dt class="text-[13px] text-ink-muted">通常レッスンの予約・キャンセル締切</dt>
+              <dd class="text-[14px] font-semibold text-ink sm:text-right">開始1時間前</dd>
+            </div>
+            <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
+              <dt class="text-[13px] text-ink-muted">パーソナル</dt>
+              <dd class="text-[14px] font-semibold text-ink sm:text-right">お問い合わせ制（キャンセル期限は運用決定待ち）</dd>
+            </div>
+            <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
+              <dt class="text-[13px] text-ink-muted">管理者の例外操作（定員超過・締切後）</dt>
+              <dd class="text-[14px] font-semibold text-ink sm:text-right">確認のうえ実行・操作履歴に記録</dd>
+            </div>
+            <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
+              <dt class="text-[13px] text-ink-muted">ビジター予約</dt>
+              <dd class="text-[14px] font-semibold text-ink sm:text-right">メール確認コード必須</dd>
+            </div>
+          </dl>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation (390px) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-surface border-t border-hairline px-2 py-2 flex items-center justify-around z-30" aria-label="モバイルナビゲーション">
+      <a href="#" class="flex flex-col items-center gap-0.5 px-3 py-1 text-ink-muted">
+        <span class="material-symbols-outlined text-[19px]">home</span>
+        <span class="text-[11px]">ホーム</span>
+      </a>
+      <a href="#" class="flex flex-col items-center gap-0.5 px-3 py-1 text-ink-muted">
+        <span class="material-symbols-outlined text-[19px]">calendar_today</span>
+        <span class="text-[11px]">レッスン</span>
+      </a>
+      <a href="#" class="flex flex-col items-center gap-0.5 px-3 py-1 text-ink-muted">
+        <span class="material-symbols-outlined text-[19px]">group</span>
+        <span class="text-[11px]">会員</span>
+      </a>
+      <a href="#" class="flex flex-col items-center gap-0.5 px-3 py-1 text-ink-muted">
+        <span class="material-symbols-outlined text-[19px]">notifications</span>
+        <span class="text-[11px]">お知らせ</span>
+      </a>
+      <a href="#" aria-current="page" class="flex flex-col items-center gap-0.5 px-3 py-1 text-accent">
+        <span class="material-symbols-outlined text-[19px]">settings</span>
+        <span class="text-[11px] font-semibold">設定</span>
+      </a>
+    </nav>
+  </div>
+
+
+</body></html>
