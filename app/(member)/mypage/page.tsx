@@ -41,7 +41,6 @@ function MyPageContent() {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
-    supabase.rpc('server_now').then(({ data }) => { if (data) setClockOffsetMs(new Date(data).getTime() - Date.now()); });
     const timer = setInterval(() => setNowMs(Date.now()), 30_000);
     return () => clearInterval(timer);
   }, []);
@@ -52,19 +51,29 @@ function MyPageContent() {
       router.replace('/mypage');
     }
     const init = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.push('/login'); return; }
-      setUser(user);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) { router.push('/login'); return; }
+      setUser(session.user);
 
-      // Own profile via the server-verified /api/me (no direct profiles table read).
-      const { profile: profileData } = await loadCurrentProfile({ force: true });
+      // The shared profile request and the dashboard data load in parallel.
+      // /api/mypage performs one server-side read and supports the pre-release
+      // production schema, so missing RPCs/columns never surface in the browser.
+      const [profileState, dashboardResponse] = await Promise.all([
+        loadCurrentProfile(),
+        fetch('/api/mypage', { headers: { Authorization: `Bearer ${session.access_token}` }, cache: 'no-store' }),
+      ]);
+      const profileData = profileState.profile;
       setProfile(profileData);
+      if (!dashboardResponse.ok) { setLoading(false); return; }
+      const dashboard = await dashboardResponse.json() as {
+        serverNow: string;
+        reservations: ReservationRow[];
+        tickets: Ticket[];
+        announcements: Announcement[];
+      };
+      setClockOffsetMs(new Date(dashboard.serverNow).getTime() - Date.now());
 
-      const { data: reservationsData } = await supabase
-        .from('reservations')
-        .select('*, lessons(*, cancel_deadline)')
-        .eq('user_id', user.id)
-        .neq('status', 'cancelled');
+      const reservationsData = dashboard.reservations;
       if (reservationsData) {
         const sorted = (reservationsData as ReservationRow[]).sort((a, b) => new Date(a.lessons.start_time).getTime() - new Date(b.lessons.start_time).getTime());
         const now = new Date();
@@ -74,13 +83,10 @@ function MyPageContent() {
         setMonthlyCount(sorted.filter((reservation) => { const date = parseISO(reservation.lessons.start_time); return date >= start && date <= end; }).length);
       }
 
-      const { data: ticketData } = await supabase
-        .from('user_tickets').select('*').eq('user_id', user.id).eq('is_active', true).gt('remaining_count', 0)
-        .order('expires_at', { ascending: true });
+      const ticketData = dashboard.tickets;
       if (ticketData) setTickets(ticketData as Ticket[]);
 
-      const { data: announcementsData } = await supabase.from('announcements').select('*')
-        .order('priority', { ascending: false }).order('created_at', { ascending: false });
+      const announcementsData = dashboard.announcements;
       if (announcementsData && profileData) {
         const userTags: string[] = profileData.tags || [];
         setAnnouncements((announcementsData as Announcement[]).filter((announcement) =>
