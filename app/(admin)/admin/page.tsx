@@ -113,11 +113,10 @@ function AdminContent() {
   // --- data ---------------------------------------------------------------
   const fetchLessons = useCallback(async () => {
     // From the start of this month: the dashboard needs this month's attendance.
-    const { data } = await supabase
-      .from('lessons')
-      .select('*, reservations(id, status, user_id, profiles(full_name, email, member_number, tags))')
-      .gte('start_time', startOfMonth(new Date()).toISOString())
-      .order('start_time', { ascending: true });
+    const response = await fetch(`/api/admin/dashboard?resource=lessons&start=${encodeURIComponent(startOfMonth(new Date()).toISOString())}`, {
+      headers: await authHeaders(), cache: 'no-store',
+    });
+    const { lessons: data } = response.ok ? await response.json() : { lessons: null };
     // Phase 1: cancelled rows stay for history but never count as bookings.
     if (data) setLessons((data as Lesson[]).map((lesson) => ({
       ...lesson,
@@ -125,15 +124,18 @@ function AdminContent() {
     })));
   }, []);
   const fetchUsers = useCallback(async () => {
-    const { data } = await supabase.from('profiles').select('*').order('member_number', { ascending: true });
+    const response = await fetch('/api/admin/dashboard?resource=users', { headers: await authHeaders(), cache: 'no-store' });
+    const { users: data } = response.ok ? await response.json() : { users: null };
     if (data) setUsers(data as Profile[]);
   }, []);
   const fetchPlans = useCallback(async () => {
-    const { data } = await supabase.from('plans').select('id, name').order('name');
+    const response = await fetch('/api/admin/dashboard?resource=plans', { headers: await authHeaders(), cache: 'no-store' });
+    const { plans: data } = response.ok ? await response.json() : { plans: null };
     if (data) setPlans(data as Plan[]);
   }, []);
   const fetchAnnouncements = useCallback(async () => {
-    const { data } = await supabase.from('announcements').select('*').order('created_at', { ascending: false });
+    const response = await fetch('/api/admin/dashboard?resource=announcements', { headers: await authHeaders(), cache: 'no-store' });
+    const { announcements: data } = response.ok ? await response.json() : { announcements: null };
     if (data) setAnnouncements(data as Announcement[]);
   }, []);
 
@@ -196,12 +198,14 @@ function AdminContent() {
   };
 
   const refreshSelectedLesson = async (lessonId: string) => {
-    await fetchLessons();
-    const { data } = await supabase.from('lessons').select('*, reservations(id, status, user_id, profiles(full_name, email, member_number, tags))').eq('id', lessonId).single();
-    if (data) {
-      const lesson = data as Lesson;
-      setSelectedLesson({ ...lesson, reservations: (lesson.reservations || []).filter((reservation) => reservation.status !== 'cancelled') });
-    }
+    const response = await fetch(`/api/admin/dashboard?resource=lessons&start=${encodeURIComponent(startOfMonth(new Date()).toISOString())}`, {
+      headers: await authHeaders(), cache: 'no-store',
+    });
+    if (!response.ok) return;
+    const { lessons: data } = await response.json() as { lessons: Lesson[] };
+    setLessons(data.map((lesson) => ({ ...lesson, reservations: (lesson.reservations || []).filter((reservation) => reservation.status !== 'cancelled') })));
+    const lesson = data.find((item) => item.id === lessonId);
+    if (lesson) setSelectedLesson({ ...lesson, reservations: (lesson.reservations || []).filter((reservation) => reservation.status !== 'cancelled') });
   };
 
   const handleManualReserve = async () => {
