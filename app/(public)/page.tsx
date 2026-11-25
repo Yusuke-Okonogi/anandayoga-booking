@@ -2,7 +2,7 @@ import Link from 'next/link';
 import NewsSection, { News } from '../components/NewsSection';
 import ScheduleSection from '../components/ScheduleSection';
 import { HashAnchorScroller } from '../components/HashAnchorScroller';
-import { publicPageMetadata } from '@/lib/seo/metadata';
+import { requestAwarePublicPageMetadata } from '@/lib/seo/metadata';
 import { OG_IMAGE_HOME, SITE_DESCRIPTION, SITE_TITLE } from '@/lib/seo/site';
 import { JsonLd } from '@/lib/seo/JsonLd';
 import { homeStructuredData } from '@/lib/seo/structured-data';
@@ -87,7 +87,9 @@ async function getSchedules() {
 }
 
 // title / description as on the current top page; canonical is the official domain
-export const metadata = publicPageMetadata({ absoluteTitle: SITE_TITLE, description: SITE_DESCRIPTION, path: '/', image: OG_IMAGE_HOME });
+export function generateMetadata() {
+  return requestAwarePublicPageMetadata({ absoluteTitle: SITE_TITLE, description: SITE_DESCRIPTION, path: '/', image: OG_IMAGE_HOME });
+}
 
 export default async function HomePage() {
   // 並行してデータを取得

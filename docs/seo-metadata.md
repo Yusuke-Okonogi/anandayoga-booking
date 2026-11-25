@@ -30,7 +30,7 @@
 | 値の一元管理 | `lib/seo/site.ts`（現行サイトの文言のまま。新しい宣伝文句は加えていない） |
 | ページごと | `lib/seo/metadata.ts` の `publicPageMetadata()` を使う。Next.js は openGraph などを丸ごと置き換えるため、毎回すべての項目を出力し、抜けと重複を防ぐ |
 | `/` | title・description は現行と同じ。canonical は `https://ananda-yogaschool.com`。OGP 画像は `og/home.png`。JSON-LD は `LocalBusiness` と `WebSite`（ページのアクセス欄にある住所、地図の座標、メール、Instagram・Facebook だけを使う） |
-| `/program` | title・description は現行と同じ（description は現行のスタジオ全体の説明文のまま。変える場合はオーナーが判断）。canonical は `/program`。OGP 画像は `og/program.png`。JSON-LD は `Course`（ページに書かれている 2 コースの曜日・時間・期間、税込 481,800 円、FAQ の RYT200 の説明） |
+| `/program` | 養成講座専用description。canonical は公式ドメインの `/program`。OGP 画像は `og/program.png`。JSON-LD は `Course`（ページに書かれている 2 コースの曜日・時間・期間、税込 481,800 円、FAQ の RYT200 の説明） |
 | `/booking`、`/privacy` | 「レッスン予約」「プライバシーポリシー」。インデックス可。canonical あり |
 | `/news/[id]` | 記事のタイトル、本文の冒頭 110 文字、canonical |
 | 非公開のページ | `/login`、`/mypage`、`/admin`・`/admin/checkin`、`/auth/update-password`、`/visitor/cancel`、`/ui-preview` は **noindex, nofollow**、canonical なし。robots.txt では Disallow にしない（Disallow にすると、noindex が読まれず、URL だけが検索結果に残ることがあるため） |
@@ -56,7 +56,7 @@
 | `/cms/access/` | `/#access` |
 | `/cms/instructor/` | `/#instructor` |
 | `/cms/lesson/` | `/#class` |
-| その他の `/cms/*`（記事・カテゴリなど） | `/` |
+| その他の `/cms/*`（記事・カテゴリなど） | 転送せず404（対応先のない記事・カテゴリをトップへ一括転送しない） |
 | 末尾スラッシュ付きの URL（例：`/program/`） | スラッシュなし（例：`/program`） |
 
 ## 3. OGP 画像
@@ -65,7 +65,7 @@
   - `public/og/home.png`：トップページの写真（`fv-bg.jpg`）、ロゴ、現行の title の文言
   - `public/og/program.png`：養成講座の FV の写真・背景・RYT200 のマーク、「ヨガの本質を学び、自分らしい生き方へ」「全米ヨガアライアンス RYT200取得」「群馬・前橋開催」「初心者歓迎」
 - 作り直す場合は `node scripts/seo/render-og-images.mjs` を実行します（ローカルの Chrome で描画します）。**最終的な画像は、オーナーの確認を経て決めてください。**
-- 画像の URL は `https://ananda-yogaschool.com/og/*.png` です。**ドメインを切り替えるまでは、この URL は現行の PHP サイトに届くため、404 になります。** ドメインを切り替える前に vercel.app のリンクを共有しても、画像は表示されません。vercel.app はインデックスさせない運用なので、影響は限定的です。
+- canonical と `og:url` は常に公式ドメインです。`og:image` と `twitter:image` だけはリクエスト元を使い、Vercel仮ドメインで共有した場合は同じVercelホストの `/og/*.png`、公式ドメイン移行後は公式ホストの画像を返します。
 
 ## 4. ドメインと公開時期の整理
 

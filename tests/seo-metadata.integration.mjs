@@ -11,7 +11,7 @@ if (!['127.0.0.1', 'localhost'].includes(base.hostname)) throw new Error('Refusi
 const SITE = 'https://ananda-yogaschool.com';
 const SITE_TITLE = '全米ヨガアライアンスRYT200正式認定校アナンダヨガ (Ananda yoga) 前橋店';
 const HOME_DESC = 'インド政府公認の国際資格全米ヨガアライアンスRYT200を取得できます。E−RYT500リードトレーナー。インド修行でグルに師事し学んだヨーガの技法と哲学をお伝えしています。やさしいプラクティスから選べてヨガ初心者の方も安心。';
-const PROGRAM_DESC = '前橋で伝統的な古典インドヨーガを実践しているヨガスタジオ。ヨガの瞑想や哲学、呼吸法、アーサナ練習を通じて一人でも多くの人が自分らしく幸せに生きられるように。オールレベルのクラスが多く初心者の方も安心してご参加いただけます。お一人お一人の目的や身体に合わせたパーソナルクラスも実施しています。';
+const PROGRAM_DESC = '群馬県前橋市で開催する全米ヨガアライアンスRYT200ヨガ指導者養成講座。初心者の方も基礎から学べる木曜・日曜の2コースをご用意。講座内容・受講料金・開催日程をご案内します。';
 
 function get(path, { host, ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1' } = {}) {
   return new Promise((resolve, reject) => {
@@ -145,12 +145,24 @@ await check('X-Robots-Tag noindex on every non-official host (pages, images, rob
   }
 });
 
+await check('temporary Vercel host advertises locally served OGP images while canonical stays official', async () => {
+  const host = 'anandayoga-booking-2025.vercel.app';
+  for (const [path, image] of [['/', '/og/home.png'], ['/program', '/og/program.png']]) {
+    const r = await get(path, { host });
+    const h = parseHead(r.body);
+    assert.equal(one(h.meta('og:image'), 'og:image'), `https://${host}${image}`);
+    assert.equal(one(h.meta('twitter:image'), 'twitter:image'), `https://${host}${image}`);
+    assert.ok(one(h.links('canonical'), 'canonical').startsWith(SITE));
+    assert.equal((await get(image, { host })).status, 200);
+  }
+});
+
 await check('old URLs redirect permanently in one hop (www, /index.php, /program/, /cms/*)', async () => {
   const cases = [
     ['/program/', '/program'], ['/index.php', '/'], ['/cms/reserve/', '/booking'], ['/cms/reserve', '/booking'], ['/cms/booking-form/', '/booking'],
     ['/cms/privacy/', '/privacy'], ['/cms/teachers_training/', '/program'], [`/cms/${encodeURIComponent('養成講座')}/`, '/program'],
     [`/cms/category/${encodeURIComponent('養成講座')}/`, '/program'], ['/cms/trial/', '/#trial'], ['/cms/price/', '/#price'], ['/cms/access/', '/#access'],
-    ['/cms/instructor/', '/#instructor'], ['/cms/lesson/', '/#class'], [`/cms/article/${encodeURIComponent('1100-陰ヨガ')}/`, '/'], ['/cms/', '/'],
+    ['/cms/instructor/', '/#instructor'], ['/cms/lesson/', '/#class'],
   ];
   for (const [from, to] of cases) {
     const r = await get(from, { host: 'ananda-yogaschool.com' });
@@ -160,6 +172,13 @@ await check('old URLs redirect permanently in one hop (www, /index.php, /program
   }
   const www = await get('/program', { host: 'www.ananda-yogaschool.com' });
   assert.ok([301, 308].includes(www.status)); assert.equal(www.headers.location, `${SITE}/program`);
+});
+
+await check('unmapped legacy CMS articles, categories and the CMS root remain 404', async () => {
+  for (const path of [`/cms/article/${encodeURIComponent('1100-陰ヨガ')}`, '/cms/category/blog', '/cms']) {
+    const r = await get(path, { host: 'ananda-yogaschool.com' });
+    assert.equal(r.status, 404, `${path}: ${r.status}`);
+  }
 });
 
 await check('share images are served as 1200x630 PNG', async () => {

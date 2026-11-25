@@ -194,7 +194,16 @@ export default function MobileHeader({ force = false }: { force?: boolean }) {
         </div>
       </div>
 
-      <MobileMenuButton open={isMenuOpen} onToggle={() => setIsMenuOpen((open) => !open)} controls="public-mobile-drawer" buttonRef={menuButtonRef} />
+      {pathname === '/program' ? (
+        <nav className={`program-mobile-cta lg:hidden${isMenuOpen ? ' is-menu-open' : ''}`} aria-label="養成講座ページの固定メニュー">
+          <Link href="/#trial" className="program-mobile-cta__link" onClick={() => setIsMenuOpen(false)}>体験レッスン</Link>
+          <span className="program-mobile-cta__menu-slot" aria-hidden="true" />
+          <Link href="/booking" className="program-mobile-cta__link" onClick={() => setIsMenuOpen(false)}>WEB予約</Link>
+          <MobileMenuButton placement="program-bar" open={isMenuOpen} onToggle={() => setIsMenuOpen((open) => !open)} controls="public-mobile-drawer" buttonRef={menuButtonRef} />
+        </nav>
+      ) : (
+        <MobileMenuButton open={isMenuOpen} onToggle={() => setIsMenuOpen((open) => !open)} controls="public-mobile-drawer" buttonRef={menuButtonRef} />
+      )}
 
       {/* お問合せモーダル */}
       {contactModalOpen && (

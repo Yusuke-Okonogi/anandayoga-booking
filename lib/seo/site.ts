@@ -14,7 +14,7 @@ export const SITE_NAME = 'アナンダヨガ (Ananda yoga) 前橋店';
 export const SITE_DESCRIPTION = 'インド政府公認の国際資格全米ヨガアライアンスRYT200を取得できます。E−RYT500リードトレーナー。インド修行でグルに師事し学んだヨーガの技法と哲学をお伝えしています。やさしいプラクティスから選べてヨガ初心者の方も安心。';
 
 /** meta description of the current /program/ page (kept verbatim). */
-export const PROGRAM_DESCRIPTION = '前橋で伝統的な古典インドヨーガを実践しているヨガスタジオ。ヨガの瞑想や哲学、呼吸法、アーサナ練習を通じて一人でも多くの人が自分らしく幸せに生きられるように。オールレベルのクラスが多く初心者の方も安心してご参加いただけます。お一人お一人の目的や身体に合わせたパーソナルクラスも実施しています。';
+export const PROGRAM_DESCRIPTION = '群馬県前橋市で開催する全米ヨガアライアンスRYT200ヨガ指導者養成講座。初心者の方も基礎から学べる木曜・日曜の2コースをご用意。講座内容・受講料金・開催日程をご案内します。';
 
 /** meta keywords used on every page of the current site. */
 export const SITE_KEYWORDS = ['前橋', '群馬', 'ヨガ', 'YOGA'];

@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { Ryt200Landing } from './Ryt200Landing';
 import { Ryt200Interactions, Ryt200SideButtons } from './Ryt200Interactions';
-import { publicPageMetadata } from '@/lib/seo/metadata';
+import { requestAwarePublicPageMetadata } from '@/lib/seo/metadata';
 import { OG_IMAGE_PROGRAM, PROGRAM_DESCRIPTION } from '@/lib/seo/site';
 import { JsonLd } from '@/lib/seo/JsonLd';
 import { programStructuredData } from '@/lib/seo/structured-data';
@@ -13,7 +13,9 @@ import './ryt200-chrome.css';
 // SEO as on https://ananda-yogaschool.com/program/ (index.php <head>): the
 // layout template renders the same title "養成講座 | 全米…前橋店"; description
 // verbatim; canonical / og:url on the official domain; RYT200 share image.
-export const metadata: Metadata = publicPageMetadata({ title: '養成講座', description: PROGRAM_DESCRIPTION, path: '/program', image: OG_IMAGE_PROGRAM });
+export function generateMetadata(): Promise<Metadata> {
+  return requestAwarePublicPageMetadata({ title: '養成講座', description: PROGRAM_DESCRIPTION, path: '/program', image: OG_IMAGE_PROGRAM });
+}
 
 // the PHP page uses viewport-fit=cover (the side buttons respect the safe area)
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };

@@ -60,6 +60,12 @@ async function fullShot(name) {
   }
   await evaluate('scrollTo(0, 0)');
 }
+async function viewportShot(name) {
+  if (!shotDir) return;
+  await evaluate('scrollTo(0, 0)'); await sleep(300);
+  const { data } = await send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(join(shotDir, `${name}.png`), Buffer.from(data, 'base64'));
+}
 
 // structural fingerprint of the landing page (independent of the surrounding site chrome)
 const COLLECT = `(() => {
@@ -134,6 +140,16 @@ try {
       await evaluate('scrollTo(0, 0)');
     });
 
+    if (width < 1024) await check(`${width}px ${label}: integrated trial / MENU / booking bar has independent hit areas`, async () => {
+      const bar = await evaluate(`(() => { const n = document.querySelector('.program-mobile-cta'); const links = [...n.querySelectorAll('a')]; const fab = n.querySelector('.mobile-menu-fab'); const rect = (e) => { const r=e.getBoundingClientRect(); return { l:r.left, r:r.right, t:r.top, b:r.bottom }; }; return { count: document.querySelectorAll('.mobile-menu-fab').length, hrefs: links.map(a=>a.getAttribute('href')), rects: [...links, fab].map(rect), bottom: Math.round(n.getBoundingClientRect().bottom), vw: innerWidth, display:getComputedStyle(n).display }; })()`);
+      assert.equal(bar.count, 1, 'MENU must render once'); assert.deepEqual(bar.hrefs, ['/#trial', '/booking']); assert.equal(bar.display, 'grid'); assert.equal(bar.bottom, 844);
+      const [left, right, menu] = bar.rects; assert.ok(left.r <= menu.l && menu.r <= right.l, `overlapping hit areas ${JSON.stringify(bar.rects)}`);
+      await evaluate(`document.querySelector('.mobile-menu-fab').click()`); await sleep(250);
+      assert.equal(await evaluate(`document.querySelector('#public-mobile-drawer').getAttribute('aria-hidden')`), 'false');
+      await evaluate(`document.querySelector('.mobile-menu-fab').click()`); await sleep(250);
+      assert.equal(await evaluate(`document.querySelector('#public-mobile-drawer').getAttribute('aria-hidden')`), 'true');
+    });
+
     await check(`${width}px ${label}: calendar modals open, lock scroll, close by ×, backdrop and Esc`, async () => {
       for (const [btnIdx, id] of [[0, 'calendar-modal-thursday'], [1, 'calendar-modal-sunday']]) {
         await evaluate(`document.querySelectorAll('[data-modal-target]')[${btnIdx}].click()`); await sleep(250);
@@ -153,6 +169,19 @@ try {
     });
   }
 
+  for (const width of [375, 390, 430, 1280, 1440, 1920]) {
+    await setDevice(width, width < 1024 ? IPHONE_UA : PC_UA);
+    await goto(`${localBase}/`); await viewportShot(`${width}-home`);
+    const home = await evaluate(`(() => { const r=document.querySelector('[class~="max-w-[480px]"]').getBoundingClientRect(); return { width:Math.round(r.width), center:Math.round(r.left+r.width/2), overflow:document.documentElement.scrollWidth-innerWidth }; })()`);
+    await goto(`${localBase}/program`); await viewportShot(`${width}-program`);
+    const program = await evaluate(`(() => { const r=document.querySelector('#ryt200-content-wrapper .inner').getBoundingClientRect(); const lp=document.querySelector('.ryt200-lp').getBoundingClientRect(); const side=document.querySelector('.fixed-side-buttons').getBoundingClientRect(); return { width:Math.round(r.width), center:Math.round(r.left+r.width/2), lpWidth:Math.round(lp.width), overflow:document.documentElement.scrollWidth-innerWidth, sideOverlap:Math.max(0, Math.min(r.right,side.right)-Math.max(r.left,side.left)) }; })()`);
+    await check(`${width}px: home and /program share the 480px outer column`, async () => {
+      assert.deepEqual([program.width, program.center], [home.width, home.center], JSON.stringify({ home, program }));
+      assert.equal(program.overflow, 0); assert.equal(home.overflow, 0); if (width >= 1024) assert.equal(program.sideOverlap, 0); assert.ok(program.lpWidth <= 390);
+    });
+    console.log(`layout ${width}px ${JSON.stringify({ home, program })}`);
+  }
+
   await check('styles stay on /program: other pages are not affected after visiting it (client navigation)', async () => {
     await setDevice(390, IPHONE_UA);
     await goto(`${localBase}/program`);
@@ -170,7 +199,7 @@ try {
     if (r.status === 308) assert.equal(new URL(r.headers.get('location'), localBase).pathname, '/program');
     const html = await (await fetch(`${localBase}/program`)).text();
     assert.match(html, /<title>養成講座 \| 全米ヨガアライアンスRYT200正式認定校アナンダヨガ \(Ananda yoga\) 前橋店<\/title>/);
-    assert.match(html, /name="description" content="前橋で伝統的な古典インドヨーガ/);
+    assert.match(html, /name="description" content="群馬県前橋市で開催する全米ヨガアライアンスRYT200ヨガ指導者養成講座/);
     assert.match(html, /name="keywords" content="前橋,群馬,ヨガ,YOGA"/);
   });
 } finally {

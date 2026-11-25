@@ -71,10 +71,15 @@
 }
 #ryt200-content-wrapper .inner {
   position: relative;
-  width: 390px;
+  width: min(100%, 480px) !important;
+  max-width: 480px !important;
   margin: 0 auto;
   background: #fff;
 }
+
+/* Keep the imported 390px LP artboard intact, but place it in the same
+   480px outer content column as the top page. */
+#ryt200-content-wrapper .ryt200-lp { margin-inline: auto; }
 
 /* ---- fixed side buttons (header.php) ---- */
 :where(#ryt200-content-wrapper) .fixed-side-buttons {
@@ -126,3 +131,43 @@
 :where(#ryt200-content-wrapper) .footer-logo img { width: 180px; position: relative; bottom: 5px; }
 :where(#ryt200-content-wrapper) .c-copyright { text-align: center; margin: 0; }
 :where(#ryt200-content-wrapper) .c-copyright a { color: #fff; text-decoration: underline; }
+
+/* /program-only mobile bottom bar. The shared MENU button is positioned in
+   its centre slot and remains above the existing menu drawer. */
+.program-mobile-cta {
+  position: fixed;
+  z-index: 95;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr);
+  min-height: calc(56px + env(safe-area-inset-bottom));
+  padding: 0 max(12px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px, env(safe-area-inset-left));
+  border-top: 1px solid rgb(179 155 99 / 45%);
+  background: rgb(255 253 249 / 96%);
+  box-shadow: 0 -8px 24px rgb(61 48 34 / 12%);
+  backdrop-filter: blur(10px);
+}
+.program-mobile-cta__link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  color: #6f5a2d;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-decoration: none;
+}
+.program-mobile-cta__link:first-child { border-right: 1px solid rgb(179 155 99 / 28%); }
+.program-mobile-cta__link:last-of-type { border-left: 1px solid rgb(179 155 99 / 28%); }
+.program-mobile-cta__menu-slot { min-width: 80px; }
+.program-mobile-cta.is-menu-open .program-mobile-cta__link { pointer-events: none; opacity: 0; }
+
+@media (max-width: 1023px) {
+  #ryt200-content-wrapper .l-footer__foot { padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 1024px) {
+  .program-mobile-cta { display: none; }
+}

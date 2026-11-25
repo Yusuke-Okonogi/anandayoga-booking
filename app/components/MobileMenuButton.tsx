@@ -7,10 +7,14 @@ type MobileMenuButtonProps = {
   onToggle: () => void;
   controls: string;
   buttonRef?: RefObject<HTMLButtonElement | null>;
+  placement?: 'floating' | 'program-bar';
 };
 
 /** 利用者画面・管理画面で共有するモバイル用フローティングMENUボタン。 */
-export function MobileMenuButton({ open, onToggle, controls, buttonRef }: MobileMenuButtonProps) {
+export function MobileMenuButton({ open, onToggle, controls, buttonRef, placement = 'floating' }: MobileMenuButtonProps) {
+  const positionClass = placement === 'program-bar'
+    ? 'absolute bottom-[calc(10px+env(safe-area-inset-bottom))] left-1/2'
+    : 'fixed bottom-[max(20px,env(safe-area-inset-bottom))] left-1/2';
   return (
     <>
       <style jsx global>{`
@@ -26,7 +30,7 @@ export function MobileMenuButton({ open, onToggle, controls, buttonRef }: Mobile
         ref={buttonRef}
         type="button"
         onClick={onToggle}
-        className={`mobile-menu-fab lg:hidden fixed bottom-[max(20px,env(safe-area-inset-bottom))] left-1/2 z-[95] flex h-16 w-16 -translate-x-1/2 flex-col items-center justify-center rounded-full border-2 shadow-lg ${open ? 'is-open border-[#383838] bg-[#252525] text-white' : 'border-[#EEA51A] bg-white text-[#b87900]'}`}
+        className={`mobile-menu-fab lg:hidden ${positionClass} z-[95] flex h-16 w-16 -translate-x-1/2 flex-col items-center justify-center rounded-full border-2 shadow-lg ${open ? 'is-open border-[#383838] bg-[#252525] text-white' : 'border-[#EEA51A] bg-white text-[#b87900]'}`}
         aria-label={open ? 'メニューを閉じる' : 'メニューを開く'}
         aria-expanded={open}
         aria-controls={controls}
