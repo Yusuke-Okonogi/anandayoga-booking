@@ -459,7 +459,12 @@ code.inline { padding: 1px 6px; border: 1px solid var(--ui-border); border-radiu
   .admin-kpi:nth-child(4) { border-top: 1px solid var(--ui-border); }
 }
 @media (max-width: 620px) {
-  html, body { overflow-x: hidden; }
+  /* Horizontal overflow guard. `overflow-x: hidden` on <body> turns it into a
+     scroll container, which silently breaks every `position: sticky` header
+     below it. <html> propagates to the viewport (no scroll container), and
+     `clip` on <body> clips without becoming one. */
+  html { overflow-x: hidden; }
+  body { overflow-x: clip; }
   .public-site-shell { overflow-x: clip; }
   .public-header-inner, .app-main { width: calc(100% - 32px); }
   .public-header-inner { gap: 10px; }

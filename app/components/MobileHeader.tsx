@@ -9,11 +9,54 @@ import { isAppRoute } from '@/lib/ui/routes';
 import { useCurrentProfile } from '@/lib/client/current-profile';
 import { MobileMenuButton } from './MobileMenuButton';
 
+const userIcon = (
+  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+);
+
+/**
+ * Login state in the mobile header: a placeholder of the same size while the
+ * session is being checked (no flicker between "ログイン" and the member chip),
+ * then either the member chip (→ my page) or the login button. Updates at once
+ * on sign-in / sign-out through useCurrentProfile's auth listener.
+ */
+function MobileAccountStatus({ status, signedIn, name }: { status: 'loading' | 'ready'; signedIn: boolean; name: string | null }) {
+  if (status === 'loading') {
+    return (
+      <span className="flex h-9 w-[132px] max-w-[58vw] shrink items-center gap-2 rounded-full bg-stone-100 pl-1 pr-3" role="status">
+        <span className="h-7 w-7 shrink-0 rounded-full bg-stone-200 motion-safe:animate-pulse" aria-hidden="true" />
+        <span className="h-2.5 flex-1 rounded bg-stone-200 motion-safe:animate-pulse" aria-hidden="true" />
+        <span className="sr-only">ログイン状態を確認しています</span>
+      </span>
+    );
+  }
+  if (signedIn) {
+    const displayName = name?.trim() || '会員';
+    return (
+      <Link
+        href="/mypage"
+        aria-label={`ログイン中：${displayName}さん（マイページへ）`}
+        className="mh-chip flex h-9 min-w-0 max-w-[58vw] items-center gap-2 rounded-full border border-[#EEA51A]/50 bg-[#FFF8EA] pl-1 pr-3 text-left active:scale-[0.98] transition-transform"
+      >
+        <span className="mh-chip-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-full">{userIcon}</span>
+        <span className="flex min-w-0 flex-col leading-none">
+          <span className="mh-chip-label text-[9px] font-bold tracking-wide">ログイン中</span>
+          <span className="mh-chip-name mt-0.5 truncate text-[12px] font-bold">{displayName}さん</span>
+        </span>
+      </Link>
+    );
+  }
+  return (
+    <Link href="/login" className="mh-login flex h-9 shrink-0 items-center rounded-full px-4 text-[11px] font-bold shadow-sm">
+      ログイン
+    </Link>
+  );
+}
+
 export default function MobileHeader({ force = false }: { force?: boolean }) {
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // Shared, server-verified profile (one /api/me request for all nav components).
-  const { userId: user, profile, sessionEmail } = useCurrentProfile();
+  const { userId: user, profile, sessionEmail, status } = useCurrentProfile();
   
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [contactForm, setContactForm] = useState({ name: '', email: '', subject: '', body: '' });
@@ -89,21 +132,12 @@ export default function MobileHeader({ force = false }: { force?: boolean }) {
 
   return (
     <>
-      {/* トップヘッダー */}
-      <header data-global-mobile-header className="lg:hidden sticky top-0 z-40 bg-white border-b border-stone-200 h-14 flex items-center justify-between px-4 shadow-sm">
-        <Link href="/">
+      {/* トップヘッダー（スマホ・タブレットで画面上部に追従。PCでは非表示） */}
+      <header data-global-mobile-header data-account-state={status === 'loading' ? 'loading' : user ? 'signed-in' : 'signed-out'} className="mobile-sticky-header lg:hidden flex items-center justify-between gap-3">
+        <Link href="/" className="shrink-0" aria-label="Ananda Yoga ホーム">
           <img src="/img/logo.png" alt="Ananda Yoga" className="h-6 w-auto" />
         </Link>
-        <div>{user ? (
-          <Link href="/mypage" className="bg-[#EEA51A] text-white text-[10px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1 shadow-sm">
-            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            マイページ
-          </Link>
-        ) : (
-          <Link href="/login" className="bg-stone-800 text-white text-[10px] font-bold px-4 py-1.5 rounded-full shadow-sm">
-            ログイン
-          </Link>
-        )}</div>
+        <MobileAccountStatus status={status} signedIn={Boolean(user)} name={profile?.full_name || null} />
       </header>
 
       {/* メニューオーバーレイ */}
