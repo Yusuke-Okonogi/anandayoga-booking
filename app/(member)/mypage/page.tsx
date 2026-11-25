@@ -80,7 +80,7 @@ function MyPageContent() {
         setReservations(sorted.filter((reservation) => new Date(reservation.lessons.start_time) > now));
         const start = startOfMonth(now);
         const end = endOfMonth(now);
-        setMonthlyCount(sorted.filter((reservation) => { const date = parseISO(reservation.lessons.start_time); return date >= start && date <= end; }).length);
+        setMonthlyCount(sorted.filter((reservation) => { if (reservation.lessons.type === 'cancelled') return false; const date = parseISO(reservation.lessons.start_time); return date >= start && date <= end; }).length);
       }
 
       const ticketData = dashboard.tickets;
@@ -156,12 +156,13 @@ function MyPageContent() {
 
         <div className="stack">
           <section className="panel" aria-labelledby="reservations-title">
-            <div className="panel-header"><div><h2 id="reservations-title">予約中のレッスン</h2><p>キャンセルは通常レッスンの開始1時間前まで</p></div><span className="muted num" style={{ fontSize: 12 }}>{reservations.length}件</span></div>
+            <div className="panel-header"><div><h2 id="reservations-title">予約中のレッスン</h2><p>キャンセルは通常レッスンの開始1時間前まで</p></div><span className="muted num" style={{ fontSize: 12 }}>{reservations.filter((reservation) => reservation.lessons.type !== 'cancelled').length}件</span></div>
             {reservations.length ? (
               <div className="row-list">
                 {reservations.map((reservation) => {
                   const lesson = reservation.lessons;
                   const personal = lesson.type === 'personal';
+                  const lessonCancelled = lesson.type === 'cancelled';
                   // Phase 1.5: deadline computed by the DB, compared on the DB clock.
                   const deadline = lesson.cancel_deadline ? new Date(lesson.cancel_deadline).getTime() : new Date(lesson.start_time).getTime() - 60 * 60 * 1000;
                   const cancellable = reservation.status === 'confirmed' && nowMs + clockOffsetMs <= deadline;
@@ -173,14 +174,17 @@ function MyPageContent() {
                       </div>
                       <div className="grow">
                         <div className="title">{lesson.title}</div>
+                        {lessonCancelled && <div className="meta"><strong>このレッスンは開催中止になりました。ご不明な点はスタジオへお問い合わせください。</strong></div>}
                         <div className="meta">
                           <span>講師 {lesson.instructor_name || '未定'}</span>
                           {lesson.type === 'normal' && lesson.difficulty_level && <span>{lesson.difficulty_level}</span>}
-                          {!personal && <span>{cancellable ? `キャンセル期限 ${format(new Date(deadline), 'M/d HH:mm')}` : reservation.status === 'attended' ? '受付済み' : 'キャンセル期限を過ぎました'}</span>}
+                          {!personal && !lessonCancelled && <span>{cancellable ? `キャンセル期限 ${format(new Date(deadline), 'M/d HH:mm')}` : reservation.status === 'attended' ? '受付済み' : 'キャンセル期限を過ぎました'}</span>}
                         </div>
                       </div>
                       {/* Phase 1.6: personal lessons are arranged by inquiry; cancellations go to the studio. */}
-                      {personal
+                      {lessonCancelled
+                        ? <span className="status status-danger">開催中止</span>
+                        : personal
                         ? <span className="status status-info" title="パーソナルのキャンセルは前々日までにスタジオへご連絡ください">スタジオへ連絡</span>
                         : <button type="button" className="button button-small button-danger" disabled={!cancellable}
                             title={!cancellable ? 'キャンセル受付時間を過ぎています。スタジオへご連絡ください。' : undefined}

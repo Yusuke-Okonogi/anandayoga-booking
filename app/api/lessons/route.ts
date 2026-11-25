@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { enforceRateLimit, requireUser } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
+import { publicDescription } from '@/lib/shared/calendar-description';
 import { rejectReadIfFullMaintenance } from '@/lib/server/maintenance';
 
 type ReservationResult = { id: string; user_id: string; status?: string };
@@ -25,6 +26,7 @@ export async function GET(request: Request) {
     .select('id,title,description,instructor_name,start_time,end_time,capacity,difficulty_level,zoom_url,image_url,type,booking_deadline,cancel_deadline,reservations(id,user_id,status)')
     .gte('start_time', start)
     .lt('start_time', end)
+    .or('type.is.null,type.neq.cancelled')
     .order('start_time', { ascending: true });
   let data: LessonResult[];
   if (!current.error) {
@@ -35,6 +37,7 @@ export async function GET(request: Request) {
       .select('id,title,description,instructor_name,start_time,end_time,capacity,difficulty_level,zoom_url,image_url,type,reservations(id,user_id)')
       .gte('start_time', start)
       .lt('start_time', end)
+      .or('type.is.null,type.neq.cancelled')
       .order('start_time', { ascending: true });
     if (legacy.error) {
       console.error('Legacy lesson list query failed', legacy.error.code, legacy.error.message);
@@ -54,6 +57,7 @@ export async function GET(request: Request) {
     const active = (lesson.reservations || []).filter((reservation: ReservationResult) => reservation.status !== 'cancelled');
     return {
       ...lesson,
+      description: publicDescription(lesson.description as string | null),
       reservation_count: active.length,
       reservations: user ? active.filter((reservation: ReservationResult) => reservation.user_id === user.id)
         .map(({ id, user_id }: ReservationResult) => ({ id, user_id })) : [],

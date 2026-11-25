@@ -63,6 +63,7 @@ export default function CheckInPage() {
       .select('id, title, start_time, end_time, instructor_name, reservations (id, status, user_id, profiles (full_name, email))')
       .gte('start_time', start.toISOString())
       .lte('start_time', end.toISOString())
+      .or('type.is.null,type.neq.cancelled')
       .order('start_time', { ascending: true });
     if (error) {
       show('予約の取得に失敗しました', true);

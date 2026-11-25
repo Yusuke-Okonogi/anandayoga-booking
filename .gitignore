@@ -47,3 +47,6 @@ next-env.d.ts
 
 # reference/: original pages kept for provenance; images are duplicated in public/
 /reference/**/images/
+
+# local browser-test screenshots
+/.test-artifacts/

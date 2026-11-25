@@ -25,6 +25,7 @@
   - メニューのアンカー
   - **（2026-11-25 追加）RYT200 指導者養成講座ページ `/program` の Next.js 移植**（[ryt200-program-migration.md](ryt200-program-migration.md)）
   - **（2026-11-25 追加）SEO・OGP の設定**（[seo-metadata.md](seo-metadata.md)）：現行の title・description を引き継ぎ、canonical・OGP・JSON-LD・robots.txt・sitemap.xml・旧 URL の転送を追加。公式ドメイン以外は noindex
+  - **（2026-11-25 追加）開催中止の反映（リリースA）**：Google で明示的に削除された予定だけを「開催中止」にする。手動同期のまま。Google への書き込みと自動同期は含まない（次回のリリースB）
 - 以前の確定コミット `e54c28b` は変更していません。養成講座の移植は、その上に別のコミットとして追加しました。
 - **確定したコミット**は、養成講座の移植と、この更新を含むコミットです（ハッシュは報告時に提示）。ここから先にコミットを足した場合は、確認をやり直します。
 - **ドメイン `ananda-yogaschool.com` の切り替えは、このリリースに含めません。** リリースは `anandayoga-booking-2025.vercel.app` で行い、切り替えは別の作業にします（手順は移植の文書の §4。メールの MX の分離が先に必要です）。
@@ -65,6 +66,27 @@ lint は、エラー6件・警告35件です（どれも既存のもので、増
 | ローカル | 型チェック、単体テスト 16/16、変更したファイルの lint はエラー 0 | 合格 |
 | 開発DB | phase1 16/16、RLS 38/38、管理者API 10/10、会員名 7/7、ビジター 16/16、認証 10/10、ヘッダーのブラウザテスト 44/44、local-app 26/30（日付ずれが理由。変化なし） | 合格 |
 
+**開催中止の反映（リリースA）と、`c53fc5b` より後の5コミットを含めた再確認（2026-11-25）**
+
+| 環境 | テスト | 結果 |
+|---|---|---|
+| ローカル | 型チェック、単体テスト（説明欄の除去・中止判定の6項目を追加） | エラー 0、22/22 |
+| ローカル | lint | エラー6件・警告35件（既存のもの。増えていない） |
+| 本番と同じビルド | `next build`、phase0 の API テスト | 成功、15/15 |
+| 本番と同じビルド＋開発DB＋模擬 Google | 開催中止（`tests/calendar-cancel.integration.mjs`）：取得異常・応答の欠け・ID変更の疑いでは中止しない、予約行は不変、新規予約の拒否、説明欄の非公開、復元 | **24/24** |
+| 本番と同じビルド＋ブラウザ | 開催中止の表示（`tests/calendar-cancel.browser.mjs`）：マイページ、管理画面、代理予約の停止 | **7/7** |
+| 本番と同じビルド | メンテナンスモード `writes` 6/6・`full` 8/8、SEO 21/21、養成講座ページ 32/32、ヘッダー 44/44 | 合格 |
+| 開発DB | phase1 16/16、RLS 38/38、管理者API 10/10、会員名 7/7、ビジター 16/16、認証 10/10 | 合格 |
+| 開発DB | local-app 26/30（4件は開発用シードの日付が過去になったため。以前と同じ件数） | 既知 |
+| 未実施 | email-confirmation（ローカルの Auth がメール確認オフのため、テスト自身が実行を拒否する） | – |
+| 未実施 | 検証DBでの `Invoke-ProdRelease.ps1` の再実行（検証用コンテナが今はない）。バンドルとツールのハッシュは §2 と一致し、権限監査は開発DBで PASS | – |
+
+リリースAの注意：
+
+- 中止レッスンへの会員・ビジターの予約は DB（RPC）が拒否します。**代理予約の停止はアプリの画面で行います**（直前に DB の状態を再確認）。管理者が RPC を直接呼んだ場合は止まりません。DB での拒否は、7本とは別の migration が必要なため次回以降に検討します。
+- 「要確認」と表示されたレッスンは中止になっていません。管理者が予約者を確認し、予約を移したうえで管理画面から削除します。
+- 説明欄の `[[ANANDA-ROSTER-BLOCK-BEGIN]]`〜`[[ANANDA-ROSTER-BLOCK-END]]` は公開側に出ません。リリースBの書き込みは、必ずこの目印を使います。**目印の外に手で書いた氏名は隠せません。**
+
 ### 読み取りで確認した本番の状態（2026-11-25）
 
 | 項目 | 結果 |
@@ -89,7 +111,7 @@ lint は、エラー6件・警告35件です（どれも既存のもので、増
 
 ### リリース後でもよい項目
 
-- 養成講座ページの実機確認（R-8 の動作確認に含めてもよい）と、画像の軽量化
+- 養成講座ページの実機確認（R-9 の動作確認に含めてもよい）と、画像の軽量化
 - ドメイン `ananda-yogaschool.com` の切り替え（**メールの MX を分離してから**、旧 URL の転送とあわせて別の作業として行う。[ryt200-program-migration.md](ryt200-program-migration.md) §4）
 
 - メール確認（Confirm email）を有効にする（[email-confirmation.md](email-confirmation.md) §5、§7.5）
@@ -120,9 +142,9 @@ lint は、エラー6件・警告35件です（どれも既存のもので、増
 | R-4 | ★ リリースブランチを `main` に取り込み、push する（→ Vercel が本番を自動デプロイ）：<br>`git -C C:\dev\anandayoga-app switch main`<br>`git -C C:\dev\anandayoga-app merge --ff-only release/2026-11-db-hardening`<br>`git -C C:\dev\anandayoga-app push origin main` | push が成功し、`main` が確定したコミットになっている |
 | R-5 | Vercel のデプロイが Ready になるまで待つ。次の3点を確認する：<br>・`https://anandayoga-booking-2025.vercel.app/api/maintenance` が `{"mode":"full",...}` を返す<br>・`/booking` がメンテナンス画面になる<br>・トップページにメンテナンスのバナーが出る | 3点とも確認できた |
 | R-6 | ★ 適用：`pwsh -File C:\dev\anandayoga-app\scripts\release\Invoke-ProdRelease.ps1 -Mode Apply -ExpectedBundleSha256 fdd2e2102cd03c97d14fe04e0e96f45e9ca380c88c9e9c4b22803463ac7f12cd`（最後に `APPLY <project-ref>` を入力） | `RELEASE APPLIED AND VERIFIED`（7項目すべて合格）。出力フォルダ名を控える |
-| R-7 | ★ Vercel：`MAINTENANCE_MODE` を `off` にする（または削除する）→ Deployments → 最新の本番デプロイ → Redeploy | Ready になったら、`/api/maintenance` が `off` を返す |
-| R-8 | §6.3 の動作確認をする。Googleカレンダー同期を1回実行し、テスト会員で予約とキャンセルを行い、実機でヘッダーを確認する | すべて問題ない |
-| R-9 | `-Mode Postcheck -BaselineDir <R-6 の出力フォルダ>`（読み取りだけ） | 7項目すべて合格 |
+| R-7 | **`MAINTENANCE_MODE=full` のまま** `-Mode Postcheck -BaselineDir <R-6 の出力フォルダ>`（読み取りだけ）。同期・予約・受付再開はまだ行わない | 7項目すべて合格（データ指紋は R-6 の適用前と一致） |
+| R-8 | ★ Vercel：`MAINTENANCE_MODE` を `off` にする（または削除する）→ Deployments → 最新の本番デプロイ → Redeploy | Ready になったら、`/api/maintenance` が `off` を返す |
+| R-9 | §6.3 の動作確認をする。Googleカレンダー同期を1回実行し、テスト会員で予約とキャンセルを行い、実機でヘッダーを確認する。**ここから先は lessons・reservations などが正しく変わるため、データ指紋の比較はしない** | すべて問題ない |
 | R-10 | 利用者とスタッフに、受付の再開を案内する | 完了 |
 
 **途中で止まった場合**は §5 に従います。R-6 で失敗した場合は自動で元に戻るので、**`full` のまま**原因を調べます。Instant Rollback は使いません。
@@ -135,7 +157,7 @@ lint は、エラー6件・警告35件です（どれも既存のもので、増
 | 必須 | `VISITOR_CODE_SECRET`（32文字以上のランダム値。ないとビジター予約は 503） |
 | 必須 | `SMTP_HOST`、`SMTP_PORT`、`SMTP_USER`、`SMTP_PASS`、`ADMIN_EMAIL`（Xserver） |
 | 機能ごと | `GOOGLE_CALENDAR_API_KEY`、`GOOGLE_CALENDAR_ID`（同期）、`MICROCMS_API_KEY`（ニュース）、Instagram 関連 |
-| 当日だけ | `MAINTENANCE_MODE`：R-3 で `full`、R-7 で `off` または削除 |
+| 当日だけ | `MAINTENANCE_MODE`：R-3 で `full`、R-8 で `off` または削除 |
 | **設定しない** | `SMTP_TRANSPORT_MODE`、`DEV_ADMIN_*`、`DEV_MEMBER_*`、`DEV_SUPABASE_URL`、`GOOGLE_CALENDAR_API_BASE_URL` |
 
 ---
@@ -255,9 +277,11 @@ migration を1文字でも変えると、バンドルのハッシュが変わり
 | 3 | **メンテナンス版のデプロイ**：リリースブランチを `main` に取り込み、本番にデプロイする。完了したら確認する：`/api/maintenance` が `full`、`/booking` がメンテナンス画面（503）、ログインせずに `POST /api/admin/users` を呼ぶと 503 | オーナー（承認後） | **デプロイ** |
 | 4 | **適用**：`pwsh -File scripts\release\Invoke-ProdRelease.ps1 -Mode Apply -ExpectedBundleSha256 fdd2e2102cd03c97d14fe04e0e96f45e9ca380c88c9e9c4b22803463ac7f12cd` | オーナー（承認後） | **書き込み** |
 | 5 | 表示が `RELEASE APPLIED AND VERIFIED`（7項目すべて PASS）であることを確認する | オーナー | なし |
-| 6 | **受付を再開する**：`MAINTENANCE_MODE=off` にして（または変数を削除して）Redeploy する。完了したら `/api/maintenance` が `off` を返すことを確認する（反映には1〜3分かかる。§6.2） | オーナー（承認後） | **デプロイ** |
-| 7 | デプロイ後の確認（§6.3）。Googleカレンダー同期を1回実行する | オーナー | 通常の利用 |
-| 8 | 当日中にもう一度確認：`-Mode Postcheck -BaselineDir <手順4の出力フォルダ>` | オーナー | 読み取りだけ |
+| 6 | **`full` のまま**もう一度確認：`-Mode Postcheck -BaselineDir <手順4の出力フォルダ>` | オーナー | 読み取りだけ |
+| 7 | **受付を再開する**：`MAINTENANCE_MODE=off` にして（または変数を削除して）Redeploy する。完了したら `/api/maintenance` が `off` を返すことを確認する（反映には1〜3分かかる。§6.2） | オーナー（承認後） | **デプロイ** |
+| 8 | デプロイ後の確認（§6.3）。Googleカレンダー同期を1回実行する | オーナー | 通常の利用 |
+
+**データ指紋を比べるのは手順4と6だけです。** 指紋は全件の内容（md5）を比べるため、手順7で受付を再開した後は、同期（lessons）、テスト予約（reservations）、新規登録（profiles・auth.users）で正しく変わり、`Postcheck` の指紋の項目は FAIL になります（残り6項目は再開後も確認できます）。手順6で指紋だけが FAIL のときは、`full` の間に Supabase を直接使った変更（新規登録など。§7-3）かどうかを、変わった項目名と件数で確認し、原因が分かるまで再開しません。
 
 手順4は、内部で次の順に進みます。
 
@@ -328,7 +352,7 @@ migration を1文字でも変えると、バンドルのハッシュが変わり
 ### 6.2 デプロイ（2回）
 
 - [ ] 1回目（手順3）：`MAINTENANCE_MODE=full` を Production に設定してからデプロイする。完了後に `/api/maintenance` が `full` を返すことを確認するまで、DB の適用には進まない。
-- [ ] 2回目（手順6）：手順4で `RELEASE APPLIED AND VERIFIED` が出たあとで、`MAINTENANCE_MODE=off` にして Redeploy する。
+- [ ] 2回目（手順7）：手順4で `RELEASE APPLIED AND VERIFIED`、手順6で7項目合格を確認したあとで、`MAINTENANCE_MODE=off` にして Redeploy する。
 - [ ] 環境変数の変更は、**再デプロイしないと反映されない**（Vercel の仕様）。Redeploy が完了するまでは前の設定のまま動く。
 - [ ] Vercel の Build Logs にエラーがない。
 - [ ] デプロイの URL とコミットを記録した。
@@ -341,6 +365,7 @@ migration を1文字でも変えると、バンドルのハッシュが変わり
 | 管理API | ログインせずに `/api/admin/users` を呼ぶと 401 になる（旧コードの穴が閉じていることの確認） |
 | メンテナンス | `/api/maintenance` が `off`／画面上部にメンテナンスのバナーが出ていない／`supabase/maintenance/maintenance_status.sql` が `OFF (normal)` |
 | 同期 | 管理画面から Googleカレンダー同期を1回実行し、今後のレッスンが表示される |
+| 開催中止 | テスト用の予定を作って同期 → テスト会員で予約 → Google で予定を削除 → 同期。予約ページから消え、マイページと管理画面に「開催中止」が出て、予約の行が残る。**削除が反映されない場合は、APIキーでは削除情報を取得できていない**（レッスンは残るだけで、誤中止は起きない）。結果を記録する |
 | 予約 | テスト会員で予約するとマイページに表示される／同じレッスンへの二重予約は拒否される／満席は拒否される |
 | キャンセル | マイページからキャンセルできる（行は cancelled として残る）／締切後はボタンが無効になる |
 | 管理操作 | 会員一覧／予約者一覧／出席の登録と取消／代理予約（定員超過は確認のうえ）／代理キャンセル／お知らせの作成・編集・削除／予約があるレッスンは削除が拒否される |
@@ -349,7 +374,7 @@ migration を1文字でも変えると、バンドルのハッシュが変わり
 | SEO | ページのソースで、title と canonical（`https://ananda-yogaschool.com/...`）を確認する／`/robots.txt` が `Disallow: /`（vercel.app ではこれが正しい）／レスポンスヘッダーに `X-Robots-Tag: noindex, nofollow`／LINE などで共有したとき、ページの title と description が出る（画像はドメインを切り替えるまで出ない） |
 | 権限 | 会員で `/admin` を開くと拒否される／ブラウザの Network タブに `/rest/v1/` の 4xx・5xx が出ない |
 | ログ | Vercel のログで 5xx が増えていない／Supabase の API ログで 401・403 が急に増えていない |
-| データ | `-Mode Postcheck` で7項目が合格する／`auth.users` と profiles の件数差が0（ビジター用アカウントだけが残っていないか） |
+| データ | データ指紋は受付再開前（手順6）に確認済み。ここでは比べない／`auth.users` と profiles の件数差が0（ビジター用アカウントだけが残っていないか） |
 
 テスト会員とテスト予約は、キャンセル済みとして残します（削除しません）。
 

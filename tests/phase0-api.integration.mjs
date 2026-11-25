@@ -37,7 +37,7 @@ const mock = createServer((req, res) => {
   if (url.pathname === '/calendar/v3/calendars/mock-calendar/events') {
     return send(res, 200, { items: [
       { id: 'active-event', status: 'confirmed', summary: '[★1][講師][10]テスト', start: { dateTime: '2026-11-20T10:00:00+09:00' }, end: { dateTime: '2026-11-20T11:00:00+09:00' } },
-      { id: 'cancelled-event', status: 'cancelled' },
+      { id: 'cancelled-event', status: 'cancelled', updated: '2026-11-19T00:00:00Z' },
     ] });
   }
   if (!url.pathname.startsWith('/rest/v1/')) return send(res, 404, { error: 'not found' });
@@ -59,6 +59,14 @@ const mock = createServer((req, res) => {
   }
   if (table === 'lessons') {
     if (req.method === 'POST') return send(res, 201, []);
+    // the calendar sync looks up stored lessons by event id
+    if (url.searchParams.get('google_calendar_event_id') === 'in.(cancelled-event)') {
+      return send(res, 200, [{
+        id: uuid.created, google_calendar_event_id: 'cancelled-event', title: '別のクラス', type: 'normal', created_at: '2026-11-01T00:00:00Z',
+        start_time: new Date(Date.now() + 86400_000).toISOString(), end_time: new Date(Date.now() + 90000_000).toISOString(), reservations: [],
+      }]);
+    }
+    if (url.searchParams.has('google_calendar_event_id')) return send(res, 200, []);
     const lesson = {
       id: uuid.lesson, title: 'モックヨガ', description: '', instructor_name: '講師',
       start_time: '2026-11-20T10:00:00+09:00', end_time: '2026-11-20T11:00:00+09:00',
@@ -134,6 +142,10 @@ try {
   const syncResult = await response.json();
   assert.equal(syncResult.skippedCancelledCount, 1);
   assert.equal(calls.some((call) => call.method === 'DELETE' && call.path === '/rest/v1/lessons'), false, 'sync never deletes lessons');
+  const patches = calls.filter((call) => call.method === 'PATCH' && call.path === '/rest/v1/lessons');
+  assert.equal(patches.length, 1, 'only the explicitly deleted event is cancelled');
+  assert.equal(patches[0].query.includes(`id=eq.${uuid.created}`), true);
+  assert.equal(syncResult.cancelledCount, 1);
 
   response = await api('/api/send-email', { method: 'POST', headers: jsonHeaders('member-token'), body: JSON.stringify({ type: 'reservation', reservationId: uuid.reservation }) });
   assert.equal(response.status, 200, 'reservation email succeeds with JSON transport');

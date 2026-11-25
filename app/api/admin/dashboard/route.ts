@@ -7,6 +7,11 @@ export const dynamic = 'force-dynamic';
 const noStore = { 'Cache-Control': 'private, no-store', Vary: 'Authorization' };
 const missingSchema = (code?: string) => code === '42703' || code === 'PGRST200' || code === 'PGRST204';
 
+// Lessons deleted in Google Calendar stay listed only while someone is still
+// booked, so staff can see whom to contact.
+const showInAdmin = (lesson: { type?: string | null; reservations?: { status?: string }[] | null }) =>
+  lesson.type !== 'cancelled' || (lesson.reservations ?? []).some((reservation) => reservation.status !== 'cancelled');
+
 export async function GET(request: Request) {
   const maintenance = rejectReadIfFullMaintenance();
   if (maintenance) return maintenance;
@@ -21,7 +26,7 @@ export async function GET(request: Request) {
         .select('*, reservations(id,status,user_id,profiles(full_name,email,member_number,tags))');
       if (start) currentQuery = currentQuery.gte('start_time', start);
       const current = await currentQuery.order('start_time', { ascending: true });
-      if (!current.error) return NextResponse.json({ lessons: current.data ?? [] }, { headers: noStore });
+      if (!current.error) return NextResponse.json({ lessons: (current.data ?? []).filter(showInAdmin) }, { headers: noStore });
       if (!missingSchema(current.error.code)) throw current.error;
 
       let legacyQuery = auth.admin.from('lessons')
@@ -35,7 +40,7 @@ export async function GET(request: Request) {
           ...reservation, status: 'confirmed',
         })),
       }));
-      return NextResponse.json({ lessons }, { headers: noStore });
+      return NextResponse.json({ lessons: lessons.filter(showInAdmin) }, { headers: noStore });
     }
 
     if (resource === 'users') {

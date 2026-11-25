@@ -1,16 +1,45 @@
 import { NextResponse } from 'next/server';
 import { enforceRateLimit, requireAdmin } from '@/lib/server/security';
 import { rejectIfMaintenance } from '@/lib/server/maintenance';
+import { classifyEvents, suspectedIdChange, type CalendarEvent, type StoredLesson } from '@/lib/shared/calendar-sync';
 
-const normalizeString = (str: string) => {
-  if (!str) return '';
-  return str
-    .replace(/[！-～]/g, (s) => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
-    .replace(/　/g, " ")
-    .replace(/［/g, '[')
-    .replace(/］/g, ']')
-    .trim();
-};
+const MAX_PAGES = 20;
+const CHUNK = 50;
+const NOT_CANCELLED = 'type.is.null,type.neq.cancelled';
+
+type StoredWithReservations = StoredLesson & { reservations: { id: string; status: string | null }[] | null };
+type ReviewItem = { title: string; start_time: string; reason: string };
+type ContactItem = { title: string; start_time: string; reservations: number };
+
+const chunks = <T,>(values: T[]) => Array.from({ length: Math.ceil(values.length / CHUNK) }, (_, i) => values.slice(i * CHUNK, (i + 1) * CHUNK));
+
+/** Reads every page before anything is written; any irregular answer throws. */
+async function fetchAllEvents(base: string, calendarId: string, apiKey: string, timeMin: Date, timeMax: Date): Promise<CalendarEvent[]> {
+  const events: CalendarEvent[] = [];
+  let pageToken = '';
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const query = new URLSearchParams({
+      key: apiKey, timeMin: timeMin.toISOString(), timeMax: timeMax.toISOString(),
+      singleEvents: 'true', orderBy: 'startTime', showDeleted: 'true', maxResults: '2500',
+    });
+    if (pageToken) query.set('pageToken', pageToken);
+    let res: Response;
+    try {
+      res = await fetch(`${base}/calendars/${encodeURIComponent(calendarId)}/events?${query}`, {
+        cache: 'no-store', signal: AbortSignal.timeout(20_000),
+      });
+    } catch {
+      throw new Error('Googleカレンダーに接続できませんでした');
+    }
+    if (!res.ok) throw new Error(`Googleカレンダーの取得に失敗しました (${res.status})`);
+    const data = await res.json().catch(() => null);
+    if (!data || data.error || !Array.isArray(data.items)) throw new Error('Googleカレンダーの応答が正しくありません');
+    events.push(...data.items);
+    if (!data.nextPageToken) return events;
+    pageToken = data.nextPageToken;
+  }
+  throw new Error('Googleカレンダーの予定が多すぎるため中断しました');
+}
 
 export async function POST(request: Request) {
   const maintenance = rejectIfMaintenance();
@@ -28,162 +57,98 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'API Key or Calendar ID is missing' }, { status: 500 });
   }
 
+  const startDate = new Date();
+  startDate.setDate(startDate.getDate() - 1);
+  const endDate = new Date();
+  endDate.setMonth(endDate.getMonth() + 3);
+
+  let items: CalendarEvent[];
   try {
-    const startDate = new Date();
-    startDate.setDate(startDate.getDate() - 1);
-    
-    const endDate = new Date();
-    endDate.setMonth(endDate.getMonth() + 3);
+    items = await fetchAllEvents(calendarApiBase, calendarId, apiKey, startDate, endDate);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Sync failed';
+    console.error('Calendar sync aborted before any change:', message);
+    return NextResponse.json({ error: `${message}。レッスンは変更していません。` }, { status: 502 });
+  }
 
-    let pageToken = '';
-    let count = 0;
-    let skippedCancelledCount = 0;
+  try {
+    const { active, deleted, anomalies } = classifyEvents(items);
     const syncErrors: string[] = [];
+    let count = 0;
 
-    do {
-      let url = `${calendarApiBase}/calendars/${encodeURIComponent(calendarId)}/events?key=${apiKey}&timeMin=${startDate.toISOString()}&timeMax=${endDate.toISOString()}&singleEvents=true&orderBy=startTime&showDeleted=true&maxResults=2500`;
-      
-      if (pageToken) {
-        url += `&pageToken=${pageToken}`;
-      }
-      
-      console.log('Fetching Google Calendar Page...');
-      const res = await fetch(url, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`Google Calendar request failed (${res.status})`);
-      const data = await res.json();
-
-      if (data.error) {
-        console.error('Google API Error:', data.error);
-        throw new Error(`Google API Error: ${data.error.message}`);
-      }
-
-      const events = data.items || [];
-      
-      for (const event of events) {
-        if (event.status === 'cancelled') {
-          // Phase 0: Google側の削除・キャンセルをDBの物理削除へ反映しない。
-          skippedCancelledCount++;
-          continue; 
-        }
-
-        const originalSummary = event.summary || '名称未設定';
-        const normalizedSummary = normalizeString(originalSummary);
-
-        // パターンA: [強度][講師][定員]タイトル
-        const regexFull = /^\[(.*?)\].*?\[(.*?)\].*?\[(.*?)\].*?(.*)$/;
-        // パターンB: [強度][講師]タイトル
-        const regexNormal = /^\[(.*?)\].*?\[(.*?)\].*?(.*)$/;
-        // パターンC: [講師]タイトル (パーソナル・養成講座用)
-        const regexSimple = /^\[(.*?)\].*?(.*)$/;
-
-        const matchFull = normalizedSummary.match(regexFull);
-        const matchNormal = normalizedSummary.match(regexNormal);
-        const matchSimple = normalizedSummary.match(regexSimple);
-
-        let difficulty = '★';
-        let instructor = 'TBA';
-        let capacity = 5;
-        let title = originalSummary;
-        let isMatched = false;
-        let type = 'normal';
-
-        if (event.start.date) {
-             type = 'personal';
-             capacity = 1;
-        } else if (title.includes('養成講座')) {
-             type = 'training';
-        }
-
-        if (matchFull) {
-          const difficultyRaw = matchFull[1];
-          instructor = matchFull[2];
-          const capacityStr = matchFull[3];
-          title = matchFull[4].trim();
-          const parsedCap = parseInt(capacityStr, 10);
-          if (!isNaN(parsedCap)) capacity = parsedCap;
-          difficulty = difficultyRaw;
-          isMatched = true;
-        } else if (matchNormal) {
-          const difficultyRaw = matchNormal[1];
-          instructor = matchNormal[2];
-          title = matchNormal[3].trim();
-          difficulty = difficultyRaw;
-          isMatched = true;
-        } else if (matchSimple) {
-          // 強度なしパターン
-          instructor = matchSimple[1];
-          title = matchSimple[2].trim();
-          isMatched = true;
-          // 強度はデフォルト(★)のまま
-        }
-
-        // 強度変換（マッチした場合のみ）
-        if (isMatched) {
-          if (difficulty === '★1') difficulty = 'オールレベルのやさしいクラス';
-          else if (difficulty === '★2') difficulty = '中級クラス';
-        }
-
-        // 終日イベントの時間補正
-        let startTime = event.start.dateTime;
-        let endTime = event.end.dateTime;
-        if (event.start.date) {
-             startTime = `${event.start.date}T00:00:00`;
-             endTime = `${event.start.date}T23:59:59`;
-             // 終日なら強制的にパーソナル扱い（既存ロジック）
-             type = 'personal';
-        }
-
-        // タイトルに養成講座が含まれていれば強制的にtraining扱い
-        if (title.includes('養成講座')) {
-            type = 'training';
-        }
-
-        if (!startTime || !endTime) continue;
-
-        const lessonData = {
-          google_calendar_event_id: event.id,
-          title: title,
-          instructor_name: instructor,
-          difficulty_level: difficulty,
-          capacity: capacity,
-          start_time: startTime,
-          end_time: endTime,
-          description: event.description || '',
-          type: type,
-        };
-
-        const { error } = await supabase
-          .from('lessons')
-          .upsert(lessonData, { onConflict: 'google_calendar_event_id' });
-
-        if (error) {
-          console.error('Supabase Upsert Error:', error);
-          syncErrors.push(`${event.id}: ${error.message}`);
-        } else {
-          count++;
-        }
-      }
-
-      pageToken = data.nextPageToken;
-
-    } while (pageToken);
-
-    if (syncErrors.length > 0) {
-      return NextResponse.json({
-        error: 'Calendar sync completed with database errors',
-        updatedCount: count,
-        skippedCancelledCount,
-        failedCount: syncErrors.length,
-      }, { status: 502 });
+    // 1. Events that exist in Google (this also restores a lesson whose event came back).
+    for (const { lesson } of active) {
+      const { error } = await supabase.from('lessons').upsert(lesson, { onConflict: 'google_calendar_event_id' });
+      if (error) syncErrors.push(`${lesson.google_calendar_event_id}: ${error.message}`);
+      else count++;
     }
 
-    return NextResponse.json({ 
-      success: true, 
-      message: `${count}件更新、キャンセル済み${skippedCancelledCount}件は安全のため削除を保留`,
-      updatedCount: count,
-      skippedCancelledCount,
-    });
+    // 2. Explicit Google deletions only. An event that is merely absent from the
+    //    answer never cancels anything. Rows are never deleted and reservations
+    //    are not changed; lessons that already ended keep their history.
+    const cancelled: ContactItem[] = [];
+    const needsReview: ReviewItem[] = [];
+    const now = new Date().toISOString();
+    const load = async (eventIds: string[]) => {
+      const rows: StoredWithReservations[] = [];
+      for (const ids of chunks(eventIds)) {
+        const { data, error } = await supabase.from('lessons')
+          .select('id,google_calendar_event_id,title,start_time,end_time,type,created_at,reservations(id,status)')
+          .in('google_calendar_event_id', ids);
+        if (error) syncErrors.push(`lookup: ${error.message}`);
+        else rows.push(...(data as unknown as StoredWithReservations[]));
+      }
+      return rows;
+    };
+    const deletedById = new Map(deleted.map((event) => [event.id as string, event]));
+    const targets = (await load([...deletedById.keys()]))
+      .filter((lesson) => lesson.type !== 'cancelled' && Date.parse(lesson.end_time) > Date.parse(now));
 
+    if (targets.length > 0) {
+      const known = new Map((await load(active.map(({ lesson }) => lesson.google_calendar_event_id)))
+        .map((lesson) => [lesson.google_calendar_event_id as string, lesson as StoredLesson]));
+      for (const lesson of targets) {
+        const event = deletedById.get(lesson.google_calendar_event_id as string);
+        if (!event) continue;
+        const hold = (reason: string) => needsReview.push({ title: lesson.title, start_time: lesson.start_time, reason });
+        if (syncErrors.length > 0) { hold('データベースの処理に失敗したため'); continue; }
+        if (anomalies.length > 0) { hold(`Googleの応答に異常があるため（${anomalies[0]}）`); continue; }
+        if (suspectedIdChange(event, lesson, active, known)) { hold('予定が作り直された、またはIDが変わった可能性があるため'); continue; }
+        const { data, error } = await supabase.from('lessons')
+          .update({ type: 'cancelled' })
+          .eq('id', lesson.id).gt('end_time', now).or(NOT_CANCELLED)
+          .select('id,reservations(id,status)');
+        if (error) { syncErrors.push(`${lesson.google_calendar_event_id}: ${error.message}`); continue; }
+        const row = data?.[0] as { reservations?: { status: string | null }[] } | undefined;
+        if (!row) continue;
+        cancelled.push({
+          title: lesson.title, start_time: lesson.start_time,
+          reservations: (row.reservations ?? []).filter((reservation) => reservation.status !== 'cancelled').length,
+        });
+      }
+    }
+
+    const contactRequired = cancelled.filter((lesson) => lesson.reservations > 0);
+    const summary = {
+      updatedCount: count,
+      skippedCancelledCount: deleted.length,
+      cancelledCount: cancelled.length,
+      contactRequired,
+      needsReview,
+      anomalies,
+    };
+    if (syncErrors.length > 0) {
+      console.error('Calendar sync database errors:', syncErrors.length, syncErrors[0]);
+      return NextResponse.json({ error: 'Calendar sync completed with database errors', failedCount: syncErrors.length, ...summary }, { status: 502 });
+    }
+    const message = [
+      `${count}件更新`,
+      cancelled.length ? `開催中止${cancelled.length}件` : '',
+      contactRequired.length ? `予約者への連絡が必要${contactRequired.length}件` : '',
+      needsReview.length ? `要確認${needsReview.length}件（中止にしていません）` : '',
+      anomalies.length ? `読み取れない予定などの異常${anomalies.length}件` : '',
+    ].filter(Boolean).join('、');
+    return NextResponse.json({ success: true, message, ...summary });
   } catch (error: unknown) {
     console.error('Sync Error:', error);
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Sync failed' }, { status: 500 });

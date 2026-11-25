@@ -41,12 +41,13 @@ type Profile = {
   line_user_id: string | null; training_status: string | null; tags: string[] | null; plan_id: string | null; created_at: string;
 };
 type Plan = { id: string; name: string };
+type SyncReview = { title: string; start_time: string; reason: string };
 type Tab = 'dashboard' | 'lessons' | 'users' | 'announcements' | 'settings';
 
 const TAB_TITLES: Record<Tab, string> = {
   dashboard: 'ダッシュボード', lessons: '予約・レッスン', users: '会員', announcements: 'お知らせ', settings: '設定・同期',
 };
-const TYPE_LABELS: Record<string, string> = { normal: '通常', personal: 'パーソナル', training: '養成講座' };
+const TYPE_LABELS: Record<string, string> = { normal: '通常', personal: 'パーソナル', training: '養成講座', cancelled: '中止' };
 const emptyUserForm = { email: '', full_name: '', phone: '', training_status: '未受講', tags: '', plan_id: '' };
 const emptyAnnouncementForm = { title: '', content: '', target_tags: '', priority: 0, link_url: '' };
 
@@ -56,6 +57,7 @@ const capacityOf = (lesson: Lesson) => lesson.capacity || 5;
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 function lessonState(lesson: Lesson): { label: string; tone: string } {
+  if (lesson.type === 'cancelled') return { label: '開催中止', tone: 'danger' };
   if (lesson.type === 'training') return { label: '予約不可', tone: 'neutral' };
   if (lesson.type === 'personal') return { label: '日程調整', tone: 'info' };
   if (new Date(lesson.start_time) < new Date()) return { label: '終了', tone: 'neutral' };
@@ -80,7 +82,7 @@ function AdminContent() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [syncLoading, setSyncLoading] = useState(false);
-  const [lastSync, setLastSync] = useState<{ at: Date; text: string; ok: boolean } | null>(null);
+  const [lastSync, setLastSync] = useState<{ at: Date; text: string; ok: boolean; review?: SyncReview[] } | null>(null);
 
   // reservation modal
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
@@ -166,10 +168,11 @@ function AdminContent() {
       const res = await fetch('/api/sync', { method: 'POST', headers: await authHeaders() });
       const data = await res.json();
       if (!res.ok || data.error) {
-        setLastSync({ at: new Date(), text: data.error || `HTTP ${res.status}`, ok: false });
+        setLastSync({ at: new Date(), text: data.error || `HTTP ${res.status}`, ok: false, review: data.needsReview });
+        fetchLessons();
         show(`同期エラー: ${data.error || res.status}`, true);
       } else {
-        setLastSync({ at: new Date(), text: data.message || '同期しました', ok: true });
+        setLastSync({ at: new Date(), text: data.message || '同期しました', ok: true, review: data.needsReview });
         show(data.message || '同期しました');
         fetchLessons();
       }
@@ -214,6 +217,15 @@ function AdminContent() {
     setLoading(true);
     let targetUserId = selectedUserIdToReserve;
     try {
+      // The screen may be older than the last calendar sync: ask the DB again
+      // before a guest account or a reservation is created.
+      const { data: current, error: currentError } = await supabase.from('lessons').select('type').eq('id', selectedLesson.id).single();
+      if (currentError || current.type === 'cancelled') {
+        show(currentError ? 'レッスンの状態を確認できないため、予約を追加しませんでした' : '開催中止のレッスンには予約を追加できません', true);
+        await refreshSelectedLesson(selectedLesson.id);
+        setLoading(false);
+        return;
+      }
       if (reserveMode === 'guest') {
         if (!guestFormData.full_name) { show('お名前は必須です', true); setLoading(false); return; }
         const res = await fetch('/api/admin/users', {
@@ -381,15 +393,16 @@ function AdminContent() {
 
   // --- derived --------------------------------------------------------------
   const now = new Date();
-  const todayLessons = lessons.filter((lesson) => isSameDay(new Date(lesson.start_time), now));
+  const heldLessons = lessons.filter((lesson) => lesson.type !== 'cancelled');
+  const todayLessons = heldLessons.filter((lesson) => isSameDay(new Date(lesson.start_time), now));
   const todayReservations = todayLessons.reduce((sum, lesson) => sum + lesson.reservations.length, 0);
   const todayAttended = todayLessons.reduce((sum, lesson) => sum + lesson.reservations.filter((r) => r.status === 'attended').length, 0);
-  const pastThisMonth = lessons.filter((lesson) => new Date(lesson.start_time) < now);
+  const pastThisMonth = heldLessons.filter((lesson) => new Date(lesson.start_time) < now);
   const pastReservations = pastThisMonth.flatMap((lesson) => lesson.reservations);
   const attendanceRate = pastReservations.length
     ? `${Math.round((pastReservations.filter((r) => r.status === 'attended').length / pastReservations.length) * 100)}%`
     : '—';
-  const nextWeek = lessons.filter((lesson) => { const start = new Date(lesson.start_time); return start >= now && start < addDays(now, 7); });
+  const nextWeek = heldLessons.filter((lesson) => { const start = new Date(lesson.start_time); return start >= now && start < addDays(now, 7); });
   const fullNextWeek = nextWeek.filter((lesson) => (lesson.type || 'normal') === 'normal' && lesson.reservations.length >= capacityOf(lesson)).length;
 
   const visibleLessons = lessons.filter((lesson) => {
@@ -415,6 +428,28 @@ function AdminContent() {
     return !q || [user.full_name, user.email, user.phone, String(user.member_number)].some((value) => (value || '').toLowerCase().includes(q));
   }).slice(0, 50);
 
+  const contactLessons = lessons.filter((lesson) => lesson.type === 'cancelled' && new Date(lesson.end_time) >= now && lesson.reservations.length > 0);
+  const contactCount = contactLessons.reduce((sum, lesson) => sum + lesson.reservations.length, 0);
+  const contactOf = (reservation: ReservationRow) => {
+    const email = reservation.profiles?.email;
+    const phone = users.find((user) => user.id === reservation.user_id)?.phone;
+    return [phone, email && !email.includes('@dummy.local') ? email : null].filter(Boolean).join(' ・ ') || '連絡先未登録';
+  };
+  const contactNotice = contactLessons.length > 0 && (
+    <div className="notice notice-warning" role="alert"><Icon name="info" size={16} /><div>
+      <strong>開催中止のレッスンに予約者がいます。ご連絡ください（{contactLessons.length}件・{contactCount}名）</strong>
+      {contactLessons.map((lesson) => (
+        <div key={lesson.id}><button type="button" className="link-button" onClick={() => openReservationModal(lesson)}>{dateTimeOf(lesson.start_time)} {lesson.title}（{lesson.reservations.length}名）</button></div>
+      ))}
+    </div></div>
+  );
+  const reviewNotice = !!lastSync?.review?.length && (
+    <div className="notice notice-warning" role="alert"><Icon name="info" size={16} /><div>
+      <strong>Googleで削除されましたが、中止にしていないレッスンがあります。内容を確認してください。</strong>
+      {lastSync.review.map((item, index) => <div key={index}>{dateTimeOf(item.start_time)} {item.title}：{item.reason}</div>)}
+    </div></div>
+  );
+
   const upcomingFor = (userId: string) => lessons
     .filter((lesson) => new Date(lesson.start_time) >= now && lesson.reservations.some((reservation) => reservation.user_id === userId))
     .slice(0, 5);
@@ -437,6 +472,7 @@ function AdminContent() {
         {tab === 'dashboard' && (
           <>
             <AdminPageHeader icon="home" title="ダッシュボード" description={<><strong>{format(now, 'yyyy年M月d日(E)', { locale: ja })}</strong> の運営状況</>} />
+            {contactNotice}{reviewNotice}
             <AdminKpiStrip items={[
               { icon: 'check', label: '本日の出席', value: <>{todayAttended}<small>/ {todayReservations}名</small></>, note: '予約者に対する出席人数' },
               { icon: 'calendar', label: '本日のレッスン', value: todayLessons.length, note: `今後7日間 ${nextWeek.length}件` },
@@ -471,6 +507,7 @@ function AdminContent() {
                 <div className="status-list">
                   <div className="status-item"><span>本日の出席</span><strong className="num">{todayAttended} / {todayReservations}名</strong></div>
                   <div className="status-item"><span>今後7日の満員レッスン</span><strong className="num">{fullNextWeek}件</strong></div>
+                  <div className="status-item"><span>開催中止・予約者へ要連絡</span>{contactCount ? <span className="status status-danger">{contactCount}名</span> : <strong className="num">0名</strong>}</div>
                   <div className="status-item"><span>配信中のお知らせ</span><strong className="num">{announcements.length}件</strong></div>
                   <div className="status-item">
                     <span>Google Calendar 同期</span>
@@ -491,6 +528,7 @@ function AdminContent() {
         {tab === 'lessons' && (
           <>
             <div className="page-heading"><div><h1>予約・レッスン</h1><p>Google Calendar から同期したレッスンと予約者を管理します。</p></div></div>
+            {contactNotice}{reviewNotice}
             <section className="panel">
               <div className="table-toolbar">
                 <label className="search"><Icon name="search" size={16} /><input className="input" placeholder="レッスン名・講師で検索" aria-label="レッスンを検索" value={lessonQuery} onChange={(e) => setLessonQuery(e.target.value)} /></label>
@@ -498,7 +536,7 @@ function AdminContent() {
                   <option value="upcoming">今日以降</option><option value="month">今月</option><option value="all">取得済みすべて</option>
                 </select>
                 <select className="select" aria-label="種別" value={lessonType} onChange={(e) => setLessonType(e.target.value)}>
-                  <option value="all">すべての種別</option><option value="normal">通常</option><option value="personal">パーソナル</option><option value="training">養成講座</option>
+                  <option value="all">すべての種別</option><option value="normal">通常</option><option value="personal">パーソナル</option><option value="training">養成講座</option><option value="cancelled">開催中止</option>
                 </select>
                 <span className="muted num" style={{ fontSize: 12 }}>{visibleLessons.length}件</span>
               </div>
@@ -517,7 +555,7 @@ function AdminContent() {
                         <td><strong>{lesson.title}</strong><div className="cell-sub">{lesson.instructor_name || '講師未定'}{lesson.difficulty_level && lesson.type === 'normal' ? ` ・ ${lesson.difficulty_level}` : ''}</div></td>
                         <td>{TYPE_LABELS[lesson.type || 'normal'] || lesson.type}</td>
                         <td className="num">{lesson.reservations.length} / {capacityOf(lesson)}</td>
-                        <td><span className={`status status-${state.tone}`}>{state.label}</span></td>
+                        <td><span className={`status status-${state.tone}`}>{state.label}</span>{lesson.type === 'cancelled' && <div className="cell-sub">予約者へ要連絡</div>}</td>
                         <td className="cell-actions">
                           <button type="button" className="button button-small" onClick={() => openReservationModal(lesson)}>予約・出席管理</button>
                           <button type="button" className="button button-small button-danger" onClick={() => handleLessonDelete(lesson)}>削除</button>
@@ -606,6 +644,7 @@ function AdminContent() {
         {tab === 'settings' && (
           <>
             <div className="page-heading"><div><h1>設定・同期</h1><p>Google Calendar からのレッスン取り込みと予約ルールの確認。</p></div></div>
+            {contactNotice}{reviewNotice}
             <div className="stack">
               <section className="panel" id="calendar-sync">
                 <div className="panel-header">
@@ -621,7 +660,7 @@ function AdminContent() {
                     <tr><td>終日の予定</td><td><code className="inline">[講師]タイトル</code></td><td><code className="inline">[Tetsu]パーソナル</code></td><td>パーソナル（日程調整の受付枠・定員1）</td></tr>
                   </tbody>
                 </table></div>
-                <div className="panel-footer muted" style={{ fontSize: 12 }}>Google 側で削除・キャンセルされた予定は、予約データ保護のため自動では削除しません。</div>
+                <div className="panel-footer muted" style={{ fontSize: 12 }}>Google 側で削除された予定は「開催中止」になります。予約の履歴は残り、予約者への通知は自動送信されません。予定のIDが変わった可能性がある場合や取得に異常がある場合は、中止にせず「要確認」と表示します。</div>
               </section>
               <section className="panel">
                 <div className="panel-header"><div><h2>予約ルール</h2><p>現在 DB で適用されているルール（変更はマイグレーションで行います）</p></div></div>
@@ -652,6 +691,7 @@ function AdminContent() {
           </div>
           <div>
             <div className="section-title">予約者一覧（{selectedLesson.reservations.length}名）</div>
+            {selectedLesson.type === 'cancelled' && <p className="notice"><Icon name="info" size={16} /><span>このレッスンは開催中止です。通知は自動送信されないため、予約者へ直接ご連絡ください。</span></p>}
             <div className="panel">
               {selectedLesson.reservations.length ? (
                 <div className="row-list">{selectedLesson.reservations.map((reservation) => {
@@ -661,10 +701,10 @@ function AdminContent() {
                   return (
                     <div key={reservation.id} className="list-row attendance-row">
                       <span className={`attend-dot${attended ? ' is-on' : ''}`} aria-hidden="true" />
-                      <div className="grow"><div className="title">{name}</div><div className="meta"><span>会員番号 {reservation.profiles?.member_number ?? '—'}</span><span>{visitor ? 'ビジター' : '会員'}</span></div></div>
-                      <span className={`status status-${attended ? 'success' : 'neutral'}`}>{attended ? '出席済み' : '予約済み'}</span>
+                      <div className="grow"><div className="title">{name}</div><div className="meta"><span>会員番号 {reservation.profiles?.member_number ?? '—'}</span><span>{visitor ? 'ビジター' : '会員'}</span>{selectedLesson.type === 'cancelled' && <span>{contactOf(reservation)}</span>}</div></div>
+                      <span className={`status status-${attended ? 'success' : selectedLesson.type === 'cancelled' ? 'danger' : 'neutral'}`}>{attended ? '出席済み' : selectedLesson.type === 'cancelled' ? '要連絡' : '予約済み'}</span>
                       <button type="button" className={`button button-small${attended ? ' attendance-cancel' : ' button-primary'}`}
-                        disabled={attendanceBusyId === reservation.id}
+                        disabled={attendanceBusyId === reservation.id || (selectedLesson.type === 'cancelled' && !attended)}
                         onClick={() => handleAttendance(reservation)}>{attendanceBusyId === reservation.id ? '更新中…' : attended ? '出席取消' : '出席にする'}</button>
                       <button type="button" className="button button-small button-danger" disabled={attendanceBusyId === reservation.id} onClick={() => handleReservationCancel(reservation.id, name)}>予約取消</button>
                     </div>
@@ -673,7 +713,7 @@ function AdminContent() {
               ) : <div className="empty-state">予約はありません</div>}
             </div>
           </div>
-          <div className="subtle-box">
+          {selectedLesson.type !== 'cancelled' && <div className="subtle-box">
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <strong style={{ fontSize: 13 }}>予約を追加</strong>
               <div className="segmented" role="group" aria-label="追加方法">
@@ -703,7 +743,7 @@ function AdminContent() {
               </div>
             )}
             <small className="muted">満員・締切後の場合は確認のうえ、管理者の例外操作として追加できます（操作履歴に記録）。</small>
-          </div>
+          </div>}
         </Modal>
       )}
 
@@ -745,7 +785,7 @@ function AdminContent() {
                   <div className="section-title">今後の予約</div>
                   <div className="panel">{upcomingFor(editingUser.id).length ? (
                     <div className="row-list">{upcomingFor(editingUser.id).map((lesson) => (
-                      <div key={lesson.id} className="list-row"><span className="num muted" style={{ width: 96 }}>{dateTimeOf(lesson.start_time)}</span><span className="grow">{lesson.title}</span></div>
+                      <div key={lesson.id} className="list-row"><span className="num muted" style={{ width: 96 }}>{dateTimeOf(lesson.start_time)}</span><span className="grow">{lesson.title}</span>{lesson.type === 'cancelled' && <span className="status status-danger">開催中止</span>}</div>
                     ))}</div>
                   ) : <div className="empty-state" style={{ padding: 16 }}>今後の予約はありません</div>}</div>
                 </div>
