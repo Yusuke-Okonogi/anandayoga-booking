@@ -52,7 +52,7 @@ const emptyAnnouncementForm = { title: '', content: '', target_tags: '', priorit
 
 const timeOf = (iso: string) => format(new Date(iso), 'HH:mm');
 const dateTimeOf = (iso: string) => format(new Date(iso), 'M/d(E) HH:mm', { locale: ja });
-const capacityOf = (lesson: Lesson) => lesson.capacity || 15;
+const capacityOf = (lesson: Lesson) => lesson.capacity || 5;
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 function lessonState(lesson: Lesson): { label: string; tone: string } {
@@ -616,7 +616,7 @@ function AdminContent() {
                 <div className="table-wrap"><table className="data-table">
                   <thead><tr><th>カレンダーへの入れ方</th><th>予定タイトルの書式</th><th>例</th><th>取り込み結果</th></tr></thead>
                   <tbody>
-                    <tr><td>時間指定の予定</td><td><code className="inline">[レベル][講師][定員]タイトル</code></td><td><code className="inline">[★2][Tetsu][10]パワーヨガ</code></td><td>通常レッスン（★1=やさしい / ★2=中級、定員省略時15名）</td></tr>
+                    <tr><td>時間指定の予定</td><td><code className="inline">[レベル][講師][定員]タイトル</code></td><td><code className="inline">[★2][Tetsu][10]パワーヨガ</code></td><td>通常レッスン（★1=やさしい / ★2=中級、定員省略時5名）</td></tr>
                     <tr><td>時間指定の予定</td><td><code className="inline">[講師]タイトル</code>（タイトルに「養成講座」）</td><td><code className="inline">[Tetsu]RYT200養成講座</code></td><td>養成講座（表示のみ・Web予約不可）</td></tr>
                     <tr><td>終日の予定</td><td><code className="inline">[講師]タイトル</code></td><td><code className="inline">[Tetsu]パーソナル</code></td><td>パーソナル（日程調整の受付枠・定員1）</td></tr>
                   </tbody>

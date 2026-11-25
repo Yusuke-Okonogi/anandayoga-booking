@@ -82,7 +82,7 @@ export async function POST(request: Request) {
 
         let difficulty = '★';
         let instructor = 'TBA';
-        let capacity = 15;
+        let capacity = 5;
         let title = originalSummary;
         let isMatched = false;
         let type = 'normal';

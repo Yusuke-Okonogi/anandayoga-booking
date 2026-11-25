@@ -60,7 +60,7 @@ function availability(lesson: Lesson): Availability {
   if (lesson.type === 'personal') return { label: '日程調整', tone: 'info', isFull: false, remaining: 0 };
   if (lesson.type === 'training') return { label: 'Web予約対象外', tone: 'neutral', isFull: true, remaining: 0 };
   const count = lesson.reservation_count ?? lesson.reservations.length;
-  const capacity = lesson.capacity || 15;
+  const capacity = lesson.capacity || 5;
   const remaining = Math.max(capacity - count, 0);
   if (count >= capacity) return { label: '満員', tone: 'danger', isFull: true, remaining };
   if (count / capacity >= 0.7) return { label: `残り${remaining}席`, tone: 'warning', isFull: false, remaining };
@@ -497,7 +497,7 @@ export default function BookingPage() {
   if (loading) return <div className="loading-state">読み込み中…</div>;
 
   const selectedInfo = selectedLesson ? lessonInfo(selectedLesson) : null;
-  const capacity = selectedLesson ? selectedLesson.capacity || 15 : 0;
+  const capacity = selectedLesson ? selectedLesson.capacity || 5 : 0;
   const booked = selectedLesson ? selectedLesson.reservation_count ?? selectedLesson.reservations.length : 0;
 
   return (
