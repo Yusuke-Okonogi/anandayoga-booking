@@ -1,10 +1,112 @@
 # 本番リリース手順書（DB migration ＋ Vercel デプロイ）
 
-- 版：2026-11-24
+- 版：2026-11-25（§0 に最終確認とリリース対象を追加）
 - 対象：migration 7本（`202611170001`〜`0006`、`202611200001_release_hardening`）と、それに対応するアプリのデプロイ
 - 位置づけ：[production-migration-runbook.md](production-migration-runbook.md) §5 の実行手順を、この文書で置き換えます。§5.4 の `psql "$PROD_DB_URL"` は接続情報がコマンドの引数に残るため、使いません。
 
 > **この文書は手順の定義です。本番への適用とデプロイには、オーナーの明示的な承認が別に必要です。**
+
+---
+
+## 0. 最終確認（2026-11-25）とリリース対象
+
+### リリース対象
+
+- ブランチ：`release/2026-11-db-hardening`（`main` = `58d12f4` から作成。未 push）
+- 含まれるもの：
+  - DB の強化（migration 7本）
+  - 予約・キャンセルの RPC 化
+  - ビジターのメール確認
+  - 管理者APIの認証
+  - メンテナンスモード（A-3）
+  - メール確認の準備
+  - スマホヘッダーの追従表示
+  - 会員名の表示
+  - メニューのアンカー
+- **確定したコミット**は、この節を追加したコミットです（ハッシュは報告時に提示）。ここから先にコミットを足した場合は、確認をやり直します。
+
+### 最終テスト結果（確定したコミットのコードで実施）
+
+| 環境 | テスト | 結果 |
+|---|---|---|
+| ローカル | 型チェック、単体テスト（`npm test`） | エラー 0、16/16 |
+| ローカル | `next build`（本番と同じビルド）＋ phase0 の API テスト（外部・本番には接続しない） | 成功、15/15 |
+| ローカル | 同じビルドでメンテナンスモード `writes`／`full` | 6/6、8/8 |
+| 開発DB | phase1 16/16、RLS 38/38、管理者API 10/10、会員名 7/7、ビジター 16/16、認証 10/10、ブラウザ 44/44 | 合格 |
+| 開発DB | local-app | 26/30。開発用シードの今後のレッスンが残り1件になっているため（コードとは無関係。下の行の環境では 30/30） |
+| 検証DB（本番と同じ構造＋架空データ） | `Invoke-ProdRelease.ps1 -Mode Apply`：ツールとバンドルのハッシュが一致、事前4項目・事後7項目すべて合格 | 合格 |
+| 検証DB（適用後＋今後のレッスンあり） | 総合 31/31、phase1 16/16、管理者API 10/10、会員名 7/7、ビジター 16/16、認証 10/10、**local-app 30/30**、ブラウザ 44/44 | 合格 |
+
+lint は、既存のエラー6件・警告40件で、11/24 から増えていません（どれも今回の変更とは関係ないファイルです）。
+
+### 読み取りで確認した本番の状態（2026-11-25）
+
+| 項目 | 結果 |
+|---|---|
+| サイト | 200。旧コードのまま（`/api/me` と `/api/maintenance` は 404） |
+| 管理者API | 認証なしは 401（安全な状態） |
+| Supabase | Auth の health は 200。REST（lessons の公開読み取り）は 200 |
+| Auth の設定 | メール確認はオフ（予定どおり）、新規登録は有効 |
+| Vercel Preview | GitHub のデプロイ記録に Preview は1件もない。リモートは `main` だけで、リリースブランチは未 push |
+| バックアップ・使用量・プロジェクトの状態 | 管理画面でしか確認できない → 手順 P-1 |
+
+### 必須項目（リリースの前に必要）
+
+1. Supabase：プロジェクトが Healthy で、組織の使用量の上限を超えていない（P-1）
+2. Supabase：最新の日次バックアップの時刻と、PITR の有無を記録した。**復元テストは未実施のまま進めることを了承した**（§7-1）（P-1）
+3. Vercel Production の環境変数がそろっている（P-2）
+4. Vercel Preview の環境変数に、本番の service_role キーが入っていない。入っている場合は、少なくともリリースブランチを push しない運用にする（P-2）
+5. Vercel の Production Branch が `main` である（P-3）
+6. リリース当日の事前チェック（読み取り）が4項目すべて合格（R-2）
+7. `dev@melonworks.me` の管理者権限は**設定済み。再設定しない**。適用前後のデータ指紋は、当日の事前チェックの値を基準に比べる
+
+### リリース後でもよい項目
+
+- メール確認（Confirm email）を有効にする（[email-confirmation.md](email-confirmation.md) §5、§7.5）
+- Gmail で SPF と DKIM を確認し、DMARC を追加し、送信数の上限を確認する
+- iPhone（Safari）と Android（Chrome）の実機でヘッダーを確認する（当日の動作確認でも可）
+- `dev@melonworks.me` の `profiles.full_name` を管理画面から登録する（任意。今は Auth の表示名が代わりに表示される）
+- 既存の lint エラー、開発用シードの日付ずれ、A-2・A-4 の開発
+- （任意）CLI の migration 履歴を合わせる。本番の構造ファイルと集計CSVは、30日後に削除する
+
+### オーナーが1操作ずつ実行する手順
+
+**事前（当日より前でも可。どれも本番を変更しません）**
+
+| # | 操作 | 確認すること |
+|---|---|---|
+| P-1 | Supabase の管理画面：プロジェクトの状態（Healthy か）、Database → Backups（最新のバックアップ時刻と PITR）、Organization → Usage（上限を超えていないか）を見る | 結果を記録する |
+| P-2 | Vercel → Settings → Environment Variables：**Production** に必要な変数があるか（値は見なくてよい）。**Preview** の対象に本番の `SUPABASE_SERVICE_ROLE_KEY` が含まれていないか | 下の「環境変数」表 |
+| P-3 | Vercel → Settings → Git：Production Branch が `main` か。Deployments：今の本番デプロイ（CLI で作られたもの）の日時を記録する | 記録する |
+| P-4 | `pwsh -File C:\dev\anandayoga-app\scripts\release\Invoke-ProdRelease.ps1 -Mode Precheck`（読み取りだけ） | 表示されるハッシュが §2 と一致し、`RESULT: all 4 criteria passed` |
+
+**当日**（作業時間の目安は45分。承認が必要な操作は ★）
+
+| # | 操作 | 確認すること |
+|---|---|---|
+| R-1 | 利用者に作業時間を案内し、スタッフに管理画面・同期・カレンダー編集を止めてもらう | 完了 |
+| R-2 | P-4 と同じ事前チェック（読み取り）をもう一度実行する | 4項目すべて合格。`booking window` の値を記録する |
+| R-3 | ★ Vercel → Environment Variables → **Production** に `MAINTENANCE_MODE` = `full` を追加して保存する（再デプロイはまだしない） | 保存された |
+| R-4 | ★ リリースブランチを `main` に取り込み、push する（→ Vercel が本番を自動デプロイ）：<br>`git -C C:\dev\anandayoga-app switch main`<br>`git -C C:\dev\anandayoga-app merge --ff-only release/2026-11-db-hardening`<br>`git -C C:\dev\anandayoga-app push origin main` | push が成功し、`main` が確定したコミットになっている |
+| R-5 | Vercel のデプロイが Ready になるまで待つ。次の3点を確認する：<br>・`https://anandayoga-booking-2025.vercel.app/api/maintenance` が `{"mode":"full",...}` を返す<br>・`/booking` がメンテナンス画面になる<br>・トップページにメンテナンスのバナーが出る | 3点とも確認できた |
+| R-6 | ★ 適用：`pwsh -File C:\dev\anandayoga-app\scripts\release\Invoke-ProdRelease.ps1 -Mode Apply -ExpectedBundleSha256 fdd2e2102cd03c97d14fe04e0e96f45e9ca380c88c9e9c4b22803463ac7f12cd`（最後に `APPLY <project-ref>` を入力） | `RELEASE APPLIED AND VERIFIED`（7項目すべて合格）。出力フォルダ名を控える |
+| R-7 | ★ Vercel：`MAINTENANCE_MODE` を `off` にする（または削除する）→ Deployments → 最新の本番デプロイ → Redeploy | Ready になったら、`/api/maintenance` が `off` を返す |
+| R-8 | §6.3 の動作確認をする。Googleカレンダー同期を1回実行し、テスト会員で予約とキャンセルを行い、実機でヘッダーを確認する | すべて問題ない |
+| R-9 | `-Mode Postcheck -BaselineDir <R-6 の出力フォルダ>`（読み取りだけ） | 7項目すべて合格 |
+| R-10 | 利用者とスタッフに、受付の再開を案内する | 完了 |
+
+**途中で止まった場合**は §5 に従います。R-6 で失敗した場合は自動で元に戻るので、**`full` のまま**原因を調べます。Instant Rollback は使いません。
+
+### 環境変数（Vercel Production）
+
+| 必要 | 変数 |
+|---|---|
+| 必須 | `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`（`NEXT_PUBLIC_` を付けない）、`NEXT_PUBLIC_APP_URL`（`https://anandayoga-booking-2025.vercel.app`） |
+| 必須 | `VISITOR_CODE_SECRET`（32文字以上のランダム値。ないとビジター予約は 503） |
+| 必須 | `SMTP_HOST`、`SMTP_PORT`、`SMTP_USER`、`SMTP_PASS`、`ADMIN_EMAIL`（Xserver） |
+| 機能ごと | `GOOGLE_CALENDAR_API_KEY`、`GOOGLE_CALENDAR_ID`（同期）、`MICROCMS_API_KEY`（ニュース）、Instagram 関連 |
+| 当日だけ | `MAINTENANCE_MODE`：R-3 で `full`、R-7 で `off` または削除 |
+| **設定しない** | `SMTP_TRANSPORT_MODE`、`DEV_ADMIN_*`、`DEV_MEMBER_*`、`DEV_SUPABASE_URL`、`GOOGLE_CALENDAR_API_BASE_URL` |
 
 ---
 
