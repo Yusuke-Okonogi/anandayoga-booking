@@ -69,12 +69,12 @@ export default function Sidebar({ force = false }: { force?: boolean }) {
   // 通常メニュー（管理画面を除外）
   const menuItems: { href: string; label: string; id?: string; icon: IconName }[] = [
     { href: "/", label: "ホーム", icon: "home" },
-    { href: "/#class", label: "クラス・スケジュール", id: "class", icon: "calendar" },
-    { href: "/#trial", label: "体験レッスン", id: "trial", icon: "check" },
-    { href: "/#price", label: "料金", id: "price", icon: "notice" },
-    { href: "/#instructor", label: "講師紹介", id: "instructor", icon: "users" },
-    { href: "/#access", label: "アクセス", id: "access", icon: "external" },
     { href: "/#news", label: "お知らせ", id: "news", icon: "info" },
+    { href: "/#class", label: "クラス・スケジュール", id: "class", icon: "calendar" },
+    { href: "/#price", label: "料金", id: "price", icon: "notice" },
+    { href: "/#trial", label: "体験レッスン", id: "trial", icon: "check" },
+    { href: "/#access", label: "アクセス", id: "access", icon: "map" },
+    { href: "/#instructor", label: "講師紹介", id: "instructor", icon: "users" },
   ];
 
   if (!force && isAppRoute(pathname)) return null;
@@ -85,7 +85,14 @@ export default function Sidebar({ force = false }: { force?: boolean }) {
         
         {/* ヘッダーセクション（ロゴ＋管理者ステータス） */}
         <div className="px-[14px] pt-[18px] bg-white">
-          <Link href="/" className="block hover:opacity-80 transition shrink-0" onClick={() => setActiveSection('')}>
+          <Link href="/" className="block hover:opacity-80 transition shrink-0" onClick={(event) => {
+            setActiveSection('');
+            if (pathname === '/') {
+              event.preventDefault();
+              window.history.replaceState(null, '', '/');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          }}>
             <div className="grid grid-cols-[3fr_1fr_1fr] items-center gap-2 w-full">
               <img src="/img/logo.png" alt="Ananda Yoga" className="w-full h-[34px] object-contain object-left" />
               <img src="/img/rys200.png" alt="RYS200" className="w-full h-[34px] object-contain" />
@@ -103,7 +110,16 @@ export default function Sidebar({ force = false }: { force?: boolean }) {
                 label={item.label} 
                 active={item.id ? (pathname === '/' && activeSection === item.id) : (item.href === '/' ? pathname === '/' && !activeSection : pathname === item.href)}
                 icon={item.icon}
-                onClick={() => item.id && setActiveSection(item.id)}
+                onClick={(event) => {
+                  if (item.href === '/' && pathname === '/') {
+                    event.preventDefault();
+                    setActiveSection('');
+                    window.history.replaceState(null, '', '/');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  } else if (item.id) {
+                    setActiveSection(item.id);
+                  }
+                }}
               />
             ))}
           </div>
@@ -189,7 +205,7 @@ export default function Sidebar({ force = false }: { force?: boolean }) {
   );
 }
 
-function NavItem({ href, label, active, icon, onClick }: { href: string; label: string; active: boolean; icon: IconName; onClick?: () => void }) {
+function NavItem({ href, label, active, icon, onClick }: { href: string; label: string; active: boolean; icon: IconName; onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void }) {
   return (
     <Link href={href || '#'} onClick={onClick} className="w-full h-full block">
       <div className={`flex items-center gap-3 min-h-10 px-3 rounded-[4px] transition-colors w-full

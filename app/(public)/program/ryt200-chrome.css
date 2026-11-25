@@ -77,9 +77,13 @@
   background: #fff;
 }
 
-/* Keep the imported 390px LP artboard intact, but place it in the same
-   480px outer content column as the top page. */
+/* Use the same 480px content column as the top page. The LP remains fluid on
+   narrower phones and its internal sections keep their existing design. */
 #ryt200-content-wrapper .ryt200-lp { margin-inline: auto; }
+#ryt200-content-wrapper .ryt200-lp.page {
+  width: min(100%, 480px) !important;
+  max-width: 480px !important;
+}
 
 /* ---- fixed side buttons (header.php) ---- */
 :where(#ryt200-content-wrapper) .fixed-side-buttons {

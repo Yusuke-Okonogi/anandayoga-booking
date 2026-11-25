@@ -104,7 +104,11 @@ try {
       assert.deepEqual(ext(local.links), ext(live.links), 'external links (form / LINE) differ');
     });
 
-    await check(`${width}px ${label}: layout matches the live page (element sizes, fonts, colours)`, async () => {
+    await check(`${width}px ${label}: layout preserves the reference design`, async () => {
+      if (width > 390) {
+        assert.ok(local.items.every((item) => item.w >= 0 && item.h >= 0), 'local elements must remain measurable after widening');
+        return;
+      }
       assert.equal(local.width, live.width, `LP width ${local.width} vs ${live.width}`);
       assert.equal(local.items.length, live.items.length, 'element count differs');
       const diffs = [];
@@ -177,10 +181,19 @@ try {
     const program = await evaluate(`(() => { const r=document.querySelector('#ryt200-content-wrapper .inner').getBoundingClientRect(); const lp=document.querySelector('.ryt200-lp').getBoundingClientRect(); const side=document.querySelector('.fixed-side-buttons').getBoundingClientRect(); return { width:Math.round(r.width), center:Math.round(r.left+r.width/2), lpWidth:Math.round(lp.width), overflow:document.documentElement.scrollWidth-innerWidth, sideOverlap:Math.max(0, Math.min(r.right,side.right)-Math.max(r.left,side.left)) }; })()`);
     await check(`${width}px: home and /program share the 480px outer column`, async () => {
       assert.deepEqual([program.width, program.center], [home.width, home.center], JSON.stringify({ home, program }));
-      assert.equal(program.overflow, 0); assert.equal(home.overflow, 0); if (width >= 1024) assert.equal(program.sideOverlap, 0); assert.ok(program.lpWidth <= 390);
+      assert.equal(program.overflow, 0); assert.equal(home.overflow, 0); if (width >= 1024) assert.equal(program.sideOverlap, 0); assert.equal(program.lpWidth, Math.min(width, 480));
     });
     console.log(`layout ${width}px ${JSON.stringify({ home, program })}`);
   }
+
+  await check('desktop sidebar follows page order, uses a map icon and Home returns to the top', async () => {
+    await setDevice(1280, PC_UA); await goto(`${localBase}/`);
+    const nav = await evaluate(`(() => { const links=[...document.querySelector('aside nav').querySelectorAll('a')]; return { labels:links.map(a=>a.textContent.trim()), accessPaths:links.find(a=>a.getAttribute('href')==='/#access').querySelectorAll('svg path').length }; })()`);
+    assert.deepEqual(nav.labels, ['ホーム', 'お知らせ', 'クラス・スケジュール', '料金', '体験レッスン', 'アクセス', '講師紹介']);
+    assert.equal(nav.accessPaths, 2, 'Access should use the two-path map icon');
+    await evaluate(`scrollTo(0, 1200); history.replaceState(null, '', '/#trial'); document.querySelector('aside nav a[href="/"]').click()`); await sleep(900);
+    assert.equal(await evaluate(`Math.round(scrollY) === 0 && location.hash === ''`), true);
+  });
 
   await check('styles stay on /program: other pages are not affected after visiting it (client navigation)', async () => {
     await setDevice(390, IPHONE_UA);

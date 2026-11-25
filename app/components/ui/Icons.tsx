@@ -1,6 +1,6 @@
 export type IconName =
   | 'home' | 'calendar' | 'users' | 'check' | 'notice' | 'settings' | 'menu' | 'account' | 'arrow' | 'arrow-right'
-  | 'search' | 'logout' | 'plus' | 'close' | 'refresh' | 'qr' | 'external' | 'clock' | 'user' | 'info';
+  | 'search' | 'logout' | 'plus' | 'close' | 'refresh' | 'qr' | 'external' | 'map' | 'clock' | 'user' | 'info';
 
 type IconProps = { name: IconName; size?: number };
 
@@ -23,6 +23,7 @@ const paths: Record<IconName, React.ReactNode> = {
   refresh: <><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></>,
   qr: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4" /></>,
   external: <><path d="M14 4h6v6M20 4l-9 9" /><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" /></>,
+  map: <><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z" /><path d="M9 3v15M15 6v15" /></>,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>,
 };
