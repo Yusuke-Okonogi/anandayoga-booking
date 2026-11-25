@@ -1,0 +1,362 @@
+:root {
+  --paper: #fffdf9;
+  --cream: #f7f3eb;
+  --ink: #332a22;
+  --green: #536a36;
+  --green-dark: #294b24;
+  --green-soft: #87936a;
+  --terra: #bf5e3c;
+  --gold: #b39b63;
+  --line: #ded7c8;
+  --shadow: 0 12px 30px rgb(61 48 34 / 10%);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: #e9e6df;
+  color: var(--ink);
+  font-family: "Noto Sans JP", sans-serif;
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; }
+h1, h2, h3, p { margin-top: 0; }
+h1, h2, h3 { font-family: "Shippori Mincho", "Noto Serif JP", serif; }
+em { color: var(--terra); font-style: normal; }
+
+.page {
+  width: min(100%, 430px);
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow: 0 0 50px rgb(40 35 28 / 12%);
+  container-type: inline-size;
+  container-name: lp;
+}
+
+.image-section {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--paper);
+  background-repeat: no-repeat;
+  background-position: center top;
+  background-size: 100% auto;
+}
+
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .75s ease, transform .75s ease; }
+.reveal.is-visible { opacity: 1; transform: none; }
+
+.hero {
+  position: relative;
+  min-height: 0;
+  padding: 68px 42px 46px;
+  background: url("images/hero_bg.png") center top / 100% 100% no-repeat, var(--paper);
+}
+.hero__person { position: absolute; z-index: 0; top: -72px; right: -13%; width: 92%; height: auto; pointer-events: none; }
+.hero__copy { position: relative; z-index: 2; width: 65%; }
+.hero__lead {
+  margin: 0 0 30px;
+  font: 500 clamp(20px, 4.2cqw, 34px)/1.75 "Shippori Mincho", serif;
+  letter-spacing: .08em;
+}
+.hero__alliance { margin-bottom: 0; font: 700 clamp(18px, 4.2cqw, 33px)/1.4 "Noto Serif JP", serif; white-space: nowrap; }
+.hero__title-row { display: flex; align-items: center; gap: 4px; }
+.hero h1 { display: flex; align-items: flex-end; margin: -2px 0 20px; line-height: 1; white-space: nowrap; }
+.hero h1 strong { color: var(--terra); font-size: clamp(54px, 12cqw, 90px); font-weight: 500; letter-spacing: -.04em; }
+.hero h1 span { padding-bottom: 8px; font-size: clamp(26px, 6cqw, 48px); }
+.hero__seal { width: clamp(72px, 14cqw, 110px); height: auto; filter: grayscale(1) brightness(.38); }
+.hero__badges { display: grid; gap: 14px; max-width: 330px; margin: 22px 0; }
+.hero__badges span { padding: 12px 20px; border: 2px solid var(--green-soft); border-radius: 10px; background: rgb(255 255 255 / 82%); font: 700 clamp(16px, 3.2cqw, 24px) "Noto Serif JP", serif; }
+.hero__badges i { margin-right: 10px; color: var(--green); font-size: .95em; }
+.course-pick { display: grid; gap: 10px; width: 100%; max-width: 410px; padding: 18px 26px 24px; border-radius: 9px; background: rgb(191 94 60 / 94%); color: #fff; box-shadow: var(--shadow); text-align: center; }
+.course-pick p, .course-pick b { margin: 0; font: 600 clamp(19px, 3.7cqw, 28px) "Noto Serif JP", serif; }
+.course-pick span { padding: 9px 16px; border-radius: 30px; background: white; color: var(--ink); font: 600 clamp(18px, 3.6cqw, 28px) "Noto Serif JP", serif; }
+.course-pick span i { margin-right: 10px; color: var(--green); font-size: .82em; }
+.hero__features { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 30px; padding: 22px 0; border-radius: 10px; background: rgb(255 255 255 / 92%); box-shadow: var(--shadow); text-align: center; }
+.hero__features div { padding: 0 12px; line-height: 1em; }
+.hero__features div + div { border-left: 1px solid var(--line);line-height: 1em; }
+.hero__features i { display: grid; width: 58px; height: 58px; margin: 0 auto 9px; place-items: center; border: 1px solid var(--green-soft); border-radius: 50%; color: var(--green); font-style: normal; font-size: 28px; }
+.hero__features b { font-family: "Noto Serif JP", serif; font-size: clamp(10px, 2.6cqw, 18px); line-height: 1.55; }
+.price-box { position: relative; z-index: 2; margin-top: 38px; padding: 12px 25px 22px; border: 2px solid #dfd0b8; border-radius: 12px; background: rgb(255 253 249 / 94%); text-align: center; }
+.price-box > p { display: inline-block; margin: -32px 0 10px; padding: 5px 30px; background: var(--terra); color: white; font: 500 clamp(17px, 3.6cqw, 27px) "Noto Serif JP", serif; clip-path: polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%); }
+.price-box > div { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.price-box span { display: grid; width: 68px; height: 68px; place-items: center; border-radius: 50%; background: var(--green-soft); color: white; font-family: "Noto Serif JP", serif; }
+.price-box small { font: 600 16px/1.45 "Noto Serif JP", serif; }
+.price-box strong { color: var(--terra); font: 500 clamp(46px, 10cqw, 76px)/1 "Noto Serif JP", serif; white-space: nowrap; }
+.price-box > b { font: 500 clamp(17px, 4cqw, 28px) "Noto Serif JP", serif; }
+
+.cta-band { display: flex; align-items: center; gap: 20px; min-height: 142px; padding: 24px 40px; background: linear-gradient(100deg, #65743e, #7d8952); color: white; }
+.cta-band__icon { display: grid; flex: 0 0 70px; width: 70px; height: 70px; place-items: center; border: 1px solid white; border-radius: 50%; font-size: 32px; }
+.cta-band__icon i { color: inherit; font-size: 1em; line-height: 1; }
+.cta-band > span:nth-child(2) { display: grid; flex: 1; }
+.cta-band b { font: 600 clamp(16px, 3cqw, 30px) "Noto Serif JP", serif; border-bottom: 1px solid rgb(255 255 255 / 50%); }
+.cta-band small { font-size: clamp(14px, 3cqw, 21px); }
+.cta-band > i { display: grid; flex: 0 0 58px; width: 58px; height: 58px; padding: 0; place-items: center; border-radius: 50%; background: white; color: var(--green); font-size: 28px; line-height: 1; }
+.cta-band > i::before { display: block; margin: 0; line-height: 1; transform: translateX(1px); }
+
+.about { aspect-ratio: 1024 / 977; min-height: 0; padding: clamp(42px, 8cqw, 78px) clamp(22px, 5.2cqw, 40px); overflow: hidden; background-image: url("images/about.png"); background-size: cover; }
+.about::before { content: ""; position: absolute; z-index: 0; inset: 0; background: linear-gradient(90deg, rgb(255 253 249 / 96%) 0%, rgb(255 253 249 / 91%) 44%, rgb(255 253 249 / 55%) 67%, transparent 88%); pointer-events: none; }
+.about__copy { position: relative; z-index: 1; width: 68%; text-shadow: 0 1px 0 rgb(255 255 255 / 80%); }
+.about h2 { font-size: 20px; font-weight: 500; line-height: 1.65; letter-spacing: .02em; }
+.about p { font: 500 clamp(15px, 3cqw, 22px)/2 "Noto Serif JP", serif; }
+.ornament { display: block; width: 190px; height: 38px; margin: -6px 0 13px; overflow: hidden; background: url("images/ashirai2.png") center / contain no-repeat; color: transparent; font-size: 0; }
+
+.paths { padding-bottom: 46px; background-image: none; background-color: #fffdf9; }
+.band-title { margin: 0 0 2px; padding: 16px 30px; background: #667540; color: white; text-align: center; font-size: clamp(21px, 4.2cqw, 32px); font-weight: 500; }
+.path-list article { position: relative; display: flex; align-items: center; min-height: 174px; padding: 22px 43% 22px 38px; overflow: hidden; border-bottom: 1px solid #ebe5dc; background: #fffdf9; }
+.path-list article::after { content: ""; position: absolute; z-index: 1; inset: 0 32% 0 0; background: linear-gradient(90deg, #fffdf9 68%, rgb(255 253 249 / 0)); pointer-events: none; }
+.path-list article > div { position: relative; z-index: 2; }
+.path__icon { position: relative; z-index: 2; flex: 0 0 84px; width: 84px; height: 84px; margin-right: 26px; object-fit: contain; }
+.path__photo { position: absolute; z-index: 0; top: 0; right: 0; width: 48%; height: 100%; object-fit: cover; }
+.path-list h3 { margin: 0 0 4px; color: var(--terra); font-size: clamp(21px, 4.4cqw, 32px); line-height: 1.45; }
+.path-list article:nth-child(2) h3 { color: var(--green); }
+.path-list article:nth-child(3) h3 { color: #ad8037; }
+.path-list article:nth-child(4) h3 { color: #886d65; }
+.path-list p { margin: 0; font-size: clamp(13px, 2.5cqw, 17px); font-weight: 600; line-height: 1.6; }
+.possibility { margin: 38px 38px 0; padding: 28px 22px; border: 1px solid #dfd3c2; border-radius: 12px; background: rgb(255 255 255 / 86%); box-shadow: var(--shadow); text-align: center; }
+.possibility h3 { font-size: clamp(18px, 4cqw, 29px); line-height: 1.65; }
+.possibility > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.possibility span { display: grid; align-content: center; min-height: 116px; border: 1px solid #acb591; border-radius: 50%; color: var(--green); font-size: 28px; }
+.possibility span > i { margin-bottom: 4px; color: var(--green); font-size: .72em; line-height: 1; }
+.possibility span b { color: var(--ink); font-size: clamp(10px, 2cqw, 14px); line-height: 1.45; }
+.possibility > p { margin: 24px 0 0; font: 500 clamp(14px, 2.8cqw, 19px)/1.9 "Noto Serif JP", serif; }
+
+.section-head { position: relative; text-align: center; }
+.section-head h2 { color: var(--green-dark); font-size: clamp(34px, 7cqw, 52px); font-weight: 500; letter-spacing: .08em; }
+.schedule .section-head h2::after, .purification .section-head h2::after, .curriculum .section-head h2::after, .faq .section-head h2::after { content: ""; display: block; width: min(190px, 48%); height: 34px; margin: 3px auto 0; background: url("images/ashirai2.png") center / contain no-repeat; }
+.voices .section-head::before, .voices .section-head::after, .faq .section-head::before, .faq .section-head::after { content: ""; position: absolute; z-index: 0; top: -14px; width: 68px; height: 126px; background: url("images/ashirai1.png") center / contain no-repeat; opacity: .68; pointer-events: none; }
+.voices .section-head::before, .faq .section-head::before { left: -12px; }
+.voices .section-head::after, .faq .section-head::after { right: -12px; transform: scaleX(-1); }
+.section-head > * { position: relative; z-index: 1; }
+.section-head > span { color: var(--green); font-size: 45px; }
+.section-head > p { font-family: "Noto Serif JP", serif; }
+.schedule { padding: 55px 42px 58px; background-image: none; background-color: #fff; }
+.schedule .section-head > span { display: block; width: 74px; height: 55px; margin: 0 auto 4px; overflow: hidden; background: url("images/ashirai1.png") center / contain no-repeat; color: transparent; font-size: 0; transform: rotate(43deg); transform-origin: center; }
+.schedule .section-head h2 { margin: 0; color: var(--green-dark); font-size: clamp(25px, 6.8cqw, 29px); line-height: 1.5; letter-spacing: .1em; white-space: nowrap; }
+.schedule .section-head h2::after { content: "◇"; display: flex; width: min(240px, 72%); height: 18px; margin: 2px auto 5px; align-items: center; justify-content: center; background: linear-gradient(#cfc3a3, #cfc3a3) left center / 47% 1px no-repeat, linear-gradient(#cfc3a3, #cfc3a3) right center / 47% 1px no-repeat; color: #b7a77e; font: 10px/1 serif; }
+.schedule .section-head .schedule-ribbon { position: relative; display: block; width: max-content; max-width: 100%; margin: 0 auto; padding: 6px 31px; border: 0; background: linear-gradient(90deg, transparent 9%, rgb(255 255 255 / 38%) 9%, rgb(255 255 255 / 38%) calc(9% + 1px), transparent calc(9% + 1px), transparent calc(91% - 1px), rgb(255 255 255 / 38%) calc(91% - 1px), rgb(255 255 255 / 38%) 91%, transparent 91%), #a6a58a; color: white; clip-path: polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%); font: 500 clamp(17px, 4.7cqw, 20px) "Noto Serif JP", serif; letter-spacing: .08em; white-space: nowrap; }
+.schedule-list { display: grid; gap: 24px; margin-top: 34px; }
+.schedule-card { position: relative; min-height: 335px; padding: 28px 34px; overflow: hidden; border: 1px solid #e4dfd7; border-radius: 18px; background: linear-gradient(135deg, #fff, #faf9f4); box-shadow: 0 7px 20px rgb(64 55 42 / 6%); }
+.schedule-card__body { position: relative; z-index: 2; width: 67%; }
+.schedule-card > img { position: absolute; z-index: 1; right: -2%; bottom: -5%; width: 43%; height: 105%; object-fit: contain; object-position: center bottom; opacity: .9; pointer-events: none; }
+.schedule-card h3 { width: max-content; margin: -8px 0 18px -34px; padding: 7px 50px 7px 34px; background: linear-gradient(90deg, var(--green-dark), #779161); color: white; font-size: clamp(19px, 3.8cqw, 28px); clip-path: polygon(0 0,100% 0,93% 50%,100% 100%,0 100%); }
+.schedule-card p { margin: 10px 0; color: var(--green-soft); font-size: clamp(24px, 5cqw, 36px); }
+.schedule-card p > i { display: inline-block; width: 1.2em; color: var(--green-soft); font-size: .72em; vertical-align: middle; }
+.schedule-card p b { margin-left: 14px; color: var(--ink); font: 500 clamp(17px, 3.8cqw, 27px)/1.65 "Noto Serif JP", serif; }
+.schedule-card p > i + b { margin-left: 10px; }
+.schedule-card a { font-size:.8em;display: inline-block; margin-top: 8px; padding: 9px 18px; border-radius: 7px; background: #718b5b; color: white; font-weight: 600; }
+.schedule-card a i { margin-right: 3px; }
+.schedule__note { margin: 30px 0 0; text-align: center; font: 500 clamp(14px, 2.8cqw, 20px)/1.9 "Noto Serif JP", serif; }
+
+.voices { padding: 58px 40px 48px; background: linear-gradient(#faf9f5, #fff); }
+.voices .section-head small { color: var(--green); font-size: clamp(16px, 3cqw, 22px); }
+.voices .section-head h2 { margin: 10px 0 0; color: var(--ink); font-size: clamp(45px, 9cqw, 66px); }
+.voices .section-head i { color: var(--gold); font: italic 30px serif; }
+.voices .section-head p { margin: 20px auto 34px; font-size: clamp(14px, 3cqw, 20px); }
+.voice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; }
+.voice-card { display: flex; min-width: 0; margin: 0; padding: 16px 16px 18px; flex-direction: column; border: 1px solid #eeeae3; background: #fff; box-shadow: 0 5px 15px rgb(44 39 32 / 10%); }
+.voice-card > img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: center; background: #efefed; }
+.voice-card > p { margin: 13px 1px 0; font-size: clamp(11px, 2cqw, 14px); font-weight: 600; line-height: 1.65; }
+.voice-card--title { align-items: center; justify-content: center; background: #fbf8f1; color: var(--green); text-align: center; }
+.voice-card--title h3 { margin: 22px 0; font: 500 clamp(22px, 4.6cqw, 34px)/1.75 "Noto Serif JP", serif; }
+.voice-title-art__ornament { display: flex; width: 74%; align-items: center; gap: 10px; color: #af9d6c; font-size: 19px; }
+.voice-title-art__ornament::before, .voice-title-art__ornament::after { content: ""; height: 1px; flex: 1; background: #cdbf96; }
+.voice-title-art__ornament:last-child { transform: rotate(180deg); }
+.change-card { margin-top: 30px; padding: 28px 34px; border: 1px solid #ded6c8; border-radius: 10px; background: #fffdf8; box-shadow: var(--shadow); }
+.change-card h3 { font-size: clamp(20px, 5cqw, 36px); }
+.change-card p { margin-bottom: 0; font-family: "Noto Serif JP", serif; }
+
+.contents { padding: 70px 40px 40px; background: #fff; }
+.purification { position: relative; padding-bottom: 68px; }
+.purification::before, .purification::after { content: ""; position: absolute; top: -30px; width: 72px; height: 132px; background: url("images/ashirai1.png") center / contain no-repeat; opacity: .7; pointer-events: none; }
+.purification::before { left: -8px; transform: rotate(-10deg); }
+.purification::after { right: -8px; transform: rotate(10deg) scaleX(-1); }
+.purification .section-head h2 { margin: 3px 0 20px; color: var(--green-dark); font-size: clamp(42px, 8cqw, 62px); }
+.purification .section-head p { font-size: clamp(14px, 2.6cqw, 19px); }
+.purification .purification-ribbon { display: flex; width: min(285px, 100%); min-height: 38px; margin: 24px auto 0; padding: 5px 31px; align-items: center; justify-content: center; border: 0; background: linear-gradient(90deg, transparent 9%, rgb(255 255 255 / 28%) 9%, rgb(255 255 255 / 28%) calc(9% + 1px), transparent calc(9% + 1px), transparent calc(91% - 1px), rgb(255 255 255 / 28%) calc(91% - 1px), rgb(255 255 255 / 28%) 91%, transparent 91%), #789064; color: white; clip-path: polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%); font: 500 clamp(15px, 4cqw, 17px) "Noto Serif JP", serif; letter-spacing: .02em; white-space: nowrap; }
+.clean-list { display: grid; max-width: 650px; margin: 0 auto; padding: 12px 36px; border-radius: 15px; background: linear-gradient(100deg, #fffdf9, #fff); box-shadow: 0 7px 25px rgb(56 44 31 / 5%); list-style: none; }
+.clean-list li { display: grid; grid-template-columns: 120px 1fr; align-items: center; min-height: 124px; font: 500 clamp(17px, 3.4cqw, 25px)/1.55 "Noto Serif JP", serif; }
+.clean-list li + li span { border-top: 1px dotted #aaa596; }
+.clean-list img { width: 104px; height: 104px; object-fit: contain; }
+.clean-list span { display: block; padding: 27px 0; }
+.clean-list strong { font-weight: 600; }
+.center-copy { margin: 20px 0 26px; color: var(--ink); text-align: center; font: 500 clamp(14px, 2.8cqw, 20px) "Noto Serif JP", serif; }
+.info-box { position: relative; max-width: 650px; min-height: 155px; margin: 0 auto 24px; padding: 20px 20% 18px 17px; overflow: visible; border: 1px solid var(--green); border-radius: 12px; background: #fff; font: 500 13px/1.85 "Noto Serif JP", serif; }
+.info-box p { position: relative; z-index: 2; max-width: 270px; margin: 0; }
+.info-box strong { color: var(--green); }
+.info-box img { position: absolute; z-index: 3; right: -8%; bottom: -25%; width: 78%; height: 152%; max-width: none; object-fit: contain; object-position: right bottom; pointer-events: none; }
+.teacher { position: relative; padding: 42px 0 20px; border-top: 1px solid var(--line); }
+.teacher > h2 { margin-bottom: 6px; color: var(--green-dark); font-size: 18px; line-height: 1.65; letter-spacing: 0; }
+.teacher > h2 em { display: block; width: max-content; max-width: 100%; border-bottom: 2px solid #b4bd9f; color: var(--green); font-size: 1.35em; }
+.teacher-intro { position: relative; display: grid; grid-template-columns: 54% 46%; align-items: center; min-height: 140px; }
+.teacher-intro p { position: relative; z-index: 2; margin: 0; font: 500 clamp(9px, 2.45cqw, 10.5px)/1.85 "Noto Serif JP", serif; white-space: nowrap; }
+.teacher-intro strong { color: var(--green); }
+.teacher-intro img { width: 120%; max-width: none; margin-left: -15%; }
+.teacher-box { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; margin: 20px 0 0; padding: 20px 24px 24px; border-radius: 15px; background: linear-gradient(145deg, #faf8f3, #fff); font-family: "Noto Serif JP", serif; box-shadow: 0 7px 20px rgb(55 47 37 / 6%); }
+.teacher-box > img { width: 82%; max-width: 320px; margin: 0 auto 14px; }
+.teacher-box > div { position: relative; z-index: 2; }
+.teacher-box p { margin: 0; font-size: 13px; line-height: 1.85; }
+.teacher-box ul { margin: 12px 0; padding: 0; color: var(--green); font-size: clamp(14px, 2.7cqw, 20px); list-style: none; }
+.teacher-box li::before { content: "❧"; display: inline-block; margin-right: 9px; color: #9ba88a; }
+.teacher__end { max-width: none !important; margin: 30px auto 0; text-align: center; font: 500 clamp(16px, 3.1cqw, 22px)/1.8 "Noto Serif JP", serif !important; }
+.teacher__end strong { color: var(--green); }
+
+.curriculum { padding: 65px 38px; background-image: none; background-color: #fff; }
+.curriculum .section-head { position: relative; padding: 0 22px 18px; }
+.curriculum .section-head::before, .curriculum .section-head::after { content: ""; position: absolute; z-index: 0; top: -12px; width: 43px; height: 88px; background: url("images/ashirai1.png") center / contain no-repeat; opacity: .72; pointer-events: none; }
+.curriculum .section-head::before { left: -12px; }
+.curriculum .section-head::after { right: -12px; transform: scaleX(-1); }
+.curriculum .section-head small { display: block; color: var(--ink); font: 500 12px "Noto Serif JP", serif; letter-spacing: .02em; }
+.curriculum .section-head h2 { margin: 4px 0 9px; color: var(--green-dark); font-size: clamp(14px, 4.45cqw, 19px); line-height: 1.5; letter-spacing: .04em; white-space: nowrap; }
+.curriculum .section-head h2::after { display: none; }
+.curriculum .section-head p { margin: 0; font: 500 clamp(9px, 2.45cqw, 10.5px) "Noto Serif JP", serif; white-space: nowrap; }
+.curriculum-list { display: grid; gap: 14px; margin-top: 34px; }
+.curriculum-list article { position: relative; display: grid; min-height: 245px; padding: 25px 38% 22px 25px; overflow: hidden; border: 1px solid #e8e4dd; border-radius: 14px; background: linear-gradient(135deg, #fff, #fbfaf7); box-shadow: 0 6px 18px rgb(60 52 40 / 5%); }
+.curriculum-list article > div { position: relative; z-index: 2; }
+.curriculum-list article > img { position: absolute; z-index: 1; right: 1%; bottom: 2%; width: 35%; height: 92%; object-fit: contain; opacity: .82; pointer-events: none; }
+.curriculum-list h3 { margin-bottom: 10px; color: var(--green-dark); font-size: clamp(20px, 4cqw, 29px); }
+.curriculum-list h3 b { display: inline-grid; width: 47px; height: 47px; margin-right: 10px; place-items: center; border-radius: 7px; background: var(--green-dark); color: white; }
+.curriculum-list p, .curriculum-list ul { margin: 0; font-size: clamp(11px, 2cqw, 14px); line-height: 1.75; }
+.curriculum-list ul { margin-top: 5px; padding-left: 1.3em; }
+.curriculum__note { margin-top: 24px; color: var(--green); text-align: center; font-size: 13px; }
+
+.faq { padding: 70px 38px 75px; background-image: radial-gradient(circle at 8% 15%, rgb(120 142 83 / 7%), transparent 25%), radial-gradient(circle at 92% 85%, rgb(179 155 99 / 8%), transparent 25%); background-color: #fff; }
+.faq .section-head { min-height: 105px; padding: 7px 82px 12px 38px; overflow: hidden; border: 0; background: transparent; box-shadow: none; }
+.faq .section-head::before, .faq .section-head::after { content: ""; display: block; position: absolute; z-index: 0; top: 3px; width: 38px; height: 78px; background: url("images/ashirai1.png") center / contain no-repeat; opacity: .76; pointer-events: none; }
+.faq .section-head::before { left: 2px; transform: rotate(-8deg); }
+.faq .section-head::after { right: 2px; transform: rotate(8deg) scaleX(-1); }
+.faq .section-head h2 { margin: 0 0 12px; color: var(--green-dark); font-size: clamp(21px, 5.8cqw, 25px); line-height: 1.45; letter-spacing: .16em; white-space: nowrap; }
+.faq .section-head h2::after { content: ""; display: block; width: 145px; height: 1px; margin: 6px auto 0; background: #c9b98f; }
+.faq .section-head p { margin: 0; font: 500 clamp(7.5px, 2.2cqw, 9.5px) "Noto Serif JP", serif; letter-spacing: .02em; white-space: nowrap; }
+.faq-head-person { position: absolute !important; z-index: 2 !important; top: -15px; right: 34px; width: 92px; height: 125px; max-width: none; border: 0; background: transparent; box-shadow: none; object-fit: contain; object-position: center top; pointer-events: none; }
+.faq-list { display: grid; gap: 14px; margin-top: 40px; }
+.faq-card { position: relative; min-height: 190px; padding: 22px 27% 24px 26px; overflow: hidden; border: 1px solid #ece8e1; border-radius: 14px; background: rgb(255 255 255 / 90%); box-shadow: 0 4px 15px rgb(40 35 28 / 4%); }
+.faq-card h3 { position: relative; margin: 0 0 15px; padding: 0 0 13px 46px; border-bottom: 1px dotted #a8a294; color: var(--green-dark); font-size: clamp(17px, 3.2cqw, 23px); font-weight: 600; }
+.faq-card h3::before { content: "Q"; position: absolute; left: 0; top: -2px; display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: var(--green-dark); color: white; font-family: serif; }
+.faq-card__answer { position: relative; }
+.faq-card__answer p { position: relative; z-index: 2; margin: 0; padding-left: 46px; font-size: clamp(12px, 2.2cqw, 15px); line-height: 1.8; }
+.faq-card__answer p::before { content: "A"; position: absolute; left: 0; top: 0; display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: var(--gold); color: white; font-family: serif; }
+.faq-card > img { position: absolute; z-index: 1; top: 50%; right: 18px; width: 22%; height: 76%; transform: translateY(-50%); object-fit: contain; object-position: center; opacity: .88; pointer-events: none; }
+.faq__end { margin-top: 26px; color: var(--green); text-align: center; font-family: "Noto Serif JP", serif; }
+
+.contact { padding: 70px 36px 85px; background: linear-gradient(145deg, #eef0e6, #f8f3e8); text-align: center; }
+.contact img { width: 100px; margin: 0 auto 18px; opacity: .82; }
+.contact > p:first-of-type { margin-bottom: 7px; color: var(--gold); font: 500 18px serif; letter-spacing: .18em; }
+.contact h2 { color: var(--green-dark); font-size: clamp(28px, 5.6cqw, 42px); }
+.contact a { display: block; max-width: 540px; margin: 30px auto 14px; padding: 18px 25px; border-radius: 8px; background: var(--terra); color: white; box-shadow: 0 12px 25px rgb(151 65 39 / 20%); font-weight: 700; }
+.contact small { display: block; color: #81796e; font-size: 11px; }
+footer { display: grid; gap: 6px; padding: 42px 24px 110px; background: var(--green-dark); color: white; text-align: center; }
+footer b { font: 500 24px "Noto Serif JP", serif; }
+footer span, footer small { font-size: 12px; opacity: .8; }
+.sticky-cta { position: fixed; z-index: 20; right: 50%; bottom: 12px; display: flex; width: min(calc(100% - 24px), 406px); min-height: 62px; padding: 12px 20px; transform: translateX(50%); align-items: center; justify-content: center; border: 1px solid rgb(255 255 255 / 55%); border-radius: 50px; background: rgb(88 108 58 / 94%); color: white; box-shadow: 0 8px 26px rgb(33 43 22 / 25%); font-weight: 700; backdrop-filter: blur(8px); }
+.sticky-cta b { margin-left: 18px; font-size: 28px; }
+
+@container lp (max-width: 620px) {
+  .hero { min-height: 0; padding: 38px 20px 30px; }
+  .hero__person { top: 0px; right: -10%; width: 112%; }
+  .hero__copy { width: 70%; }
+  .hero__lead { margin-bottom: 16px; }
+  .hero__seal { position: static; width: 74px; }
+  .hero__badges { gap: 9px; }
+  .hero__badges span { padding: 8px 11px; }
+  .course-pick { padding: 12px 15px 16px; }
+  .hero__features { margin-top: 24px; padding: 14px 0; }
+  .hero__features i { width: 44px; height: 44px; font-size: 21px; }
+  .hero__features div { padding: 0 5px; }
+  .price-box { margin-top: 34px; padding: 10px 12px 16px; }
+  .price-box > div { gap: 8px; }
+  .price-box span { width: 52px; height: 52px; font-size: 12px; }
+  .price-box small { font-size: 12px; }
+  .cta-band { min-height: 100px; gap: 12px; padding: 18px 20px; }
+  .cta-band__icon { flex-basis: 50px; width: 50px; height: 50px; font-size: 24px; }
+  .cta-band > i { flex-basis: 43px; width: 43px; height: 43px; font-size: 23px; }
+  .about { aspect-ratio: auto; min-height: 0; padding: 36px 22px 32px; background-position: center top; }
+  .about::before { background: linear-gradient(90deg, rgb(255 253 249 / 98%) 0%, rgb(255 253 249 / 94%) 55%, rgb(255 253 249 / 66%) 76%, transparent 100%); }
+  .about__copy { width: 86%; }
+  .about h2 { max-width: 100%; font-size: 20px; line-height: 1.72; overflow-wrap: anywhere; }
+  .about p { margin-bottom: 0; font-size: clamp(13px, 3.2cqw, 15px); line-height: 1.9; overflow-wrap: anywhere; }
+  .ornament { width: 150px; height: 30px; margin-top: -3px; }
+  .path-list article { min-height: 142px; padding: 14px 35% 14px 18px; }
+  .path-list article::after { right: 23%; }
+  .path__icon { flex-basis: 54px; width: 54px; height: 54px; margin-right: 10px; }
+  .path__photo { width: 39%; }
+  .path-list h3 { font-size: 16px; line-height: 1.42; }
+  .path-list p { font-size: 11px; line-height: 1.55; }
+  .possibility { margin: 25px 18px 0; padding: 22px 10px; }
+  .possibility > div { gap: 5px; }
+  .possibility span { min-height: 84px; font-size: 20px; }
+  .schedule { padding: 40px 20px; }
+  .schedule-list { gap: 16px; margin-top: 22px; }
+  .schedule-card { min-height: 270px; padding: 20px 22px; }
+  .schedule-card__body { width: 68%; }
+  .schedule-card > img { right: -6%; width: 45%; opacity: .76; }
+  .schedule-card h3 { margin-left: -22px; padding-left: 22px; }
+  .voices { padding: 44px 20px; }
+  .voice-grid { gap: 14px 9px; }
+  .voice-card { padding: 9px 9px 12px; }
+  .voice-card > p { margin-top: 8px; font-size: clamp(9px, 2.45cqw, 12px); line-height: 1.6; }
+  .voice-card--title h3 { margin: 14px 0; font-size: clamp(18px, 4.8cqw, 27px); line-height: 1.7; }
+  .voice-title-art__ornament { width: 78%; font-size: 15px; }
+  .contents { padding: 50px 22px; }
+  .purification { padding-bottom: 55px; }
+  .purification::before, .purification::after { top: -12px; width: 46px; height: 92px; }
+  .purification .purification-ribbon { padding-right: 25px; padding-left: 25px; }
+  .clean-list { padding: 8px 14px; }
+  .clean-list li { grid-template-columns: 88px 1fr; min-height: 94px; }
+  .clean-list img { width: 78px; height: 78px; }
+  .clean-list span { width: auto; height: auto; margin: 0; padding: 21px 0; }
+  .info-box { min-height: 155px; padding: 20px 20% 18px 17px; font-size: 13px; line-height: 1.85; }
+  .info-box img { right: -15%; bottom: -25%; width: 78%; height: 152%; }
+  .teacher { padding-top: 42px; }
+  .teacher > h2 { font-size: 18px; line-height: 1.65; letter-spacing: 0; }
+  .teacher > h2 em { font-size: 1.55em; }
+  .teacher-intro { grid-template-columns: 54% 46%; min-height: 140px; }
+  .teacher-intro p { font-size: clamp(9px, 2.45cqw, 10.5px); line-height: 1.85; white-space: nowrap; }
+  .teacher-intro img { width: 120%; margin-left: -15%; }
+  .teacher-box { grid-template-columns: minmax(0, 1fr); margin-top: 20px; padding: 16px 18px 22px; }
+  .teacher-box > img { width: 82%; max-width: 300px; margin: 0 auto 12px; }
+  .teacher-box p { font-size: 13px; line-height: 1.85; }
+  .teacher-box ul { margin: 8px 0; }
+  .purification .section-head h2::after, .curriculum .section-head h2::after { width: 145px; height: 27px; }
+  .voices .section-head::before, .voices .section-head::after { width: 43px; height: 88px; }
+  .curriculum { padding: 46px 18px; }
+  .curriculum-list { gap: 10px; margin-top: 22px; }
+  .curriculum-list article { min-height: 220px; padding: 18px 36% 16px 16px; }
+  .curriculum-list article > img { right: 0; width: 36%; height: 88%; opacity: .72; }
+  .curriculum-list h3 { margin-bottom: 5px; }
+  .curriculum-list h3 b { width: 38px; height: 38px; }
+  .faq { padding: 45px 18px 65px; }
+  .faq-list { gap: 9px; margin-top: 25px; }
+  .faq-card { min-height: 178px; padding: 16px 28% 18px 15px; }
+  .faq-card h3 { margin-bottom: 11px; padding-left: 39px; }
+  .faq-card h3::before, .faq-card__answer p::before { width: 29px; height: 29px; }
+  .faq-card__answer p { padding-left: 39px; }
+  .faq-card > img { right: 8px; width: 24%; height: 70%; opacity: .82; }
+}
+
+@media (max-width: 480px) {
+  html, body {
+    width: 100%;
+    max-width: none;
+    overflow-x: hidden;
+  }
+
+  body { background: var(--paper); }
+
+  .page {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    box-shadow: none;
+  }
+
+  .curriculum .section-head { padding-right: 4px; padding-left: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}

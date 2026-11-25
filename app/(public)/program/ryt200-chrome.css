@@ -1,0 +1,128 @@
+/* RYT200 programme page (/program): the parts of the old PHP site chrome that
+   the landing page relies on, scoped to #ryt200-content-wrapper.
+   Sources: ananda-yogaschool.com /css/style.css (body, #content-wrapper, .inner,
+   footer) and header.php (fixed side buttons), as served on 2026-11-25.
+   The old header and bottom bar (.fixed-content) are replaced by the app's
+   own header, login chip and MENU button. */
+
+/* ---- Bootstrap Icons 1.13.1 (MIT, self-hosted, only the glyphs used) ---- */
+@font-face {
+  font-display: block;
+  font-family: "ryt200-bootstrap-icons";
+  src: url("/program/vendor/bootstrap-icons.woff2") format("woff2");
+}
+:where(#ryt200-content-wrapper) .bi::before {
+  display: inline-block;
+  font-family: "ryt200-bootstrap-icons" !important;
+  font-style: normal;
+  font-weight: normal !important;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  vertical-align: -.125em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+:where(#ryt200-content-wrapper) .bi-book::before { content: "\f194"; }
+:where(#ryt200-content-wrapper) .bi-book-half::before { content: "\f193"; }
+:where(#ryt200-content-wrapper) .bi-calendar3::before { content: "\f214"; }
+:where(#ryt200-content-wrapper) .bi-chevron-right::before { content: "\f285"; }
+:where(#ryt200-content-wrapper) .bi-clock::before { content: "\f293"; }
+:where(#ryt200-content-wrapper) .bi-flower1::before { content: "\f3cd"; }
+:where(#ryt200-content-wrapper) .bi-geo-alt-fill::before { content: "\f3e7"; }
+:where(#ryt200-content-wrapper) .bi-gift::before { content: "\f3ec"; }
+:where(#ryt200-content-wrapper) .bi-heart::before { content: "\f417"; }
+:where(#ryt200-content-wrapper) .bi-people::before { content: "\f4d0"; }
+:where(#ryt200-content-wrapper) .bi-person-check::before { content: "\f4d6"; }
+
+/* ---- neutralise app-wide styles that collide with landing page class names ----
+   Tailwind generates `.contents { display: contents }` whenever the word appears
+   anywhere in the app; the page's <section class="contents"> must stay a block. */
+:where(#ryt200-content-wrapper) .contents { display: block; }
+/* the old site's buttons keep the browser default letter-spacing; Tailwind's
+   preflight would make them inherit the body's viewport-based spacing */
+:where(#ryt200-content-wrapper) button { letter-spacing: normal; }
+
+/* ---- hero under the sticky app header, exactly like the PHP page ----
+   On the PHP page the hero starts at the top of the page, behind the fixed site
+   header, and pads its copy by --site-header-height. The app's mobile header is
+   sticky (in the flow), so the hero is pulled up by the same height and slides
+   under it; the opaque header covers it. --mobile-header-offset is 0px where the
+   mobile header is hidden (lg and up). */
+#ryt200-content-wrapper { --site-header-height: var(--mobile-header-offset, 0px); }
+#ryt200-content-wrapper #ryt200-content .ryt200-lp > section.hero { margin-top: calc(-1 * var(--mobile-header-offset, 0px)); }
+/* PC: the PHP site's 46px logo bar sat over the hero; the app has no top bar
+   there (floating sidebar), so keep the same spacing to preserve the FV layout */
+@media (min-width: 1024px) {
+  #ryt200-content-wrapper { --site-header-height: 46px; }
+}
+
+/* ---- old site body / wrapper / .inner (style.css) ---- */
+#ryt200-content-wrapper {
+  position: relative;
+  width: 100%;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.8;
+  letter-spacing: calc(1 / 768 * 100vw);
+  word-break: normal;
+  /* PC: same background as the old site (pc-bg.jpg == /img/bg_main.jpg) */
+  background: url("/img/bg_main.jpg") top center / 100% 100% no-repeat fixed;
+}
+#ryt200-content-wrapper .inner {
+  position: relative;
+  width: 390px;
+  margin: 0 auto;
+  background: #fff;
+}
+
+/* ---- fixed side buttons (header.php) ---- */
+:where(#ryt200-content-wrapper) .fixed-side-buttons {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 9999;
+  color: #fff;
+}
+:where(#ryt200-content-wrapper) .side-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  letter-spacing: 0.12em;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 16px 10px;
+  min-height: 110px;
+  border-radius: 6px 0 0 6px;
+  color: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: -2px 2px 10px rgba(0, 0, 0, 0.2);
+  transition: opacity 0.2s, transform 0.2s;
+}
+:where(#ryt200-content-wrapper) .side-btn:hover { opacity: 0.88; transform: translateX(-3px); }
+:where(#ryt200-content-wrapper) .side-btn--pink { background: #e91e8c; }
+:where(#ryt200-content-wrapper) .side-btn--line { background: #06c755; }
+@media (max-width: 768px) {
+  :where(#ryt200-content-wrapper) .side-btn { font-size: 11px; padding: 12px 8px; min-height: 80px; }
+}
+
+/* ---- footer (footer.php + style.css) ---- */
+:where(#ryt200-content-wrapper) .l-footer__foot { background: #EFA51A; color: #fff; padding-top: 50px; padding-bottom: 110px; }
+:where(#ryt200-content-wrapper) .footer-box { display: flex; flex-wrap: wrap; justify-content: center; border: 1px solid #fff; border-radius: 8px; padding: 10px; margin: 0 20px; text-align: center; }
+:where(#ryt200-content-wrapper) .footer-box p { font-size: .9em; margin: 0; }
+:where(#ryt200-content-wrapper) .footer-box .email { width: 100%; }
+:where(#ryt200-content-wrapper) .footer-box a { color: #fff; }
+:where(#ryt200-content-wrapper) .sns { display: flex; justify-content: center; margin: 10px; }
+:where(#ryt200-content-wrapper) .sns a { width: 50px; padding: 10px; margin: 10px; }
+:where(#ryt200-content-wrapper) .sns img { width: 100%; height: auto; }
+:where(#ryt200-content-wrapper) .footer-logo { display: flex; justify-content: center; align-items: flex-end; margin-bottom: 20px; }
+:where(#ryt200-content-wrapper) .footer-logo img { width: 180px; position: relative; bottom: 5px; }
+:where(#ryt200-content-wrapper) .c-copyright { text-align: center; margin: 0; }
+:where(#ryt200-content-wrapper) .c-copyright a { color: #fff; text-decoration: underline; }

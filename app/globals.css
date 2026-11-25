@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* reference/ holds the original PHP pages (input of scripts/ryt200); they must
+   not generate Tailwind utilities for the app */
+@source not "../reference";
 
 :root {
   --background: #ffffff;

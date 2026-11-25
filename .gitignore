@@ -44,3 +44,6 @@ next-env.d.ts
 
 # local dev-server output dirs (NEXT_DIST_DIR variants)
 /.next-*/
+
+# reference/: original pages kept for provenance; images are duplicated in public/
+/reference/**/images/
