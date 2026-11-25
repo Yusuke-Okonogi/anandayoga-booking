@@ -186,7 +186,10 @@ migration を1文字でも変えると、バンドルのハッシュが変わり
   - `SUPABASE_SERVICE_ROLE_KEY` に `NEXT_PUBLIC_` が付いていない。
   - `VISITOR_CODE_SECRET` は32文字以上。
   - `SMTP_TRANSPORT_MODE` と `DEV_*` は設定されていない。
-- [ ] Supabase Auth：Site URL と Redirect URLs に本番ドメインと `/auth/update-password` が入っている。
+- [x] Supabase Auth の Site URL が `https://anandayoga-booking-2025.vercel.app` である。同じドメインの `/auth/update-password` と `/mypage` へ移動できる（2026-11-24 確認）。
+- [x] Supabase Auth の独自 SMTP（Xserver）でメールが届く：パスワード再設定メールが Gmail の受信トレイに届き、`/auth/update-password` に移動した（2026-11-25、本番のログイン画面から送信、パスワードは未変更。[email-confirmation.md](email-confirmation.md) §7.4.1）
+- [ ] （推奨）Gmail で SPF と DKIM が PASS であることを確認し、DMARC のレコード（`p=none`）を追加した
+- [ ] Authentication → Rate Limits のメール送信数の上限と、Xserver の送信上限を確認した（アプリのメールも同じアカウントから送る）
 - [ ] スタッフと利用者への作業時間の案内が済んでいる。
 - [ ] `C:\Users\okono\anandayoga-verify\certs\prod-ca-2021.crt` がある。
 
@@ -217,6 +220,10 @@ migration を1文字でも変えると、バンドルのハッシュが変わり
 テスト会員とテスト予約は、キャンセル済みとして残します（削除しません）。
 
 ### 6.4 後処理
+
+- [ ] **リリースの後に**、メール確認（Confirm email）を有効にする。手順は [email-confirmation.md](email-confirmation.md) の §5 と §7.5。
+  - 本番の設定変更なので、オーナーの承認が必要。
+  - リリース前に有効にすると、今の本番のコードでは新規登録の後に「登録が完了しました」と表示されてしまう。
 
 - [ ] 受付の再開をスタッフと利用者に案内した。
 - [ ] `C:\Users\okono\anandayoga-verify\prod-schema`・`prod-state`・`release` を、保管期限（例：30日）が来たら削除する。
