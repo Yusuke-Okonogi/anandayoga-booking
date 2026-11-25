@@ -3,15 +3,17 @@ import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { Ryt200Landing } from './Ryt200Landing';
 import { Ryt200Interactions, Ryt200SideButtons } from './Ryt200Interactions';
+import { publicPageMetadata } from '@/lib/seo/metadata';
+import { OG_IMAGE_PROGRAM, PROGRAM_DESCRIPTION } from '@/lib/seo/site';
+import { JsonLd } from '@/lib/seo/JsonLd';
+import { programStructuredData } from '@/lib/seo/structured-data';
 import './ryt200-lp.generated.css';
 import './ryt200-chrome.css';
 
-// SEO as on https://ananda-yogaschool.com/program/ (index.php <head>)
-export const metadata: Metadata = {
-  title: '養成講座 | 全米ヨガアライアンスRYT200正式認定校アナンダヨガ (Ananda yoga) 前橋店',
-  description: '前橋で伝統的な古典インドヨーガを実践しているヨガスタジオ。ヨガの瞑想や哲学、呼吸法、アーサナ練習を通じて一人でも多くの人が自分らしく幸せに生きられるように。オールレベルのクラスが多く初心者の方も安心してご参加いただけます。お一人お一人の目的や身体に合わせたパーソナルクラスも実施しています。',
-  keywords: ['前橋', '群馬', 'ヨガ', 'YOGA'],
-};
+// SEO as on https://ananda-yogaschool.com/program/ (index.php <head>): the
+// layout template renders the same title "養成講座 | 全米…前橋店"; description
+// verbatim; canonical / og:url on the official domain; RYT200 share image.
+export const metadata: Metadata = publicPageMetadata({ title: '養成講座', description: PROGRAM_DESCRIPTION, path: '/program', image: OG_IMAGE_PROGRAM });
 
 // the PHP page uses viewport-fit=cover (the side buttons respect the safe area)
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
@@ -35,6 +37,7 @@ export default function ProgramPage() {
         {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${GA_ID}');`}
       </Script>
 
+      <JsonLd data={programStructuredData()} />
       <div id="ryt200-content-wrapper">
         <div id="ryt200-content">
           <div className="inner">

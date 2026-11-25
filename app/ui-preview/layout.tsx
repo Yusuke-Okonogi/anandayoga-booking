@@ -1,6 +1,9 @@
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { brandStyle } from '@/lib/ui/brand';
+import { privatePageMetadata } from '@/lib/seo/metadata';
+
+export const metadata = privatePageMetadata('UIプレビュー');
 import '@/app/ui/app-ui.css';
 import './preview.css';
 

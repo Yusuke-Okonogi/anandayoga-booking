@@ -2,6 +2,10 @@ import Link from 'next/link';
 import NewsSection, { News } from '../components/NewsSection';
 import ScheduleSection from '../components/ScheduleSection';
 import { HashAnchorScroller } from '../components/HashAnchorScroller';
+import { publicPageMetadata } from '@/lib/seo/metadata';
+import { OG_IMAGE_HOME, SITE_DESCRIPTION, SITE_TITLE } from '@/lib/seo/site';
+import { JsonLd } from '@/lib/seo/JsonLd';
+import { homeStructuredData } from '@/lib/seo/structured-data';
 
 // Instagramの型定義
 type InstagramMedia = {
@@ -82,6 +86,9 @@ async function getSchedules() {
   }
 }
 
+// title / description as on the current top page; canonical is the official domain
+export const metadata = publicPageMetadata({ absoluteTitle: SITE_TITLE, description: SITE_DESCRIPTION, path: '/', image: OG_IMAGE_HOME });
+
 export default async function HomePage() {
   // 並行してデータを取得
   const [newsList, schedules, instaMedia] = await Promise.all([
@@ -94,6 +101,7 @@ export default async function HomePage() {
     // ▼ ページ全体を包むコンテナ
     <div className="min-h-screen w-full bg-[#333] relative bg-[url('/img/bg_main2.jpg')] bg-fixed bg-center bg-cover">
       <HashAnchorScroller />
+      <JsonLd data={homeStructuredData()} />
       
 
       {/* ▼▼▼ スマホ幅コンテンツエリア（S中央寄せ） ▼▼▼ */}

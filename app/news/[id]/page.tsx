@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
+import { publicPageMetadata } from '@/lib/seo/metadata';
 
 // ニュース記事の型定義
 type NewsDetail = {
@@ -41,6 +43,20 @@ async function getNewsDetail(id: string) {
 type Props = {
   params: Promise<{ id: string }>;
 };
+
+// title from the article itself; description = start of the article text (no added copy)
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params;
+  const news = await getNewsDetail(id); // same fetch as the page (deduplicated by Next.js)
+  if (!news) return { title: 'お知らせ', robots: { index: false, follow: true } };
+  const text = (news.content ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return publicPageMetadata({
+    title: news.title,
+    description: text ? (text.length > 110 ? `${text.slice(0, 110)}…` : text) : undefined,
+    path: `/news/${encodeURIComponent(id)}`,
+    type: 'article',
+  });
+}
 
 export default async function NewsDetailPage({ params }: Props) {
   const { id } = await params;

@@ -1,6 +1,9 @@
 import { Suspense, type ReactNode } from 'react';
 import { AdminSidebar, MobileAdminBar } from '@/app/components/ui/AdminNav';
 import { brandStyle } from '@/lib/ui/brand';
+import { privatePageMetadata } from '@/lib/seo/metadata';
+
+export const metadata = privatePageMetadata('管理画面');
 import '@/app/ui/app-ui.css';
 
 export default function AdminLayout({ children }: { children: ReactNode }) {

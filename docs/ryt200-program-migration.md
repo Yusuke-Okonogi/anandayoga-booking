@@ -91,10 +91,7 @@ MX がドメイン自身を指しているので、A レコードを Vercel に�
      - 変えた後、送受信をテストする。
    - SPF から `+a:ananda-yogaschool.com` を外す。残りの指定（`+a:sv8788.xserver.jp`、`include:spf.sender.xserver.jp`）で送信は認証されます。
    - アプリ（Vercel）と Supabase Auth の SMTP ホストが、`sv8788.xserver.jp` を指していることを確認する（`ananda-yogaschool.com` ではないこと）。
-   - **旧 URL の転送を設定する**（アプリの変更として、別途リリースする）。旧サイトの URL を一覧にして、`next.config.ts` の `redirects` に追加する。例：
-     - `/cms/reserve/` → `/booking`
-     - `/cms/privacy/` → `/privacy`
-     - その他の `/cms/*` → `/`
+   - **旧 URL の転送**は、2026-11-25 に `next.config.ts` へ実装済みです（今回のリリースに含む）。www、`/index.php`、`/cms/*` の主なページ、末尾スラッシュに対応しています。一覧は [seo-metadata.md](seo-metadata.md) §2 にあります。
 2. **Vercel：** プロジェクトにドメイン `ananda-yogaschool.com` と `www.ananda-yogaschool.com` を追加し、表示された DNS の設定値を控える（追加は無料）。
 3. **設定の更新（新しいドメインを追加し、移行中は `vercel.app` も残す）**
    - Vercel の環境変数 `NEXT_PUBLIC_APP_URL` を新しいドメインにする（再デプロイが必要）。
