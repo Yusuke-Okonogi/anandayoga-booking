@@ -113,8 +113,8 @@ export default async function HomePage() {
         <div className="w-full">
           <Link href="/program" className="block w-full">
              <img 
-               src="/img/bnr_program.jpg" 
-               alt="Program" 
+               src="/img/bnr_program2027.jpg" 
+               alt="養成講座" 
                className="w-full h-auto object-cover max-w-5xl mx-auto shadow-lg" 
              />
           </Link>
