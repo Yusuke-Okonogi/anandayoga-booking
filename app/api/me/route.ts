@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { rejectReadIfFullMaintenance } from '@/lib/server/maintenance';
+import { resolveMemberName } from '@/lib/shared/member-name';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,11 +34,15 @@ export async function GET(request: Request) {
   if (!data) return NextResponse.json({ profile: null }, { headers: noStore });
 
   const plan = Array.isArray(data.plans) ? data.plans[0] : data.plans;
+  // profiles.full_name first; the user's OWN auth metadata (from the verified token) only as fallback
+  const { name: displayName, source: displayNameSource } = resolveMemberName(data.full_name, user.user_metadata);
   return NextResponse.json({
     profile: {
       id: data.id,
       email: data.email ?? user.email ?? null,
       full_name: data.full_name ?? null,
+      display_name: displayName,
+      display_name_source: displayNameSource,
       tags: data.tags ?? [],
       training_status: data.training_status ?? null,
       plan_name: (plan as { name?: string } | null)?.name ?? null,

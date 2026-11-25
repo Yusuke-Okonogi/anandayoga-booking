@@ -15,6 +15,7 @@ import { PublicPageHeader } from '@/app/components/ui/PublicPageHeader';
 import { Modal } from '@/app/components/ui/Modal';
 import { defaultBrand } from '@/lib/ui/brand';
 import { blockedByMaintenance } from '@/lib/client/maintenance';
+import { memberLabel } from '@/lib/shared/member-name';
 
 type Ticket = { id: string; ticket_name: string; remaining_count: number; expires_at: string | null };
 type Announcement = { id: string; title: string; content: string; target_tags: string[]; priority: number; created_at: string; link_url?: string | null };
@@ -110,7 +111,7 @@ function MyPageContent() {
 
   return (
     <main className="app-main">
-      <PublicPageHeader icon="account" title="マイページ" description={`${profile?.full_name || '会員'} 様の予約と会員情報`} actions={<Link className="button button-primary" href="/booking"><Icon name="calendar" size={16} />レッスンを予約</Link>} />
+      <PublicPageHeader icon="account" title="マイページ" description={`${memberLabel(profile?.display_name)} 様の予約と会員情報`} actions={<Link className="button button-primary" href="/booking"><Icon name="calendar" size={16} />レッスンを予約</Link>} />
 
       <div className="mypage-layout">
         <div className="stack">
@@ -120,7 +121,7 @@ function MyPageContent() {
               <div className="member-head">
                 {defaultBrand.features.enableMemberQrCard && <div className="qr" aria-label="会員証QRコード">{user?.id && <QRCodeSVG value={user.id} size={112} />}</div>}
                 <div style={{ minWidth: 0 }}>
-                  <div className="member-name">{profile?.full_name || '会員'} 様</div>
+                  <div className="member-name">{memberLabel(profile?.display_name)} 様</div>
                   <div style={{ marginTop: 6 }}><span className="tag">{profile?.plan_name || 'プラン未設定'}</span></div>
                   <div className="muted" style={{ marginTop: 8, fontSize: 12 }}>{profile?.line_linked ? 'LINE連携済み（変更は一時停止中）' : 'LINE連携は一時停止中'}</div>
                 </div>

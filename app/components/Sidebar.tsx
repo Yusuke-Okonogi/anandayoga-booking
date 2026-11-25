@@ -8,6 +8,7 @@ import { authHeaders } from '@/lib/client/auth-fetch';
 import { isAppRoute } from '@/lib/ui/routes';
 import { Icon, type IconName } from '@/app/components/ui/Icons';
 import { useCurrentProfile } from '@/lib/client/current-profile';
+import { memberLabel } from '@/lib/shared/member-name';
 
 export default function Sidebar({ force = false }: { force?: boolean }) {
   const pathname = usePathname();
@@ -50,7 +51,7 @@ export default function Sidebar({ force = false }: { force?: boolean }) {
         body: JSON.stringify({
           type: 'contact',
           userEmail: user ? (profile?.email || sessionEmail || '') : contactForm.email,
-          userName: user ? (profile?.full_name || '') : contactForm.name,
+          userName: user ? (profile?.display_name || '') : contactForm.name,
           contactSubject: contactForm.subject,
           contactBody: contactForm.body
         }),
@@ -113,6 +114,12 @@ export default function Sidebar({ force = false }: { force?: boolean }) {
           <Link href="/booking" className="block w-full py-3 rounded-[6px] transition-colors text-sm font-bold text-center bg-[#EEA51A] text-stone-950 hover:bg-[#D99000]">
             レッスン予約
           </Link>
+          {user && (
+            <Link href="/mypage" data-sidebar-account className="sidebar-account flex min-w-0 items-center gap-2 rounded-[6px] bg-[#FFF8EA] px-2.5 py-2" aria-label={`ログイン中：${memberLabel(profile?.display_name)}さん（マイページへ）`}>
+              <span className="sidebar-account-label shrink-0 text-[10px] font-bold">ログイン中</span>
+              <span className="sidebar-account-name min-w-0 truncate text-xs font-bold" title={`${memberLabel(profile?.display_name)}さん`}>{memberLabel(profile?.display_name)}さん</span>
+            </Link>
+          )}
           {user ? (
             <div className="flex gap-2 w-full">
               <Link

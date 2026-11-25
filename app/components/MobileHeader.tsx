@@ -8,6 +8,7 @@ import { authHeaders } from '@/lib/client/auth-fetch';
 import { isAppRoute } from '@/lib/ui/routes';
 import { useCurrentProfile } from '@/lib/client/current-profile';
 import { MobileMenuButton } from './MobileMenuButton';
+import { memberLabel } from '@/lib/shared/member-name';
 
 const userIcon = (
   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -30,7 +31,7 @@ function MobileAccountStatus({ status, signedIn, name }: { status: 'loading' | '
     );
   }
   if (signedIn) {
-    const displayName = name?.trim() || '会員';
+    const displayName = memberLabel(name);
     return (
       <Link
         href="/mypage"
@@ -104,7 +105,7 @@ export default function MobileHeader({ force = false }: { force?: boolean }) {
         body: JSON.stringify({
           type: 'contact',
           userEmail: user ? (profile?.email || sessionEmail || '') : contactForm.email,
-          userName: user ? (profile?.full_name || '') : contactForm.name,
+          userName: user ? (profile?.display_name || '') : contactForm.name,
           contactSubject: contactForm.subject,
           contactBody: contactForm.body
         }),
@@ -137,7 +138,7 @@ export default function MobileHeader({ force = false }: { force?: boolean }) {
         <Link href="/" className="shrink-0" aria-label="Ananda Yoga ホーム">
           <img src="/img/logo.png" alt="Ananda Yoga" className="h-6 w-auto" />
         </Link>
-        <MobileAccountStatus status={status} signedIn={Boolean(user)} name={profile?.full_name || null} />
+        <MobileAccountStatus status={status} signedIn={Boolean(user)} name={profile?.display_name ?? null} />
       </header>
 
       {/* メニューオーバーレイ */}

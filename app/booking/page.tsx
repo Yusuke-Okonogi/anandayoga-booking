@@ -236,7 +236,7 @@ export default function BookingPage() {
       let userEmail = user?.email;
       if (user) {
         const { profile } = await loadCurrentProfile();
-        if (profile) { userName = profile.full_name || 'ゲスト'; userEmail = profile.email || user.email; }
+        if (profile) { userName = profile.display_name || 'ゲスト'; userEmail = profile.email || user.email; }
       }
       const finalBody = targetLesson?.type === 'personal'
         ? `\n■希望日時\n・第一希望: ${personalInput.time1}\n・第二希望: ${personalInput.time2 || 'なし'}\n\n■備考\n${personalInput.remarks || 'なし'}\n`

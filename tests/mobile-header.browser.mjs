@@ -93,6 +93,7 @@ const PROBE = `(() => {
 
 const results = [];
 async function check(name, fn) {
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return; // ONLY=<regex> runs a subset
   try { await fn(); results.push({ name, ok: true }); }
   catch (error) { results.push({ name, ok: false, error: error.message }); }
 }
@@ -134,6 +135,29 @@ async function memberSession() {
   if (error) throw new Error('member sign-in failed');
   return data.session;
 }
+// a member with NO name anywhere (test-owned; deleted at the end)
+const nameless = { email: `browser-nameless-${Date.now().toString(36)}@example.test`, password: `Nl-${Math.random().toString(36).slice(2)}-${Date.now()}`, id: null };
+async function namelessSession() {
+  const service = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
+  const { data, error } = await service.auth.admin.createUser({ email: nameless.email, password: nameless.password, email_confirm: true });
+  if (error) throw error;
+  nameless.id = data.user.id;
+  const c = createClient(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
+  return (await c.auth.signInWithPassword({ email: nameless.email, password: nameless.password })).data.session;
+}
+async function deleteNameless() {
+  if (!nameless.id) return;
+  const service = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
+  await service.from('profiles').delete().eq('id', nameless.id);
+  await service.auth.admin.deleteUser(nameless.id).catch(() => {});
+}
+// the same name in the three places: my page card, mobile header chip, PC sidebar
+const NAMES = `(() => ({
+  mypage: document.querySelector('.member-name')?.textContent.trim() ?? null,
+  mobile: document.querySelector('[data-global-mobile-header] .mh-chip-name')?.textContent.trim() ?? null,
+  sidebar: document.querySelector('[data-sidebar-account] .sidebar-account-name')?.textContent.trim() ?? null,
+}))()`;
+
 async function setSession(session) {
   await goto('/privacy');
   await evaluate(session ? `localStorage.setItem(${JSON.stringify(storageKey)}, ${JSON.stringify(JSON.stringify(session))})` : `localStorage.removeItem(${JSON.stringify(storageKey)})`);
@@ -142,8 +166,35 @@ async function setSession(session) {
 try {
   await connect();
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
-  const session = await memberSession();
-  const memberName = (await (await fetch(`${base}/api/me`, { headers: { authorization: `Bearer ${session.access_token}` } })).json()).profile?.full_name;
+  let session = await memberSession();
+  const memberName = (await (await fetch(`${base}/api/me`, { headers: { authorization: `Bearer ${session.access_token}` } })).json()).profile?.display_name;
+  assert.ok(memberName, 'dev member has a display name');
+  const namelessSess = await namelessSession();
+
+  for (const [width, ua, uaName] of [[375, IPHONE_UA, 'ios'], [390, IPHONE_UA, 'ios'], [430, ANDROID_UA, 'android'], [1280, '', 'pc']]) {
+    const label = width === 1280 ? 'sidebar' : 'mobile';
+    await check(`${width}px ${uaName}: same member name on my page and in the ${label === 'sidebar' ? 'PC sidebar' : 'mobile header'}; nameless member shows 「会員」`, async () => {
+      await setDevice(width, ua);
+      for (const [sess, expected] of [[session, memberName], [namelessSess, '会員']]) {
+        await setSession(sess); await goto('/mypage');
+        await waitFor(`!!document.querySelector('.member-name') && !!${label === 'sidebar' ? `document.querySelector('[data-sidebar-account] .sidebar-account-name')` : `document.querySelector('[data-global-mobile-header] .mh-chip-name')`}`);
+        await sleep(300);
+        const n = await evaluate(NAMES);
+        assert.equal(n.mypage, `${expected} 様`, `my page: ${JSON.stringify(n)}`);
+        assert.equal(label === 'sidebar' ? n.sidebar : n.mobile, `${expected}さん`, `${label}: ${JSON.stringify(n)}`);
+        if (width < 1024) assertSticky(await probe(), `mypage ${expected}`);
+        await shot(`${width}-name-${expected === '会員' ? 'nameless' : 'member'}`);
+      }
+    });
+  }
+  await check('PC sidebar: login / logout switch the account line', async () => {
+    await setDevice(1280, ''); await setSession(session); await goto('/');
+    await waitFor(`!!document.querySelector('[data-sidebar-account]')`);
+    await evaluate(`[...document.querySelectorAll('aside button, nav button, div button')].find((b) => b.closest('[data-sidebar-account]') === null && b.parentElement?.querySelector('a[href="/mypage"]') && b.querySelector('svg'))?.click()`);
+    await waitFor(`!document.querySelector('[data-sidebar-account]') && [...document.querySelectorAll('a[href="/login"]')].some((a) => a.offsetParent !== null)`);
+  });
+  // sign-out revokes every session of the dev member: take a fresh one for the remaining checks
+  session = await memberSession();
 
   for (const [width, ua, uaName] of [[375, IPHONE_UA, 'ios'], [390, IPHONE_UA, 'ios'], [430, ANDROID_UA, 'android']]) {
     await setDevice(width, ua);
@@ -201,6 +252,18 @@ try {
       }
     }
 
+    await check(`${width}px: menu anchor 講師紹介 / 料金 from another page (/booking, /privacy) lands on the section`, async () => {
+      for (const [start, label, id] of [['/booking', '講師紹介', 'instructor'], ['/privacy', '講師紹介', 'instructor'], ['/booking', '料金', 'price']]) {
+        await goto(start); await waitFor(`!!document.querySelector('.mobile-menu-fab')`); await sleep(500);
+        await evaluate(`document.querySelector('.mobile-menu-fab').click()`); await sleep(350);
+        await evaluate(`[...document.querySelectorAll('#public-mobile-drawer a')].find((a) => a.textContent.trim() === ${JSON.stringify(label)}).click()`);
+        await waitFor(`location.pathname === '/' && !!document.getElementById('${id}')`);
+        await sleep(2000);
+        const r = await evaluate(`(() => { const t = document.getElementById('${id}'); const h = document.querySelector('[data-global-mobile-header]').getBoundingClientRect(); const b = t.getBoundingClientRect(); return { gap: Math.round(b.top - h.bottom), hash: location.hash, scrollY: Math.round(scrollY) }; })()`);
+        assert.ok(r.gap >= 0 && r.gap <= 24, `${start} -> ${label} (#${id}): ${JSON.stringify(r)}`);
+      }
+    });
+
     await check(`${width}px: very long member name is truncated, never overlaps the logo`, async () => {
       await setSession(session); await goto('/');
       await waitFor(`document.querySelector('[data-global-mobile-header]')?.dataset.accountState === 'signed-in'`);
@@ -211,6 +274,20 @@ try {
       assert.ok(await evaluate(`(() => { const s = document.querySelector('[data-global-mobile-header] .truncate'); return s.scrollWidth > s.clientWidth && getComputedStyle(s).textOverflow === 'ellipsis'; })()`), 'not truncated with ellipsis');
       assert.equal(p.height, 56);
       await shot(`${width}-long-name`);
+    });
+
+    await check(`${width}px: every menu anchor (クラス, 体験, 料金, 講師紹介, アクセス, お知らせ) scrolls its section to just below the header`, async () => {
+      const report = [];
+      for (const [label, id] of [['クラス', 'class'], ['体験レッスン', 'trial'], ['料金', 'price'], ['講師紹介', 'instructor'], ['アクセス', 'access'], ['お知らせ', 'news']]) {
+        await goto('/'); await waitFor(`!!document.querySelector('.mobile-menu-fab') && !!document.getElementById('${id}')`);
+        await sleep(400);
+        await evaluate(`document.querySelector('.mobile-menu-fab').click()`); await sleep(350);
+        await evaluate(`[...document.querySelectorAll('#public-mobile-drawer a')].find((a) => a.textContent.trim() === ${JSON.stringify(label)}).click()`);
+        await sleep(1200);
+        const r = await evaluate(`(() => { const t = document.getElementById('${id}'); const h = document.querySelector('[data-global-mobile-header]').getBoundingClientRect(); const b = t.getBoundingClientRect(); return { gap: Math.round(b.top - h.bottom), hash: location.hash, scrollY: Math.round(scrollY), inView: b.top < innerHeight && b.bottom > h.bottom }; })()`);
+        report.push(`${label}:${JSON.stringify(r)}`);
+        assert.ok(r.inView && r.gap >= 0 && r.gap <= 24, `${label} (#${id}) not shown below the header: ${JSON.stringify(r)}`);
+      }
     });
 
     await check(`${width}px: menu drawer covers the header; MENU button stays above the drawer`, async () => {
@@ -257,6 +334,7 @@ try {
     assert.equal(await evaluate(`!!document.querySelector('[data-global-mobile-header]')`), false);
   });
 } finally {
+  await deleteNameless().catch(() => {});
   try { ws?.close(); } catch { /* ignore */ }
   chrome.kill();
   await sleep(500);

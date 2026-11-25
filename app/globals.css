@@ -59,12 +59,16 @@ body {
 .mobile-sticky-header .mh-chip-label { color: #a86f00; }
 .mobile-sticky-header .mh-chip-name { color: #292524; }
 .mobile-sticky-header .mh-chip-icon { color: #ffffff; background: #EEA51A; }
+/* PC sidebar account line (same reason: links inherit colour on app screens) */
+.sidebar-account .sidebar-account-label { color: #a86f00; }
+.sidebar-account .sidebar-account-name { color: #292524; }
 
 @media (max-width: 1023px) {
   :root { --mobile-header-offset: calc(56px + env(safe-area-inset-top)); }
-  /* anchor jumps (/#price etc.) and scrollIntoView stop below the header */
+  /* anchor jumps (/#price etc.) and scrollIntoView stop 8px below the header.
+     Only scroll-padding on the scroller: adding scroll-margin on the targets
+     as well would apply the offset twice. */
   html { scroll-padding-top: calc(var(--mobile-header-offset) + 8px); }
-  section[id], [id="news"], :target { scroll-margin-top: calc(var(--mobile-header-offset) + 8px); }
 }
 
 @media (max-width: 767px) {

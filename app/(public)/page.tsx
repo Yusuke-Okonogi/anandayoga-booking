@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import NewsSection, { News } from '../components/NewsSection';
 import ScheduleSection from '../components/ScheduleSection';
+import { HashAnchorScroller } from '../components/HashAnchorScroller';
 
 // Instagramの型定義
 type InstagramMedia = {
@@ -92,6 +93,7 @@ export default async function HomePage() {
   return (
     // ▼ ページ全体を包むコンテナ
     <div className="min-h-screen w-full bg-[#333] relative bg-[url('/img/bg_main2.jpg')] bg-fixed bg-center bg-cover">
+      <HashAnchorScroller />
       
 
       {/* ▼▼▼ スマホ幅コンテンツエリア（S中央寄せ） ▼▼▼ */}

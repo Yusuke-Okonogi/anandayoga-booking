@@ -8,6 +8,9 @@ export type CurrentProfile = {
   id: string;
   email: string | null;
   full_name: string | null;
+  /** Name to show: profiles.full_name, else the user's auth display name, else null (UI: 「会員」). */
+  display_name: string | null;
+  display_name_source: 'profile' | 'auth' | null;
   tags: string[];
   training_status: string | null;
   plan_name: string | null;
