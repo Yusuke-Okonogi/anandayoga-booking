@@ -195,16 +195,14 @@ export default function MobileHeader({ force = false }: { force?: boolean }) {
         </div>
       </div>
 
-      {pathname === '/program' ? (
-        <nav className={`program-mobile-cta lg:hidden${isMenuOpen ? ' is-menu-open' : ''}`} aria-label="養成講座ページの固定メニュー">
-          <Link href="/#trial" className="program-mobile-cta__link" onClick={() => setIsMenuOpen(false)}>体験レッスン</Link>
-          <span className="program-mobile-cta__menu-slot" aria-hidden="true" />
-          <Link href="/booking" className="program-mobile-cta__link" onClick={() => setIsMenuOpen(false)}>WEB予約</Link>
-          <MobileMenuButton placement="program-bar" open={isMenuOpen} onToggle={() => setIsMenuOpen((open) => !open)} controls="public-mobile-drawer" buttonRef={menuButtonRef} />
-        </nav>
-      ) : (
-        <MobileMenuButton open={isMenuOpen} onToggle={() => setIsMenuOpen((open) => !open)} controls="public-mobile-drawer" buttonRef={menuButtonRef} />
-      )}
+      {/* Mobile bottom bar on every page with this header (public pages, booking, my page, visitor):
+          体験レッスン | MENU | WEB予約. Styles: .program-mobile-cta in app/globals.css. */}
+      <nav className={`program-mobile-cta lg:hidden${isMenuOpen ? ' is-menu-open' : ''}`} aria-label="固定メニュー（体験レッスン・WEB予約）">
+        <Link href="/#trial" className="program-mobile-cta__link" onClick={() => setIsMenuOpen(false)}>体験レッスン</Link>
+        <span className="program-mobile-cta__menu-slot" aria-hidden="true" />
+        <Link href="/booking" className="program-mobile-cta__link" onClick={() => setIsMenuOpen(false)}>WEB予約</Link>
+        <MobileMenuButton placement="program-bar" open={isMenuOpen} onToggle={() => setIsMenuOpen((open) => !open)} controls="public-mobile-drawer" buttonRef={menuButtonRef} />
+      </nav>
 
       {/* お問合せモーダル */}
       {contactModalOpen && (

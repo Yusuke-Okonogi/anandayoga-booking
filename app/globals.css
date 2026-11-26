@@ -113,3 +113,47 @@ body {
 @media (max-width: 480px) {
   .site-bg { background-image: none; }
 }
+
+/* Mobile bottom bar on every page with the mobile header (app/components/MobileHeader.tsx):
+   体験レッスン | MENU | WEB予約. The shared MENU button sits in its centre slot and stays
+   above the menu drawer. Hidden from 1024px (the PC sidebar has the same links). */
+.program-mobile-cta {
+  position: fixed;
+  z-index: 95;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr);
+  min-height: calc(56px + env(safe-area-inset-bottom));
+  padding: 0 max(12px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px, env(safe-area-inset-left));
+  border-top: 1px solid rgb(179 155 99 / 45%);
+  background: rgb(255 253 249 / 96%);
+  box-shadow: 0 -8px 24px rgb(61 48 34 / 12%);
+  backdrop-filter: blur(10px);
+}
+.program-mobile-cta__link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  color: #6f5a2d;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-decoration: none;
+}
+.program-mobile-cta__link:first-child { border-right: 1px solid rgb(179 155 99 / 28%); }
+.program-mobile-cta__link:last-of-type { border-left: 1px solid rgb(179 155 99 / 28%); }
+.program-mobile-cta__menu-slot { min-width: 80px; }
+.program-mobile-cta.is-menu-open .program-mobile-cta__link { pointer-events: none; opacity: 0; }
+@media (max-width: 1023px) {
+  /* App pages (booking, my page, visitor) end without a footer: keep their last
+     content above the bar and the MENU button that rises ~18px above it. The
+     marketing pages already reserve this space in their footers (Footer pb-28,
+     /program 140px). */
+  .public-site-shell { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 1024px) {
+  .program-mobile-cta { display: none; }
+}

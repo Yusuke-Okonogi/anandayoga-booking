@@ -652,8 +652,8 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Schedule Section */}
-        <section className="py-16 bg-[#F7F5F0]" id="schedule">
+        {/* Schedule Section (last section: on phones it ends above the fixed bottom bar and MENU button) */}
+        <section className="pt-16 pb-24 lg:pb-16 bg-[#F7F5F0]" id="schedule">
           <div className="max-w-5xl mx-auto px-4">
             <div className="text-center mb-10">
               <h3 className="text-[#EEA51A] font-bold text-lg mb-1 font-sans tracking-wide">Schedule</h3>
