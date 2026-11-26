@@ -118,8 +118,7 @@ body {
    体験レッスン | MENU | WEB予約 as one floating capsule. The shared MENU button (.bottom-nav-fab,
    app/components/MobileMenuButton.tsx) is the centrepiece: 62px, raised above the bar, a fine gold
    ring and a slow, soft ripple. Calm ivory surface; the brand gold is an accent only.
-   data-layout="row"   (A): icon + label side by side
-   data-layout="stack" (B): icon in a soft circle above the label
+   The side links show icon + label side by side.
    Hidden from 1024px (the PC sidebar has the same links). */
 .program-mobile-cta {
   --nav-ink: #3f382f;
@@ -149,12 +148,16 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   min-width: 0;
   min-height: 52px;
   border-radius: 16px;
   color: var(--nav-ink);
+  /* shrinks a little on narrow phones so 体験レッスン never clips at 320px */
+  font-size: clamp(11.5px, 3.4vw, 13.5px);
   font-weight: 700;
   line-height: 1.2;
+  letter-spacing: .04em;
   white-space: nowrap;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
@@ -163,33 +166,13 @@ body {
 .program-mobile-cta__link:active { background: rgb(176 138 62 / 9%); }
 .program-mobile-cta__icon {
   flex: none;
+  width: 19px;
+  height: 19px;
   fill: none;
   stroke: var(--nav-gold);
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-/* A: side by side; the label shrinks a little on narrow phones so 体験レッスン never clips at 320px */
-.program-mobile-cta[data-layout="row"] .program-mobile-cta__link {
-  flex-direction: row;
-  gap: 6px;
-  font-size: clamp(11.5px, 3.4vw, 13.5px);
-  letter-spacing: .04em;
-}
-.program-mobile-cta[data-layout="row"] .program-mobile-cta__icon { width: 19px; height: 19px; }
-/* B: icon in a soft gold circle above the label, both columns on the same rhythm */
-.program-mobile-cta[data-layout="stack"] .program-mobile-cta__link {
-  flex-direction: column;
-  gap: 3px;
-  font-size: 11.5px;
-  letter-spacing: .06em;
-}
-.program-mobile-cta[data-layout="stack"] .program-mobile-cta__icon {
-  width: 28px;
-  height: 28px;
-  padding: 5px;
-  border-radius: 50%;
-  background: rgb(176 138 62 / 10%);
 }
 .program-mobile-cta__menu-slot { min-width: var(--nav-menu); }
 .program-mobile-cta.is-menu-open .program-mobile-cta__link { pointer-events: none; opacity: 0; }
