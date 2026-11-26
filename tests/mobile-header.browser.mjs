@@ -88,7 +88,7 @@ const PROBE = `(() => {
     nameColor: h.querySelector('.mh-chip-name') ? getComputedStyle(h.querySelector('.mh-chip-name')).color : null,
     bodyOverflowX: getComputedStyle(document.body).overflowX, vw: innerWidth,
     fab: fab ? (() => { const f = fab.getBoundingClientRect(); return { visible: getComputedStyle(fab).display !== 'none', centerX: Math.round(f.left + f.width / 2), bottomGap: Math.round(innerHeight - f.bottom) }; })() : null,
-    bar: (() => { const n = document.querySelector('.program-mobile-cta'); if (!n) return null; const b = n.getBoundingClientRect(); return { display: getComputedStyle(n).display, bottomGap: Math.round(innerHeight - b.bottom), hrefs: [...n.querySelectorAll('a')].map((a) => a.getAttribute('href')), hasFab: !!n.querySelector('.mobile-menu-fab') }; })(),
+    bar: (() => { const n = document.querySelector('.program-mobile-cta'); if (!n) return null; const b = n.getBoundingClientRect(); return { display: getComputedStyle(n).display, bottomGap: Math.round(innerHeight - b.bottom), width: Math.round(b.width), sideGap: Math.round(b.left), radius: parseFloat(getComputedStyle(n).borderTopLeftRadius), hrefs: [...n.querySelectorAll('a')].map((a) => a.getAttribute('href')), hasFab: !!n.querySelector('.mobile-menu-fab') }; })(),
   };
 })()`;
 
@@ -126,9 +126,10 @@ async function scrollChecks(label) {
     assertSticky(p, `${label} @${Math.round(f * 100)}%`);
   }
   const p = await probe();
-  // 2026-11-26: every page has the bottom bar 体験レッスン | MENU | WEB予約 with the MENU button in its centre
+  // 2026-11-26: every page has the floating bottom bar 体験レッスン | MENU | WEB予約 (capsule, 12px+ side
+  // margins, max 420px, 10px above the bottom edge) with the MENU button in its centre
   assert.ok(p.fab?.visible && Math.abs(p.fab.centerX - p.vw / 2) <= 2 && p.fab.bottomGap >= 8, `${label}: MENU button not at bottom centre`);
-  assert.ok(p.bar && p.bar.display === 'grid' && p.bar.bottomGap === 0 && p.bar.hasFab && JSON.stringify(p.bar.hrefs) === '["/#trial","/booking"]', `${label}: bottom bar missing or wrong ${JSON.stringify(p.bar)}`);
+  assert.ok(p.bar && p.bar.display === 'grid' && p.bar.bottomGap === 10 && p.bar.sideGap >= 12 && p.bar.width <= 420 && p.bar.radius >= 18 && p.bar.hasFab && JSON.stringify(p.bar.hrefs) === '["/#trial","/booking"]', `${label}: bottom bar missing or wrong ${JSON.stringify(p.bar)}`);
 }
 
 // ---- sessions --------------------------------------------------------------------

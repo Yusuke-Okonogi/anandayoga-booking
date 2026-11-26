@@ -152,7 +152,7 @@ try {
 
     if (width < 1024) await check(`${width}px ${label}: integrated trial / MENU / booking bar has independent hit areas`, async () => {
       const bar = await evaluate(`(() => { const n = document.querySelector('.program-mobile-cta'); const links = [...n.querySelectorAll('a')]; const fab = n.querySelector('.mobile-menu-fab'); const rect = (e) => { const r=e.getBoundingClientRect(); return { l:r.left, r:r.right, t:r.top, b:r.bottom }; }; return { count: document.querySelectorAll('.mobile-menu-fab').length, hrefs: links.map(a=>a.getAttribute('href')), rects: [...links, fab].map(rect), bottom: Math.round(n.getBoundingClientRect().bottom), vw: innerWidth, display:getComputedStyle(n).display }; })()`);
-      assert.equal(bar.count, 1, 'MENU must render once'); assert.deepEqual(bar.hrefs, ['/#trial', '/booking']); assert.equal(bar.display, 'grid'); assert.equal(bar.bottom, 844);
+      assert.equal(bar.count, 1, 'MENU must render once'); assert.deepEqual(bar.hrefs, ['/#trial', '/booking']); assert.equal(bar.display, 'grid'); assert.equal(bar.bottom, 844 - 10, 'floating bar: 10px above the bottom edge (2026-11-26 design)');
       const [left, right, menu] = bar.rects; assert.ok(left.r <= menu.l && menu.r <= right.l, `overlapping hit areas ${JSON.stringify(bar.rects)}`);
       await evaluate(`document.querySelector('.mobile-menu-fab').click()`); await sleep(250);
       assert.equal(await evaluate(`document.querySelector('#public-mobile-drawer').getAttribute('aria-hidden')`), 'false');

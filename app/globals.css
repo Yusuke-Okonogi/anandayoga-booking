@@ -114,45 +114,95 @@ body {
   .site-bg { background-image: none; }
 }
 
-/* Mobile bottom bar on every page with the mobile header (app/components/MobileHeader.tsx):
-   体験レッスン | MENU | WEB予約. The shared MENU button sits in its centre slot and stays
-   above the menu drawer. Hidden from 1024px (the PC sidebar has the same links). */
+/* Mobile bottom navigation on every page with the mobile header (app/components/MobileHeader.tsx):
+   体験レッスン | MENU | WEB予約 as one floating capsule. The shared MENU button (.bottom-nav-fab,
+   app/components/MobileMenuButton.tsx) sits in the centre slot, raised slightly, and stays above the
+   menu drawer. Calm ivory surface; the brand gold is only an accent (icons, MENU ring, focus).
+   Hidden from 1024px (the PC sidebar has the same links). */
 .program-mobile-cta {
+  --nav-ink: #4a4237;
+  --nav-gold: #b08a3e;
   position: fixed;
   z-index: 95;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  max-width: 420px;
+  height: 64px;
+  margin-inline: auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr);
-  min-height: calc(56px + env(safe-area-inset-bottom));
-  padding: 0 max(12px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px, env(safe-area-inset-left));
-  border-top: 1px solid rgb(179 155 99 / 45%);
-  background: rgb(255 253 249 / 96%);
-  box-shadow: 0 -8px 24px rgb(61 48 34 / 12%);
-  backdrop-filter: blur(10px);
+  grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr);
+  align-items: center;
+  padding: 0 6px;
+  border: 1px solid rgb(110 90 55 / 10%);
+  border-radius: 22px;
+  background: rgb(255 253 249 / 97%);
+  box-shadow: 0 8px 20px -10px rgb(45 35 20 / 22%), 0 1px 2px rgb(45 35 20 / 5%);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+  transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
 .program-mobile-cta__link {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 3px;
   min-width: 0;
-  color: #6f5a2d;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: .04em;
+  min-height: 52px;
+  border-radius: 16px;
+  color: var(--nav-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: .06em;
+  white-space: nowrap;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .15s ease, opacity .2s ease;
 }
-.program-mobile-cta__link:first-child { border-right: 1px solid rgb(179 155 99 / 28%); }
-.program-mobile-cta__link:last-of-type { border-left: 1px solid rgb(179 155 99 / 28%); }
-.program-mobile-cta__menu-slot { min-width: 80px; }
+.program-mobile-cta__link:active { background: rgb(176 138 62 / 9%); }
+.program-mobile-cta__icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--nav-gold);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.program-mobile-cta__menu-slot { min-width: 76px; }
 .program-mobile-cta.is-menu-open .program-mobile-cta__link { pointer-events: none; opacity: 0; }
+/* menu open: only the CLOSE button floats over the drawer */
+.program-mobile-cta.is-menu-open { border-color: transparent; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* the MENU button inside the bar: 52px, quiet ring, no halo */
+.bottom-nav-fab {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  transform: translate(-50%, calc(-50% - 10px));
+  border: 1px solid rgb(176 138 62 / 38%);
+  background: #fffdf9;
+  color: #8a6a2c;
+  box-shadow: 0 6px 14px -6px rgb(45 35 20 / 30%);
+  -webkit-tap-highlight-color: transparent;
+}
+.bottom-nav-fab:active { transform: translate(-50%, calc(-50% - 9px)) scale(.97); }
+.bottom-nav-fab.is-open { border-color: #2b2722; background: #2b2722; color: #fff; }
+.bottom-nav-fab__icon { width: 24px; height: 24px; object-fit: contain; }
+.bottom-nav-fab__close { font-size: 20px; line-height: 1; }
+.bottom-nav-fab__label { margin-top: 1px; font-size: 7.5px; font-weight: 800; line-height: 1; letter-spacing: .14em; }
+.program-mobile-cta__link:focus-visible,
+.bottom-nav-fab:focus-visible { outline: 2px solid var(--nav-gold); outline-offset: 2px; }
+
 @media (max-width: 1023px) {
-  /* App pages (booking, my page, visitor) end without a footer: keep their last
-     content above the bar and the MENU button that rises ~18px above it. The
-     marketing pages already reserve this space in their footers (Footer pb-28,
-     /program 140px). */
-  .public-site-shell { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  /* App pages (booking, my page, visitor) end without a footer: keep their last content
+     above the floating bar (10px gap + 64px) and the raised MENU button. The marketing pages
+     already reserve this space (top page last section pb-24, /program footer 140px). */
+  .public-site-shell { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
 @media (min-width: 1024px) {
   .program-mobile-cta { display: none; }

@@ -198,9 +198,17 @@ export default function MobileHeader({ force = false }: { force?: boolean }) {
       {/* Mobile bottom bar on every page with this header (public pages, booking, my page, visitor):
           体験レッスン | MENU | WEB予約. Styles: .program-mobile-cta in app/globals.css. */}
       <nav className={`program-mobile-cta lg:hidden${isMenuOpen ? ' is-menu-open' : ''}`} aria-label="固定メニュー（体験レッスン・WEB予約）">
-        <Link href="/#trial" className="program-mobile-cta__link" onClick={() => setIsMenuOpen(false)}>体験レッスン</Link>
+        <Link href="/#trial" className="program-mobile-cta__link" onClick={() => setIsMenuOpen(false)}>
+          {/* sprout: the first step */}
+          <svg className="program-mobile-cta__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20v-8" /><path d="M12 12c0-3.6-2.6-6-6.5-6 0 3.6 2.6 6 6.5 6Z" /><path d="M12 14c0-3 2.2-5 5.5-5 0 3-2.2 5-5.5 5Z" /><path d="M8 20h8" /></svg>
+          <span>体験レッスン</span>
+        </Link>
         <span className="program-mobile-cta__menu-slot" aria-hidden="true" />
-        <Link href="/booking" className="program-mobile-cta__link" onClick={() => setIsMenuOpen(false)}>WEB予約</Link>
+        <Link href="/booking" className="program-mobile-cta__link" onClick={() => setIsMenuOpen(false)}>
+          {/* calendar with a check */}
+          <svg className="program-mobile-cta__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" /><path d="M4 10h16" /><path d="M8.5 3.5v4M15.5 3.5v4" /><path d="m9.5 15 1.8 1.8 3.4-3.6" /></svg>
+          <span>WEB予約</span>
+        </Link>
         <MobileMenuButton placement="program-bar" open={isMenuOpen} onToggle={() => setIsMenuOpen((open) => !open)} controls="public-mobile-drawer" buttonRef={menuButtonRef} />
       </nav>
 
