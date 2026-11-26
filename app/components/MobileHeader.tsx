@@ -197,7 +197,7 @@ export default function MobileHeader({ force = false }: { force?: boolean }) {
 
       {/* Mobile bottom bar on every page with this header (public pages, booking, my page, visitor):
           体験レッスン | MENU | WEB予約. Styles: .program-mobile-cta in app/globals.css. */}
-      <nav className={`program-mobile-cta lg:hidden${isMenuOpen ? ' is-menu-open' : ''}`} aria-label="固定メニュー（体験レッスン・WEB予約）">
+      <nav className={`program-mobile-cta lg:hidden${isMenuOpen ? ' is-menu-open' : ''}`} data-layout="row" aria-label="固定メニュー（体験レッスン・WEB予約）">
         <Link href="/#trial" className="program-mobile-cta__link" onClick={() => setIsMenuOpen(false)}>
           {/* sprout: the first step */}
           <svg className="program-mobile-cta__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20v-8" /><path d="M12 12c0-3.6-2.6-6-6.5-6 0 3.6 2.6 6 6.5 6Z" /><path d="M12 14c0-3 2.2-5 5.5-5 0 3-2.2 5-5.5 5Z" /><path d="M8 20h8" /></svg>

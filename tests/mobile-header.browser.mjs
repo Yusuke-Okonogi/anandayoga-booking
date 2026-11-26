@@ -296,7 +296,8 @@ try {
 
     await check(`${width}px: menu drawer covers the header; MENU button stays above the drawer`, async () => {
       await goto('/');
-      await waitFor(`!!document.querySelector('.mobile-menu-fab')`);
+      // the header leaves 'loading' once React has hydrated it, so the tap is not lost before hydration
+      await waitFor(`!!document.querySelector('.mobile-menu-fab') && document.querySelector('[data-global-mobile-header]')?.dataset.accountState !== 'loading'`);
       await evaluate(`document.querySelector('.mobile-menu-fab').click()`); await sleep(350);
       const z = await evaluate(`(() => { const d = document.getElementById('public-mobile-drawer'); const f = document.querySelector('.mobile-menu-fab'); const h = document.querySelector('[data-global-mobile-header]').getBoundingClientRect(); const hit = document.elementFromPoint(20, h.top + 20); return { drawerVisible: getComputedStyle(d).visibility === 'visible', topHitInDrawer: d.contains(hit), fabZ: +getComputedStyle(f).zIndex, drawerZ: +getComputedStyle(d).zIndex }; })()`);
       assert.ok(z.drawerVisible && z.topHitInDrawer && z.fabZ > z.drawerZ, JSON.stringify(z));

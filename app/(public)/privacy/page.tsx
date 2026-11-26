@@ -5,7 +5,7 @@ import Link from 'next/link';
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen bg-[#F7F5F0] py-12 px-4 sm:px-6 lg:px-8 font-sans text-stone-700">
+    <div className="min-h-screen bg-[#F7F5F0] pt-12 pb-28 lg:pb-12 px-4 sm:px-6 lg:px-8 font-sans text-stone-700">
       <div className="max-w-3xl mx-auto bg-white p-8 md:p-12 rounded-3xl shadow-sm border border-stone-200">
         
         {/* ヘッダー部分 */}
