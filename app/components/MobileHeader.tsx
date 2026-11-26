@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
 import { usePathname } from 'next/navigation';
 import { authHeaders } from '@/lib/client/auth-fetch';
@@ -136,7 +137,7 @@ export default function MobileHeader({ force = false }: { force?: boolean }) {
       {/* トップヘッダー（スマホ・タブレットで画面上部に追従。PCでは非表示） */}
       <header data-global-mobile-header data-account-state={status === 'loading' ? 'loading' : user ? 'signed-in' : 'signed-out'} className="mobile-sticky-header lg:hidden flex items-center justify-between gap-3">
         <Link href="/" className="shrink-0" aria-label="Ananda Yoga ホーム">
-          <img src="/img/logo.png" alt="Ananda Yoga" className="h-6 w-auto" />
+          <Image src="/img/logo.png" alt="Ananda Yoga" width={154} height={24} className="h-6 w-auto" />
         </Link>
         <MobileAccountStatus status={status} signedIn={Boolean(user)} name={profile?.display_name ?? null} />
       </header>
@@ -187,8 +188,8 @@ export default function MobileHeader({ force = false }: { force?: boolean }) {
           </div>
 
           <div className="mt-auto pt-12 flex justify-center gap-4 opacity-30 grayscale scale-90">
-            <img src="/img/rys200.png" alt="" className="h-6" />
-            <img src="/img/yoga_alliance.png" alt="" className="h-6" />
+            <Image src="/img/rys200.png" alt="" width={24} height={24} className="h-6 w-auto" />
+            <Image src="/img/yoga_alliance.png" alt="" width={52} height={24} className="h-6 w-auto" />
           </div>
           <p className="text-center text-[9px] text-stone-400 mt-4 tracking-[0.2em] font-medium uppercase">© 2026 ANANDA YOGA</p>
         </div>

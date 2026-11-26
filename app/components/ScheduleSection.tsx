@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import ModalPortal from './ModalPortal';
+import CmsImage from './CmsImage';
 
 // ニュース型定義
 export type News = {
@@ -10,6 +11,8 @@ export type News = {
   publishedAt: string;
   thumbnail?: {
     url: string;
+    width?: number;
+    height?: number;
   };
   content?: string;
 };
@@ -52,10 +55,14 @@ export default function ScheduleSection({ schedules, isCompact = false }: Props)
               >
                 <div className="w-full bg-stone-100 border border-stone-200 rounded-xl overflow-hidden relative shadow-sm hover:shadow-md transition">
                   {item.thumbnail ? (
-                    <img 
-                      src={item.thumbnail.url} 
-                      alt={item.title} 
-                      className="w-full h-auto block" 
+                    <CmsImage
+                      src={item.thumbnail.url}
+                      alt={item.title}
+                      width={item.thumbnail.width}
+                      height={item.thumbnail.height}
+                      widths={[240, 480, 720, 960, 1200]}
+                      sizes={isCompact ? '(max-width: 480px) 50vw, 240px' : '(max-width: 480px) 100vw, 448px'}
+                      className="w-full h-auto block"
                     />
                   ) : (
                     <div className="aspect-square w-full flex items-center justify-center text-stone-400 text-[10px]">
@@ -102,10 +109,15 @@ export default function ScheduleSection({ schedules, isCompact = false }: Props)
               {/* コンテンツエリア */}
               <div className="overflow-y-auto flex-1 overscroll-contain bg-white">
                 {selectedSchedule.thumbnail ? (
-                  <img 
-                    src={selectedSchedule.thumbnail.url} 
-                    alt={selectedSchedule.title} 
-                    className="w-full h-auto block" 
+                  <CmsImage
+                    src={selectedSchedule.thumbnail.url}
+                    alt={selectedSchedule.title}
+                    width={selectedSchedule.thumbnail.width}
+                    height={selectedSchedule.thumbnail.height}
+                    widths={[480, 720, 960, 1200, 1600]}
+                    sizes="(max-width: 480px) 100vw, 480px"
+                    eager
+                    className="w-full h-auto block"
                   />
                 ) : (
                   <div className="py-20 text-center text-stone-400">画像がありません</div>

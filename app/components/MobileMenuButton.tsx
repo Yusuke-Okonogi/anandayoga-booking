@@ -1,6 +1,7 @@
 'use client';
 
 import type { RefObject } from 'react';
+import Image from 'next/image';
 
 type MobileMenuButtonProps = {
   open: boolean;
@@ -38,7 +39,7 @@ export function MobileMenuButton({ open, onToggle, controls, buttonRef, placemen
         {open ? (
           <span className="text-xl leading-none" aria-hidden="true">×</span>
         ) : (
-          <img src="/img/icon.png" alt="" className="h-7 w-7 object-contain" />
+          <Image src="/img/icon.png" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
         )}
         <span className="mt-0.5 text-[8px] font-black tracking-wide">{open ? 'CLOSE' : 'MENU'}</span>
       </button>

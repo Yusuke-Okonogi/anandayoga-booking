@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import ModalPortal from './ModalPortal';
+import CmsImage from './CmsImage';
 
 // ▼▼▼ Swiper関連 ▼▼▼
 import { Swiper, SwiperSlide } from 'swiper/react';
@@ -18,6 +19,8 @@ export type News = {
   publishedAt: string;
   thumbnail?: {
     url: string;
+    width?: number;
+    height?: number;
   };
   content?: string;
 };
@@ -78,9 +81,13 @@ export default function NewsSection({ newsList }: Props) {
                  >
                     <div className="aspect-square bg-stone-50 mb-3 rounded-lg overflow-hidden relative flex items-center justify-center">
                       {news.thumbnail ? (
-                        <img 
-                          src={news.thumbnail.url} 
-                          alt={news.title} 
+                        <CmsImage
+                          src={news.thumbnail.url}
+                          alt={news.title}
+                          width={news.thumbnail.width}
+                          height={news.thumbnail.height}
+                          widths={[240, 480, 720]}
+                          sizes="216px"
                           className="object-contain w-full h-full"
                         />
                       ) : (
@@ -164,9 +171,14 @@ export default function NewsSection({ newsList }: Props) {
                   </h3>
                   {selectedNews.thumbnail && (
                     <div className="w-full mb-6 rounded-xl overflow-hidden border border-stone-100 shadow-sm">
-                      <img 
-                        src={selectedNews.thumbnail.url} 
-                        alt={selectedNews.title} 
+                      <CmsImage
+                        src={selectedNews.thumbnail.url}
+                        alt={selectedNews.title}
+                        width={selectedNews.thumbnail.width}
+                        height={selectedNews.thumbnail.height}
+                        widths={[480, 720, 960, 1200]}
+                        sizes="(max-width: 480px) 100vw, 480px"
+                        eager
                         className="w-full h-auto max-h-[300px] object-contain bg-stone-50"
                       />
                     </div>

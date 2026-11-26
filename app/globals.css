@@ -93,3 +93,23 @@ body {
 
   html.admin-session-active { --mobile-header-offset: calc(100px + env(safe-area-inset-top)); }
 }
+
+/* Full-page background photo of the top page and /program (scripts/images/build-backgrounds.mjs).
+   AVIF / WebP with a JPEG fallback; browsers without image-set() keep the first declaration.
+   At <= 480px the 480px content column covers the whole screen, so the photo is not loaded. */
+.site-bg {
+  background-color: #333;
+  background-image: url("/img/opt/bg_main2-1920.jpg");
+  background-image: image-set(
+    url("/img/opt/bg_main2-1920.avif") type("image/avif"),
+    url("/img/opt/bg_main2-1920.webp") type("image/webp"),
+    url("/img/opt/bg_main2-1920.jpg") type("image/jpeg")
+  );
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+@media (max-width: 480px) {
+  .site-bg { background-image: none; }
+}

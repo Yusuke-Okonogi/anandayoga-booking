@@ -26,6 +26,17 @@ const legacyRedirects = [
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
 
+  // next/image (local files in /public only; microCMS images are resized on the
+  // microCMS CDN, Instagram images are not proxied). The content column is at most
+  // 480 CSS px, so 1200 px covers a 3x phone; fewer widths = fewer transformations
+  // (Vercel Image Optimization usage) and a long cache for the unchanged files.
+  images: {
+    formats: ['image/avif', 'image/webp'],
+    deviceSizes: [640, 750, 828, 1080, 1200],
+    imageSizes: [32, 48, 64, 96, 128, 256, 384],
+    minimumCacheTTL: 2678400, // 31 days
+  },
+
   // Render <title>/<meta>/OGP in <head> for every client, not streamed after the
   // body: LINE / Facebook / X scrapers that do not run JavaScript must see them.
   htmlLimitedBots: /.*/,

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -203,11 +204,11 @@ export default function Header() {
             {/* ロゴエリア */}
             <div className="flex items-center gap-4 h-full overflow-hidden">
               <Link href="/" onClick={closeMenu} className="flex items-center h-full hover:opacity-80 transition shrink-0">
-                <img src="/img/logo.png" alt="Anandayoga" className="h-7 w-auto object-contain" />
+                <Image src="/img/logo.png" alt="Anandayoga" width={180} height={28} className="h-7 w-auto object-contain" />
               </Link>
               <div className="flex items-center gap-2 shrink-0 border-l border-stone-200 pl-4">
-                 <img src="/img/rys200.png" alt="RYS200" className="h-8 w-auto object-contain" />
-                 <img src="/img/yoga_alliance.png" alt="Yoga Alliance" className="h-8 w-auto object-contain" />
+                 <Image src="/img/rys200.png" alt="RYS200" width={32} height={32} className="h-8 w-auto object-contain" />
+                 <Image src="/img/yoga_alliance.png" alt="Yoga Alliance" width={69} height={32} className="h-8 w-auto object-contain" />
               </div>
             </div>
 
@@ -279,7 +280,7 @@ export default function Header() {
           </>
         ) : (
           <>
-             <img src="/img/icon.png" alt="" className="w-9 h-9 object-contain" />
+             <Image src="/img/icon.png" alt="" width={36} height={36} className="w-9 h-9 object-contain" />
              <span className="text-[9px] font-bold text-[#EEA51A] tracking-widest">MENU</span>
           </>
         )}

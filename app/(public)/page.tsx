@@ -1,4 +1,21 @@
 import Link from 'next/link';
+import Image from 'next/image';
+// Static imports give next/image the intrinsic size (no layout shift) and let it
+// serve AVIF / WebP in the width that is actually shown.
+import bnrProgram from '@/public/img/bnr_program2027.jpg';
+import bgAbout from '@/public/img/bg_about.jpg';
+import parking from '@/public/img/parking.png';
+import accessGuideTop from '@/public/img/access_guide_top.jpg';
+import accessStep1 from '@/public/img/access_step1.jpg';
+import accessStep2 from '@/public/img/access_step2.jpg';
+import accessStep3 from '@/public/img/access_step3.jpg';
+import accessStep4 from '@/public/img/access_step4.jpg';
+import instructor01 from '@/public/img/instructor01.jpg';
+import instructor02 from '@/public/img/instructor02.jpg';
+import instructor03 from '@/public/img/instructor03.jpg';
+import ryt200 from '@/public/img/ryt200.png';
+import eRyt500 from '@/public/img/e-ryt500.png';
+import bgHistory from '@/public/img/bg-history.jpg';
 import NewsSection, { News } from '../components/NewsSection';
 import ScheduleSection from '../components/ScheduleSection';
 import { HashAnchorScroller } from '../components/HashAnchorScroller';
@@ -101,7 +118,7 @@ export default async function HomePage() {
   
   return (
     // ▼ ページ全体を包むコンテナ
-    <div className="min-h-screen w-full bg-[#333] relative bg-[url('/img/bg_main2.jpg')] bg-fixed bg-center bg-cover">
+    <div className="min-h-screen w-full relative site-bg">
       <HashAnchorScroller />
       <JsonLd data={homeStructuredData()} />
       
@@ -112,10 +129,13 @@ export default async function HomePage() {
         {/* メインビジュアルエリア */}
         <div className="w-full">
           <Link href="/program" className="block w-full">
-             <img 
-               src="/img/bnr_program2027.jpg" 
-               alt="養成講座" 
-               className="w-full h-auto object-cover max-w-5xl mx-auto shadow-lg" 
+             {/* FV: the only image loaded with high priority (preloaded in <head>) */}
+             <Image
+               src={bnrProgram}
+               alt="養成講座"
+               preload
+               sizes="(max-width: 480px) 100vw, 480px"
+               className="w-full h-auto object-cover max-w-5xl mx-auto shadow-lg"
              />
           </Link>
         </div>
@@ -143,10 +163,12 @@ export default async function HomePage() {
 
         {/* About Section */}
         <section className="relative h-[500px] flex items-center justify-center text-left px-6">
-            <img 
-              src="/img/bg_about.jpg" 
-              className="absolute inset-0 w-full h-full object-cover" 
-              alt="About Background" 
+            <Image
+              src={bgAbout}
+              fill
+              sizes="(max-width: 480px) 100vw, 480px"
+              className="object-cover"
+              alt="About Background"
             />
           <div className="relative z-10 text-white py-10">
               <h2 className="text-xl sm:text-2xl font-bold mb-8 leading-relaxed drop-shadow-md">
@@ -181,9 +203,12 @@ export default async function HomePage() {
                   rel="noopener noreferrer"
                   className="aspect-square relative overflow-hidden group bg-stone-200"
                 >
-                  <img 
-                    src={media.media_type === 'VIDEO' ? media.thumbnail_url : media.media_url} 
-                    alt="Instagram post" 
+                  {/* eslint-disable-next-line @next/next/no-img-element -- Instagram CDN URLs expire; not proxied through next/image */}
+                  <img
+                    src={media.media_type === 'VIDEO' ? media.thumbnail_url : media.media_url}
+                    alt="Instagram post"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover transition duration-300 group-hover:scale-110"
                   />
                   {/* 動画アイコン表示（任意） */}
@@ -437,7 +462,7 @@ export default async function HomePage() {
                 ></iframe>
               </div>
               <div className="text-left flex flex-col items-start gap-4">
-                  <img src="/logo.png" className="w-32 object-contain" alt="Logo"/>
+                  <Image src="/logo.png" width={128} height={20} className="w-32 h-auto object-contain" alt="Logo"/>
                   <p className="text-sm leading-relaxed font-bold text-stone-600">
                     〒371-0831<br />
                     群馬県前橋市小相木町327 タカゼンビル2階<br />
@@ -449,7 +474,7 @@ export default async function HomePage() {
             {/* 駐車場 */}
             <div className="bg-white px-8 py-2 rounded-full border border-stone-800 inline-block mb-6 text-sm font-bold tracking-widest">駐車場</div>
             <div className="bg-white p-6 max-w-xs mx-auto shadow-sm mb-12">
-               <img src="/img/parking.png" className="w-full h-auto mb-2" alt="Parking"/>
+               <Image src={parking} sizes="272px" className="w-full h-auto mb-2" alt="Parking"/>
                <p className="text-xs font-bold text-stone-600"><span className="text-[#EEA51A]">■</span>の駐車場（10番～14番）をご利用いただけます。</p>
             </div>
 
@@ -458,16 +483,16 @@ export default async function HomePage() {
             
             {/* 建物外観 */}
             <div className="w-full max-w-md mx-auto mb-12">
-               <img src="/img/access_guide_top.jpg" alt="外観" className="w-full h-auto rounded-lg shadow-sm" />
+               <Image src={accessGuideTop} sizes="(max-width: 480px) calc(100vw - 32px), 448px" alt="外観" className="w-full h-auto rounded-lg shadow-sm" />
             </div>
 
             {/* ステップ案内 */}
             <div className="max-w-xs mx-auto space-y-12">
                {[
-                 { num: '01', text: 'こちらの窓の部屋が\nスタジオです', img: '/img/access_step1.jpg' },
-                 { num: '02', text: 'こちらの入口から中に入って、\n階段で2階に上がります', img: '/img/access_step2.jpg' },
-                 { num: '03', text: '2階のこちらのドアが\nスタジオ入口です', img: '/img/access_step3.jpg' },
-                 { num: '04', text: 'マットを敷いて\nヨガを始めましょう', img: '/img/access_step4.jpg' },
+                 { num: '01', text: 'こちらの窓の部屋が\nスタジオです', img: accessStep1 },
+                 { num: '02', text: 'こちらの入口から中に入って、\n階段で2階に上がります', img: accessStep2 },
+                 { num: '03', text: '2階のこちらのドアが\nスタジオ入口です', img: accessStep3 },
+                 { num: '04', text: 'マットを敷いて\nヨガを始めましょう', img: accessStep4 },
                ].map((step, i) => (
                  <div key={i} className="relative pt-8">
                    {/* 吹き出し部分 */}
@@ -483,11 +508,13 @@ export default async function HomePage() {
                    </div>
                    
                    {/* 画像部分 */}
-                   <div className="rounded-2xl overflow-hidden shadow-sm border-4 border-white mt-4 bg-stone-200 aspect-[4/3]">
-                      <img 
-                        src={step.img} 
+                   <div className="relative rounded-2xl overflow-hidden shadow-sm border-4 border-white mt-4 bg-stone-200 aspect-[4/3]">
+                      <Image
+                        src={step.img}
                         alt={`Step ${step.num}`}
-                        className="w-full h-full object-cover"
+                        fill
+                        sizes="312px"
+                        className="object-cover"
                       />
                    </div>
                  </div>
@@ -507,10 +534,11 @@ export default async function HomePage() {
             
             {/* 1. プロフィール写真 */}
             <div className="mb-8 max-w-[320px] mx-auto">
-               <img 
-                 src="/img/instructor01.jpg" 
-                 alt="小林哲朗" 
-                 className="w-full h-auto object-cover rounded-2xl shadow-lg" 
+               <Image
+                 src={instructor01}
+                 alt="小林哲朗"
+                 sizes="320px"
+                 className="w-full h-auto object-cover rounded-2xl shadow-lg"
                />
             </div>
 
@@ -525,16 +553,18 @@ export default async function HomePage() {
             {/* 3. バッジ */}
             <div className="flex justify-center gap-3 mb-10">
                <div className="w-25 h-25">
-                  <img 
-                    src="/img/ryt200.png" 
+                  <Image
+                    src={ryt200}
                     alt="RYT200"
+                    sizes="100px"
                     className="w-full h-full object-contain drop-shadow-sm"
                   />
                </div>
                <div className="w-25 h-25">
-                  <img 
-                    src="/img/e-ryt500.png" 
+                  <Image
+                    src={eRyt500}
                     alt="E-RYT500"
+                    sizes="100px"
                     className="w-full h-full object-contain drop-shadow-sm"
                   />
                </div>
@@ -577,7 +607,7 @@ export default async function HomePage() {
 
             {/* 5. クラス風景写真 */}
             <div className="mb-6">
-               <img src="/img/instructor02.jpg" alt="Lesson" className="w-full h-auto object-cover" />
+               <Image src={instructor02} sizes="(max-width: 480px) calc(100vw - 32px), 448px" alt="Lesson" className="w-full h-auto object-cover" />
             </div>
 
             {/* 6. 紹介文 (前半) */}
@@ -589,17 +619,19 @@ export default async function HomePage() {
 
             {/* 7. 指導風景写真 */}
             <div className="mb-10">
-               <img src="/img/instructor03.jpg" alt="Teaching" className="w-full h-auto object-cover" />
+               <Image src={instructor03} sizes="(max-width: 480px) calc(100vw - 32px), 448px" alt="Teaching" className="w-full h-auto object-cover" />
             </div>
 
             {/* 8. 紹介文 (後半・ヒストリー) */}
             <div className="relative w-full rounded-xl overflow-hidden shadow-sm">
                {/* 背景画像 */}
                <div className="absolute inset-0">
-                  <img 
-                    src="/img/bg-history.jpg" 
-                    alt="Background" 
-                    className="w-full h-full object-cover" 
+                  <Image
+                    src={bgHistory}
+                    alt="Background"
+                    fill
+                    sizes="(max-width: 480px) calc(100vw - 32px), 448px"
+                    className="object-cover"
                   />
                </div>
 

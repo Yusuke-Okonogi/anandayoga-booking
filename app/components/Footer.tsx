@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 
 export default function Footer() {
   const pathname = usePathname();
@@ -20,7 +21,7 @@ export default function Footer() {
     <div className="w-full max-w-[480px] mx-auto bg-white relative z-10 shadow-sm">
       <footer className="bg-[#EEA51A] text-white py-12 text-center pb-28">
          <div className="flex justify-center items-center gap-2 mb-4">
-            <img src="/logo.png" className="h-8 brightness-0 invert" alt="Logo"/>
+            <Image src="/logo.png" width={205} height={32} className="h-8 w-auto brightness-0 invert" alt="Logo"/>
          </div>
          <div className="flex justify-center gap-4 mb-8">
             <a 
@@ -29,10 +30,12 @@ export default function Footer() {
               rel="noopener noreferrer"
               className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/30 transition cursor-pointer p-2"
             >
-               <img 
-                 src="/img/icon_facebook.png" 
-                 alt="Facebook" 
-                 className="w-full h-full object-contain" 
+               <Image
+                 src="/img/icon_facebook.png"
+                 alt="Facebook"
+                 width={24}
+                 height={24}
+                 className="w-full h-full object-contain"
                />
             </a>
 
@@ -42,10 +45,12 @@ export default function Footer() {
               rel="noopener noreferrer" 
               className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/30 transition cursor-pointer p-2"
             >
-               <img 
-                 src="/img/icon_instagram.png" 
-                 alt="Instagram" 
-                 className="w-full h-full object-contain" 
+               <Image
+                 src="/img/icon_instagram.png"
+                 alt="Instagram"
+                 width={24}
+                 height={24}
+                 className="w-full h-full object-contain"
                />
             </a>
          </div>

@@ -181,7 +181,17 @@
    every width. `body` + !important beats the generated rule that hides the
    background below 768px. ---- */
 body #ryt200-content-wrapper {
-  background: #333 url("/img/bg_main2.jpg") center / cover no-repeat fixed !important;
+  background: #333 url("/img/opt/bg_main2-1920.jpg") center / cover no-repeat fixed !important;
+  /* same lightweight files as .site-bg in app/globals.css */
+  background-image: image-set(
+    url("/img/opt/bg_main2-1920.avif") type("image/avif"),
+    url("/img/opt/bg_main2-1920.webp") type("image/webp"),
+    url("/img/opt/bg_main2-1920.jpg") type("image/jpeg")
+  ) !important;
+}
+@media (max-width: 480px) {
+  /* the 480px column covers the screen: do not download the photo */
+  body #ryt200-content-wrapper { background-image: none !important; }
 }
 
 /* ---- price box: one centred block

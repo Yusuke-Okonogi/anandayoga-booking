@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -94,9 +95,9 @@ export default function Sidebar({ force = false }: { force?: boolean }) {
             }
           }}>
             <div className="grid grid-cols-[3fr_1fr_1fr] items-center gap-2 w-full">
-              <img src="/img/logo.png" alt="Ananda Yoga" className="w-full h-[34px] object-contain object-left" />
-              <img src="/img/rys200.png" alt="RYS200" className="w-full h-[34px] object-contain" />
-              <img src="/img/yoga_alliance.png" alt="Yoga Alliance" className="w-full h-[34px] object-contain" />
+              <Image src="/img/logo.png" alt="Ananda Yoga" width={218} height={34} sizes="218px" className="w-full h-[34px] object-contain object-left" />
+              <Image src="/img/rys200.png" alt="RYS200" width={34} height={34} className="w-full h-[34px] object-contain" />
+              <Image src="/img/yoga_alliance.png" alt="Yoga Alliance" width={74} height={34} className="w-full h-[34px] object-contain" />
             </div>
           </Link>
         </div>
