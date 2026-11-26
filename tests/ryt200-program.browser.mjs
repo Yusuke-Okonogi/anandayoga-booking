@@ -112,12 +112,18 @@ try {
       assert.equal(local.width, live.width, `LP width ${local.width} vs ${live.width}`);
       assert.equal(local.items.length, live.items.length, 'element count differs');
       const diffs = [];
+      // Intentional deviation (owner request 2026-11-26): the price box was re-balanced in
+      // ryt200-chrome.css, so its own size (and the hero that contains it) may differ by that
+      // amount. Text, fonts and colours are still compared below.
+      const priceIdx = live.items.findIndex((item) => item.cls === 'price-box');
+      const priceDelta = priceIdx >= 0 && local.items[priceIdx]?.cls === 'price-box' ? local.items[priceIdx].h - live.items[priceIdx].h : 0;
       for (let k = 0; k < live.items.length; k++) {
         const a = live.items[k]; const b = local.items[k];
         if (a.cls !== b.cls) { diffs.push(`#${k} class ${a.cls} vs ${b.cls}`); continue; }
+        const redesigned = a.cls.startsWith('price-box');
         // the hero keeps the old fixed header height as padding on the PHP page; the app header is in the flow instead
-        const heroAllowance = a.cls === 'hero' ? Math.round(live.heroPad - local.heroPad) : 0;
-        if (Math.abs(a.w - b.w) > 2 || Math.abs(a.h - heroAllowance - b.h) > 3) diffs.push(`${a.cls} size ${a.w}x${a.h} vs ${b.w}x${b.h}`);
+        const heroAllowance = a.cls === 'hero' ? Math.round(live.heroPad - local.heroPad) - priceDelta : 0;
+        if (!redesigned && (Math.abs(a.w - b.w) > 2 || Math.abs(a.h - heroAllowance - b.h) > 3)) diffs.push(`${a.cls} size ${a.w}x${a.h} vs ${b.w}x${b.h}`);
         if (a.fs !== b.fs) diffs.push(`${a.cls} font-size ${a.fs} vs ${b.fs}`);
         if (a.ff !== b.ff) diffs.push(`${a.cls} font ${a.ff} vs ${b.ff}`);
         if (a.color !== b.color) diffs.push(`${a.cls} colour ${a.color} vs ${b.color}`);

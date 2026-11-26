@@ -175,3 +175,82 @@
 @media (min-width: 1024px) {
   .program-mobile-cta { display: none; }
 }
+
+/* ---- page background: same as the top page (app/(public)/page.tsx:
+   bg-[#333] bg-[url('/img/bg_main2.jpg')] bg-fixed bg-center bg-cover), at
+   every width. `body` + !important beats the generated rule that hides the
+   background below 768px. ---- */
+body #ryt200-content-wrapper {
+  background: #333 url("/img/bg_main2.jpg") center / cover no-repeat fixed !important;
+}
+
+/* ---- price box: one centred block
+     [受講特典 image]
+     (受講料)  税抜  ￥438,000
+                    （税込￥481,800）
+   The row <div> becomes `display: contents`, so the circle, 税抜, the price
+   and the tax-included line share one grid and the tax line sits right under
+   the price (the generated CSS spread them over a 1fr column instead).
+   Two ids outrank every generated .price-box rule, including the media queries. ---- */
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto 1fr; /* fr edges: the spanning image does not widen the inner columns */
+  align-items: center;
+  column-gap: 12px;
+  padding: 14px 16px 16px;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box > div { display: contents; }
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box__bonus {
+  grid-column: 1 / -1;
+  width: min(100%, 300px); /* as on the PHP page; wider would reach the fixed side buttons on phones */
+  margin: 0 auto 10px;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box span {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  width: 60px;
+  height: 60px;
+  font-size: 13px;
+  line-height: 1;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box small {
+  grid-column: 3;
+  grid-row: 2;
+  align-self: end;
+  margin-bottom: .45em;
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box strong {
+  grid-column: 4;
+  grid-row: 2;
+  justify-self: center;
+  font-size: 44px;
+  line-height: 1.1;
+  letter-spacing: -.02em;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box > b {
+  grid-column: 4;
+  grid-row: 3;
+  display: block;
+  width: auto;
+  margin: 2px 0 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+}
+@media (max-width: 429px) {
+  #ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box { column-gap: 8px; padding: 12px 10px 14px; }
+  #ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box span { width: 50px; height: 50px; font-size: 11px; }
+  #ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box small { font-size: 12px; }
+  #ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box strong { font-size: 36px; }
+  #ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box > b { font-size: 13px; }
+}
+@media (max-width: 359px) {
+  #ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box { column-gap: 6px; }
+  #ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box span { width: 44px; height: 44px; font-size: 10px; }
+  #ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box strong { font-size: 32px; }
+}
