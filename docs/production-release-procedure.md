@@ -172,33 +172,42 @@ icacls "C:\Users\okono\anandayoga-verify" /remove:g "LAPTOP-HNLF54H7\CodexSandbo
 | Googleカレンダー同期 | 管理画面の同期ボタン（1回） | カレンダーは読むだけ。`lessons` が更新される。**Google で明示的に削除された予定は「開催中止」になる**（今後のレッスンの予約は0件なので、予約者への影響はない）。同期の前後で、今後のレッスンの件数と中止の件数を記録する |
 | 開催中止の確認（§6.3） | 本番の Google カレンダーにテスト用の予定を作って消す | **本番カレンダーを変更するため、今回は行わない**（オーナーが別に承認した場合だけ） |
 
-### 0.4 再開手順（2026-11-26 夕方〜）：main は更新済み、DB は未適用
+### 0.4 再開手順（2026-11-26 夜に見直し）：main は更新済み、DB は未適用
 
 **この節の手順が、下の「当日」の表の R-3〜R-8 に優先します。R-4 の git 操作（merge・push）は実行しません。**
 
-**前提（2026-11-26 16:30 時点）**
+**Redeploy の対象（S-4・S-8）は、「その時点の Current＝最新の Git 由来 Production デプロイ」です。** 2026-11-26 夜の時点では `5e0042c`（GitHub `main`）。
+
+- 古いコミット（`5f8896d`、`e993bd9` など）は Redeploy しません。本番の画像最適化と固定フッター（`19eb277`・`d3c27e6`・`5e0042c`）が消えます。
+- S-1 の前にUIの改修が本番に出た場合は、その新しいデプロイが対象になります。**S-2 の直前に Current のコミットを記録し、S-4・S-8 でそれと同じであることを確かめます。** S-3〜S-10 の間は、UIを含め `main` への push・デプロイをしません（作業中に Current が変わると、Redeploy の対象がずれるため）。
+
+**前提（2026-11-26 21:47 JST 時点）**
 
 | 項目 | 状態 | 確認 |
 |---|---|---|
-| GitHub `main` / Vercel Production | `5f8896d`（リリースAのコード＋画像最適化。Git 経由のデプロイ、Ready） | GitHub のデプロイ記録（Production・success）、公開 URL |
-| `MAINTENANCE_MODE` | `off`（受付中） | `/api/maintenance` |
-| 本番DB | 必要な6関数がすべて `false`（オーナー、SQL Editor）。この PC の適用ツールの出力は 14:22 の Precheck だけで、Apply（R-6）は未実施 | オーナー、出力フォルダ |
+| GitHub `main` / Vercel Production | `5e0042c`（リリースAのコード＋画像最適化＋固定フッター）。Git 経由のデプロイ（2026-11-26 21:30 JST、success） | GitHub のデプロイ記録、公開 URL |
+| 作業フォルダ | `C:\dev\anandayoga-app`・`C:\dev\anandayoga-release`（`main`）とも未コミットの変更なし。`anandayoga-release` の `main` は `5e0042c` に fast-forward 済み（push なし） | Claude（`git status`） |
+| `MAINTENANCE_MODE` | 未登録（＝`off`、受付中） | `/api/maintenance` |
+| 本番DB | 必要な6関数がすべて `false`（オーナー、SQL Editor）。この PC の適用ツールの出力は `20261126-142259-precheck` だけで、Apply（S-6）は未実施 | オーナー、出力フォルダ |
 | アプリの状態 | `/api/lessons` は旧DB用の問い合わせで応答（`server_now` が `…Z`、`booking_deadline` なし）。**予約・キャンセルは失敗する状態** | 公開 API |
-| 今後のレッスン | 8件、予約0件 | 公開 API |
-| バンドルとツール | バンドル `fdd2e210…63ac7f12cd`、ツール5つのハッシュが §2 と一致（`C:\dev\anandayoga-app` と `C:\dev\anandayoga-release` の両方） | Claude |
+| ビジター予約 | `/api/visitor/verification` が DB に触れる前に 503（`VISITOR_CODE_SECRET` が Production にない、または32文字未満）。DB 適用後も、この変数を入れるまでビジター予約は使えない | 公開 API（空のリクエスト1回） |
+| 今後のレッスン | 8件（11/30〜12/05）、予約0件 | 公開 API |
+| バンドルとツール | バンドル `fdd2e210…63ac7f12cd`、migration 7本、ツール5つ＋`Invoke-ProdRelease.ps1` のハッシュが §2 と一致（両方の作業フォルダ）。`e993bd9` 以降、`supabase/`・`scripts/release/` の変更なし | Claude |
 | PostgREST | Unhealthy（§0.3 の例外。中断条件つき） | オーナー |
+| Spend Cap / PITR | Spend Cap 有効、PITR 無効（§7-15・16） | オーナー |
 
 **P-1〜P-3 で未確認の項目**（R-2 の前にオーナーが画面で確認する。どれかが条件を満たさなければ中止）
 
 | # | 項目 | 条件 |
 |---|---|---|
 | P-1 | Database → Backups：最新の日次バックアップ | 24時間以内（11/26 04:48 JST を確認済み。当日に再確認） |
-| P-1 | Database → Backups → Point in time | 有無を記録する（どちらでも進めてよい） |
-| P-1 | Organization → Billing / Usage | 「Restricted」や猶予期間のバナーがない（使用量の警告は了承済み） |
+| P-1 | Database → Backups → Point in time | **無効**（2026-11-26 記録済み）。戻せるのは最新の日次バックアップの時点まで（§7-16） |
+| P-1 | Organization → Billing / Usage | 「Restricted」や猶予期間のバナーがない（使用量の警告は了承済み）。Spend Cap は有効（§7-15） |
 | P-1 | Logs → PostgREST | `Failed to load the schema cache`・接続エラーがない |
-| P-2 | Vercel → Settings → Environment Variables（値は表示しない） | Production に §0「環境変数」の必須の変数がある。Preview に本番の `SUPABASE_SERVICE_ROLE_KEY` がない |
-| P-3 | Vercel → Settings → Environments → Production | Branch Tracking が `main`（`5f8896d` の push で Production にデプロイされたので、実質的に確認済み） |
-| P-3 | Deployments（Production）→ Current | `5f8896d`・Source が Git であること |
+| P-2 | Vercel → Settings → Environment Variables（値は表示しない） | Production に §0「環境変数」の必須の変数がある。**`VISITOR_CODE_SECRET` は未登録（S-3 で追加する）**。`SMTP_FROM` はコードで使っていないので不要 |
+| P-2 | 同上：`SUPABASE_SERVICE_ROLE_KEY` の対象環境 | 2026-11-26 は **All Environments**（Preview・Development にも本番のキー）。S-3 で **Production だけ**に絞る（§0「環境変数」） |
+| P-3 | Vercel → Settings → Environments → Production | Branch Tracking が `main`（push で Production にデプロイされているので、実質的に確認済み） |
+| P-3 | Deployments（Production）→ Current | **S-2 の直前に**コミット（2026-11-26 夜は `5e0042c`）と Source が Git であることを記録する |
 
 **手順**（★ は本番の変更。Claude は各工程の直前に案内し、結果を確認してから次に進む）
 
@@ -206,16 +215,16 @@ icacls "C:\Users\okono\anandayoga-verify" /remove:g "LAPTOP-HNLF54H7\CodexSandbo
 |---|---|---|---|
 | S-1 | 利用者とスタッフに案内する（§3.1 の条件1・3。スタッフには管理画面・同期・カレンダー編集の停止と、R-9 のテストメールのこと） | 済んだ | – |
 | S-2 | Precheck（読み取り）：`pwsh -File C:\dev\anandayoga-app\scripts\release\Invoke-ProdRelease.ps1 -Mode Precheck` | ハッシュ5つが §2 と一致、`RESULT: all 4 criteria passed`、目印 0/15、`booking window`（`lessons_future=8` 前後・`reservations_on_future_lessons=0`）、出力フォルダ名 | **中止**（何も変わっていない） |
-| S-3 ★ | Vercel → Settings → Environment Variables → **Production** に `MAINTENANCE_MODE` = `full` を追加して保存（Preview・Development には付けない） | 保存された | 中止するなら変数を削除する |
-| S-4 ★ | Vercel → Deployments → Current（`5f8896d`、Git）→ **Redeploy**（ブランチ・コミットは変えない）。**git の push はしない** | Ready。Current が `5f8896d` の新しいデプロイ | ビルドの失敗：本番は前のデプロイ（`off`）のまま、DB は未変更。原因を確認し、S-5 に進まない |
+| S-3 ★ | Vercel → Settings → Environment Variables（値はチャットに貼らない）：<br>① **Production** に `MAINTENANCE_MODE` = `full` を追加（Preview・Development には付けない）<br>② **Production** に `VISITOR_CODE_SECRET` を追加（自分の PowerShell で作った32バイトの乱数。下の「環境変数」の作り方。Sensitive にする）<br>③ `SUPABASE_SERVICE_ROLE_KEY` を編集し、対象を **Production だけ**にする（値は変えない）<br>②③は承認された場合だけ。どれも S-4 の Redeploy で1回に反映される | 保存された。① の値が `full` | 中止するなら ① を削除する（②③は残してよい。動いているデプロイには影響しない） |
+| S-4 ★ | Vercel → Deployments → **Current**（S-2 の直前に記録したコミット。2026-11-26 夜は `5e0042c`、Source が Git）→ **Redeploy**（ブランチ・コミットは変えない。「Use existing Build Cache」は外す）。**git の push はしない。`5f8896d` など古いデプロイは選ばない** | Ready。Current が**同じコミット**の新しいデプロイ。トップの画像が `/_next/image` 経由で、画面下に固定フッター（MENU 62px）がある（Claude が確認） | ビルドの失敗：本番は前のデプロイ（`off`）のまま、DB は未変更。原因を確認し、S-5 に進まない |
 | S-5 | メンテナンスの確認（Claude が公開 URL で確認） | `/api/maintenance` が `{"mode":"full",...}`、`/booking` がメンテナンス画面、トップにメンテナンスのバナー、`/api/lessons` が 503 | `full` にならなければ S-6 に進まない |
 | S-6 ★ | 適用：`pwsh -File C:\dev\anandayoga-app\scripts\release\Invoke-ProdRelease.ps1 -Mode Apply -ExpectedBundleSha256 fdd2e2102cd03c97d14fe04e0e96f45e9ca380c88c9e9c4b22803463ac7f12cd`（最後に `APPLY <project-ref>`） | `RELEASE APPLIED AND VERIFIED`。出力フォルダ名を控える | 自動で元に戻る。`full` のまま原因を調べる（§5） |
 | S-7 | (a) `-Mode Postcheck -BaselineDir <S-6 の出力フォルダ>`（読み取り）<br>(b) §4.1 の API 確認（anon キーだけ） | (a) 7項目すべて合格（指紋一致）<br>(b) `rpc/server_now` と `lessons?select=id,booking_deadline,cancel_deadline` がどちらも 200 | **中断**。`full` のまま（§5。スキーマの再読み込みはオーナーの承認が必要） |
-| S-8 ★ | `MAINTENANCE_MODE` を `off` にする（または削除）→ Deployments → Current → **Redeploy** | Ready。`/api/maintenance` が `off`、`/api/lessons` の `server_now` が `+00:00` で終わり、レッスンに `booking_deadline` がある（Claude が確認） | `full` に戻して Redeploy |
+| S-8 ★ | `MAINTENANCE_MODE` を `off` にする（または削除）→ Deployments → **Current**（S-4 のデプロイ。コミットは S-2 で記録したもの）→ **Redeploy** | Ready。`/api/maintenance` が `off`、`/api/lessons` の `server_now` が `+00:00` で終わり、レッスンに `booking_deadline` がある。画像最適化と固定フッターが残っている（Claude が確認） | `full` に戻して Redeploy |
 | S-9 | §6.3 の確認（§0.3 のテストデータの方針。Googleカレンダーの予定は作らない） | 記録する | `writes` または `full` に戻し、§3.1 の条件5 |
 | S-10 | 受付の再開を案内する | – | – |
 
-**戻し方の補足**：Instant Rollback は引き続き使いません。戻り先の候補に、`e993bd9`（画像最適化の前のリリースAのコード、Git）が加わりましたが、受付を止める・戻すのは `MAINTENANCE_MODE` と Redeploy で行います。データは §5.1 のとおりです。
+**戻し方の補足**：Instant Rollback は引き続き使いません。受付を止める・戻すのは `MAINTENANCE_MODE` と、**Current（同じコミット）の Redeploy** で行います。`e993bd9`・`5f8896d`・`19eb277` などの古い Git デプロイには戻しません（アプリのコードはリリースAと同じで、戻す利点がなく、画像最適化と固定フッターが消えます）。データは §5.1 のとおりです。
 
 ### 読み取りで確認した本番の状態（2026-11-25）
 
@@ -269,7 +278,7 @@ icacls "C:\Users\okono\anandayoga-verify" /remove:g "LAPTOP-HNLF54H7\CodexSandbo
 
 **当日**（作業時間の目安は45分。承認が必要な操作は ★）
 
-> **2026-11-26 夕方以降は §0.4 の S-1〜S-10 で行います。** main はすでに `5f8896d` に更新済みのため、R-4 の merge・push は実行しません。
+> **2026-11-26 夕方以降は §0.4 の S-1〜S-10 で行います。** main はすでにリリースAのコードを含む（2026-11-26 夜は `5e0042c`）ため、R-4 の merge・push は実行しません。
 
 | # | 操作 | 確認すること |
 |---|---|---|
@@ -291,11 +300,32 @@ icacls "C:\Users\okono\anandayoga-verify" /remove:g "LAPTOP-HNLF54H7\CodexSandbo
 | 必要 | 変数 |
 |---|---|
 | 必須 | `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`（`NEXT_PUBLIC_` を付けない）、`NEXT_PUBLIC_APP_URL`（`https://anandayoga-booking-2025.vercel.app`） |
-| 必須 | `VISITOR_CODE_SECRET`（32文字以上のランダム値。ないとビジター予約は 503） |
+| 必須 | `VISITOR_CODE_SECRET`（32文字以上のランダム値。ないとビジター予約は 503）。**2026-11-26 は未登録**（公開 API の 503 で確認） |
 | 必須 | `SMTP_HOST`、`SMTP_PORT`、`SMTP_USER`、`SMTP_PASS`、`ADMIN_EMAIL`（Xserver） |
 | 機能ごと | `GOOGLE_CALENDAR_API_KEY`、`GOOGLE_CALENDAR_ID`（同期）、`MICROCMS_API_KEY`（ニュース）、Instagram 関連 |
-| 当日だけ | `MAINTENANCE_MODE`：R-3 で `full`、R-8 で `off` または削除 |
+| 当日だけ | `MAINTENANCE_MODE`：R-3（S-3）で `full`、R-8（S-8）で `off` または削除 |
 | **設定しない** | `SMTP_TRANSPORT_MODE`、`DEV_ADMIN_*`、`DEV_MEMBER_*`、`DEV_SUPABASE_URL`、`GOOGLE_CALENDAR_API_BASE_URL` |
+| 不要 | `SMTP_FROM`（コードで使っていない。送信元は `SMTP_USER`。Xserver では認証ユーザーと送信元を同じにするのが安全なので、このままでよい） |
+
+**コードから確認した、未設定のときの動き**（2026-11-26）
+
+| 変数 | 読む場所 | 未設定・不正なとき |
+|---|---|---|
+| `VISITOR_CODE_SECRET` | `lib/server/visitor.ts`（32文字未満は無効） | ビジター予約の開始・確認・再送の3つの API が、DB に触れる前に 503。会員の予約には影響しない。値を変えると、発行済みの確認コード（10分程度で失効）が使えなくなるだけ |
+| `MAINTENANCE_MODE` | `lib/server/maintenance.ts`（リクエストごと） | 未設定・空・`off` は通常どおり。**知らない値は `full` 扱い**（安全側に止まる）。変更は Redeploy で反映 |
+| `SMTP_FROM` | なし | 影響なし |
+| `SUPABASE_SERVICE_ROLE_KEY` | `lib/server/supabase-admin.ts`（サーバーだけ） | 未設定だと管理 API・同期・ビジターの API がエラー。**Preview・Development に入っていると、どのブランチのプレビューでも本番DBを全権限で操作できる** |
+| `NEXT_PUBLIC_APP_URL` | `lib/server/visitor.ts` の `appUrl()` | 未設定だと、ビジターのキャンセルリンクが `http://127.0.0.1:3000` になる。登録済みか P-2 で確認する |
+
+**`VISITOR_CODE_SECRET` の作り方**（オーナーが自分の PowerShell で。値は画面に出したらすぐ Vercel に貼り、チャット・ファイル・Git には残さない）
+
+```powershell
+$b = [byte[]]::new(32); [System.Security.Cryptography.RandomNumberGenerator]::Fill($b); [Convert]::ToBase64String($b) | Set-Clipboard
+```
+
+クリップボードの44文字を Vercel の **Production** に貼り、Sensitive にします。貼ったら `Set-Clipboard -Value ' '` でクリップボードを消します。
+
+**`SUPABASE_SERVICE_ROLE_KEY` の対象環境を Production だけにする**：変数の「…」→ Edit → Environments で Preview と Development のチェックを外して保存します（値は変えない）。動いている本番のデプロイには影響せず、次の Redeploy（S-4）から新しい設定で動きます。ローカルの開発は `.env.local`（ローカル Supabase）を使うので、影響はありません。
 
 ---
 
@@ -352,6 +382,9 @@ migration を1文字でも変えると、バンドルのハッシュが変わり
 | `supabase/verification/prod_state_check.sql` | `c72b87fdb2540095` |
 | `supabase/verification/prod_data_fingerprint.sql` | `54a22afa4254a694` |
 | `supabase/verification/release_privilege_audit.sql` | `b437c926a826895c` |
+| `scripts/release/Invoke-ProdRelease.ps1`（起動するスクリプト。実行時には表示されない） | `c55c6809fad87de9` |
+
+2026-11-26 21:40 JST に、`C:\dev\anandayoga-app` と `C:\dev\anandayoga-release`（どちらも `5e0042c` 以降）で、バンドル全体・migration 7本・上の6ファイルのハッシュがすべて一致することを再確認しました。
 
 `.gitattributes` で改行コードを LF に固定しているので、チェックアウトしてもハッシュは変わりません。
 
@@ -524,7 +557,7 @@ Invoke-WebRequest "$u/rest/v1/lessons?select=id,booking_deadline,cancel_deadline
 | R-4・R-5 で失敗（デプロイの失敗） | DB は変わっていない。本番は前の CLI デプロイのまま | ビルドログを確認する。DB の適用には進まない。`main` は push 済みなので、修正版を `main` に追加して再デプロイする。**`main` の巻き戻し（force push）はしない** |
 | R-6 の失敗 | 自動で元に戻っている。本番は `full` | `full` のまま原因を調べる（§5 の表） |
 | R-6 の後（R-7 の失敗、API のキャッシュなど） | 適用済み。本番は `full` | `full` のまま。アプリを戻す必要はない（`full` の間、利用者は操作できない） |
-| R-8 の後に、アプリの不具合 | 適用済み。受付中 | `MAINTENANCE_MODE=writes` または `full` にして、**R-4 の Git デプロイを** Redeploy する。修正版を `main` に追加してデプロイする |
+| R-8 の後に、アプリの不具合 | 適用済み。受付中 | `MAINTENANCE_MODE=writes` または `full` にして、**Current（S-4・S-8 と同じコミットの Git デプロイ）を** Redeploy する。修正版を `main` に追加してデプロイする。古いコミットには戻さない |
 | データに重大な問題 | 適用済み | 受付をすべて止める（`full`）。Supabase の日次バックアップからの復元を判断する（§7-1。§3.1 の条件7） |
 
 ---
@@ -627,3 +660,11 @@ Invoke-WebRequest "$u/rest/v1/lessons?select=id,booking_deadline,cancel_deadline
 12. **今の本番は「新コード＋旧DB」で、予約・キャンセルなどが動いていない可能性が高い状態です**（§0.1）。リリースが終わるまで続きます。今後のレッスンが9件表示されているので、利用者が予約を試みて失敗します（データは書き込まれません）。告知の判断は §3.1 の条件1。
 13. **PostgREST が Unhealthy です**（2026-11-26）。今の 400・404 とは別の問題と考えられますが、適用後にスキーマを読み直さないと、新しい関数が API から見えません。バンドルには `notify pgrst` を入れていません（Supabase の自動の読み直しに頼っています）。R-7 の (b) で確かめ、直らない場合は受付を再開しません（§5）。
 14. **今の本番デプロイは、Git を通さずに CLI で作られました。** 中身はコミットと対応しないため、確かめられません。R-4 の Git デプロイで置き換えます。この PC には Vercel CLI のログイン情報が残っているので、**リリースが終わるまで `vercel --prod` などで本番にデプロイしない**でください。
+    - 2026-11-26 追記：解消済み。本番は Git 由来のデプロイ（夜の時点で `5e0042c`）です。`vercel --prod` を使わない方針は続けます。
+15. **Supabase の Spend Cap が有効です**（2026-11-26）。費用は増えませんが、無料枠・プランの上限を超えると、プロジェクトが制限（Restricted）され、API や DB が止まる可能性があります。Usage Limits の警告も続いています（§7-6）。**S-6 の途中で制限がかかると、適用ツールは失敗して自動で元に戻り、本番は `full` のままになります**（データは壊れません）。S-2 の直前に Billing / Usage で制限がないことを確かめます。
+16. **PITR（ポイントインタイム復元）は無効です**（2026-11-26）。戻せるのは最新の日次バックアップ（毎日 04:48 JST ごろ）の時点だけで、それ以降の変更は失われます。対策：
+    - 適用は1トランザクションで、失敗すれば自動で元に戻ります。COMMIT の前にデータ保護を確認します。
+    - S-2 の直前に、最新の日次バックアップが24時間以内であることを確かめます。日次バックアップの**直後**（朝）に作業すると、失われうる範囲が最小になります。
+    - 今後のレッスンの予約は0件で、`full` の間はアプリからの書き込みが止まります。
+    - 復元テストは未実施のままです（§7-1）。
+17. **PostgREST が Unhealthy のまま進めます**（§7-13、§0.3 の例外）。S-7 (b) で新しい関数が API から見えなければ、受付を再開しません。スキーマの再読み込み・PostgREST の再起動は、オーナーの承認が必要な本番操作です。
