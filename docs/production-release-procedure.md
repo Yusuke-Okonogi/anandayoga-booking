@@ -172,6 +172,51 @@ icacls "C:\Users\okono\anandayoga-verify" /remove:g "LAPTOP-HNLF54H7\CodexSandbo
 | Googleカレンダー同期 | 管理画面の同期ボタン（1回） | カレンダーは読むだけ。`lessons` が更新される。**Google で明示的に削除された予定は「開催中止」になる**（今後のレッスンの予約は0件なので、予約者への影響はない）。同期の前後で、今後のレッスンの件数と中止の件数を記録する |
 | 開催中止の確認（§6.3） | 本番の Google カレンダーにテスト用の予定を作って消す | **本番カレンダーを変更するため、今回は行わない**（オーナーが別に承認した場合だけ） |
 
+### 0.4 再開手順（2026-11-26 夕方〜）：main は更新済み、DB は未適用
+
+**この節の手順が、下の「当日」の表の R-3〜R-8 に優先します。R-4 の git 操作（merge・push）は実行しません。**
+
+**前提（2026-11-26 16:30 時点）**
+
+| 項目 | 状態 | 確認 |
+|---|---|---|
+| GitHub `main` / Vercel Production | `5f8896d`（リリースAのコード＋画像最適化。Git 経由のデプロイ、Ready） | GitHub のデプロイ記録（Production・success）、公開 URL |
+| `MAINTENANCE_MODE` | `off`（受付中） | `/api/maintenance` |
+| 本番DB | 必要な6関数がすべて `false`（オーナー、SQL Editor）。この PC の適用ツールの出力は 14:22 の Precheck だけで、Apply（R-6）は未実施 | オーナー、出力フォルダ |
+| アプリの状態 | `/api/lessons` は旧DB用の問い合わせで応答（`server_now` が `…Z`、`booking_deadline` なし）。**予約・キャンセルは失敗する状態** | 公開 API |
+| 今後のレッスン | 8件、予約0件 | 公開 API |
+| バンドルとツール | バンドル `fdd2e210…63ac7f12cd`、ツール5つのハッシュが §2 と一致（`C:\dev\anandayoga-app` と `C:\dev\anandayoga-release` の両方） | Claude |
+| PostgREST | Unhealthy（§0.3 の例外。中断条件つき） | オーナー |
+
+**P-1〜P-3 で未確認の項目**（R-2 の前にオーナーが画面で確認する。どれかが条件を満たさなければ中止）
+
+| # | 項目 | 条件 |
+|---|---|---|
+| P-1 | Database → Backups：最新の日次バックアップ | 24時間以内（11/26 04:48 JST を確認済み。当日に再確認） |
+| P-1 | Database → Backups → Point in time | 有無を記録する（どちらでも進めてよい） |
+| P-1 | Organization → Billing / Usage | 「Restricted」や猶予期間のバナーがない（使用量の警告は了承済み） |
+| P-1 | Logs → PostgREST | `Failed to load the schema cache`・接続エラーがない |
+| P-2 | Vercel → Settings → Environment Variables（値は表示しない） | Production に §0「環境変数」の必須の変数がある。Preview に本番の `SUPABASE_SERVICE_ROLE_KEY` がない |
+| P-3 | Vercel → Settings → Environments → Production | Branch Tracking が `main`（`5f8896d` の push で Production にデプロイされたので、実質的に確認済み） |
+| P-3 | Deployments（Production）→ Current | `5f8896d`・Source が Git であること |
+
+**手順**（★ は本番の変更。Claude は各工程の直前に案内し、結果を確認してから次に進む）
+
+| # | 操作 | 確認すること | 失敗・中止のとき |
+|---|---|---|---|
+| S-1 | 利用者とスタッフに案内する（§3.1 の条件1・3。スタッフには管理画面・同期・カレンダー編集の停止と、R-9 のテストメールのこと） | 済んだ | – |
+| S-2 | Precheck（読み取り）：`pwsh -File C:\dev\anandayoga-app\scripts\release\Invoke-ProdRelease.ps1 -Mode Precheck` | ハッシュ5つが §2 と一致、`RESULT: all 4 criteria passed`、目印 0/15、`booking window`（`lessons_future=8` 前後・`reservations_on_future_lessons=0`）、出力フォルダ名 | **中止**（何も変わっていない） |
+| S-3 ★ | Vercel → Settings → Environment Variables → **Production** に `MAINTENANCE_MODE` = `full` を追加して保存（Preview・Development には付けない） | 保存された | 中止するなら変数を削除する |
+| S-4 ★ | Vercel → Deployments → Current（`5f8896d`、Git）→ **Redeploy**（ブランチ・コミットは変えない）。**git の push はしない** | Ready。Current が `5f8896d` の新しいデプロイ | ビルドの失敗：本番は前のデプロイ（`off`）のまま、DB は未変更。原因を確認し、S-5 に進まない |
+| S-5 | メンテナンスの確認（Claude が公開 URL で確認） | `/api/maintenance` が `{"mode":"full",...}`、`/booking` がメンテナンス画面、トップにメンテナンスのバナー、`/api/lessons` が 503 | `full` にならなければ S-6 に進まない |
+| S-6 ★ | 適用：`pwsh -File C:\dev\anandayoga-app\scripts\release\Invoke-ProdRelease.ps1 -Mode Apply -ExpectedBundleSha256 fdd2e2102cd03c97d14fe04e0e96f45e9ca380c88c9e9c4b22803463ac7f12cd`（最後に `APPLY <project-ref>`） | `RELEASE APPLIED AND VERIFIED`。出力フォルダ名を控える | 自動で元に戻る。`full` のまま原因を調べる（§5） |
+| S-7 | (a) `-Mode Postcheck -BaselineDir <S-6 の出力フォルダ>`（読み取り）<br>(b) §4.1 の API 確認（anon キーだけ） | (a) 7項目すべて合格（指紋一致）<br>(b) `rpc/server_now` と `lessons?select=id,booking_deadline,cancel_deadline` がどちらも 200 | **中断**。`full` のまま（§5。スキーマの再読み込みはオーナーの承認が必要） |
+| S-8 ★ | `MAINTENANCE_MODE` を `off` にする（または削除）→ Deployments → Current → **Redeploy** | Ready。`/api/maintenance` が `off`、`/api/lessons` の `server_now` が `+00:00` で終わり、レッスンに `booking_deadline` がある（Claude が確認） | `full` に戻して Redeploy |
+| S-9 | §6.3 の確認（§0.3 のテストデータの方針。Googleカレンダーの予定は作らない） | 記録する | `writes` または `full` に戻し、§3.1 の条件5 |
+| S-10 | 受付の再開を案内する | – | – |
+
+**戻し方の補足**：Instant Rollback は引き続き使いません。戻り先の候補に、`e993bd9`（画像最適化の前のリリースAのコード、Git）が加わりましたが、受付を止める・戻すのは `MAINTENANCE_MODE` と Redeploy で行います。データは §5.1 のとおりです。
+
 ### 読み取りで確認した本番の状態（2026-11-25）
 
 > 2026-11-26 の時点で古くなっています。現状は §0.1 を見てください。
@@ -223,6 +268,8 @@ icacls "C:\Users\okono\anandayoga-verify" /remove:g "LAPTOP-HNLF54H7\CodexSandbo
 | P-4 | （先に §0.2 のフォルダの権限を直す）`pwsh -File C:\dev\anandayoga-app\scripts\release\Invoke-ProdRelease.ps1 -Mode Precheck`（読み取りだけ） | 表示されるハッシュが §2 と一致し、`RESULT: all 4 criteria passed` |
 
 **当日**（作業時間の目安は45分。承認が必要な操作は ★）
+
+> **2026-11-26 夕方以降は §0.4 の S-1〜S-10 で行います。** main はすでに `5f8896d` に更新済みのため、R-4 の merge・push は実行しません。
 
 | # | 操作 | 確認すること |
 |---|---|---|
