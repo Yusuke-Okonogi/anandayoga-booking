@@ -205,7 +205,7 @@ icacls "C:\Users\okono\anandayoga-verify" /remove:g "LAPTOP-HNLF54H7\CodexSandbo
 | P-1 | Organization → Billing / Usage | 「Restricted」や猶予期間のバナーがない（使用量の警告は了承済み）。Spend Cap は有効（§7-15） |
 | P-1 | Logs → PostgREST | `Failed to load the schema cache`・接続エラーがない |
 | P-2 | Vercel → Settings → Environment Variables（値は表示しない） | Production に §0「環境変数」の必須の変数がある。**`VISITOR_CODE_SECRET` は未登録（S-3 で追加する）**。`SMTP_FROM` はコードで使っていないので不要 |
-| P-2 | 同上：`SUPABASE_SERVICE_ROLE_KEY` の対象環境 | 2026-11-26 は **All Environments**（Preview・Development にも本番のキー）。S-3 で **Production だけ**に絞る（§0「環境変数」） |
+| P-2 | 同上：`SUPABASE_SERVICE_ROLE_KEY` の対象環境 | 2026-11-26 は **All Environments**（Preview・Development にも本番のキー）。以前、画面から対象環境を変更できなかったため、**今回は変更・削除しない**。受付再開の後に §0.6 で Production だけに移す（§7-18） |
 | P-3 | Vercel → Settings → Environments → Production | Branch Tracking が `main`（push で Production にデプロイされているので、実質的に確認済み） |
 | P-3 | Deployments（Production）→ Current | **S-2 の直前に**コミット（2026-11-26 夜は `5e0042c`）と Source が Git であることを記録する |
 
@@ -215,16 +215,83 @@ icacls "C:\Users\okono\anandayoga-verify" /remove:g "LAPTOP-HNLF54H7\CodexSandbo
 |---|---|---|---|
 | S-1 | 利用者とスタッフに案内する（§3.1 の条件1・3。スタッフには管理画面・同期・カレンダー編集の停止と、R-9 のテストメールのこと） | 済んだ | – |
 | S-2 | Precheck（読み取り）：`pwsh -File C:\dev\anandayoga-app\scripts\release\Invoke-ProdRelease.ps1 -Mode Precheck` | ハッシュ5つが §2 と一致、`RESULT: all 4 criteria passed`、目印 0/15、`booking window`（`lessons_future=8` 前後・`reservations_on_future_lessons=0`）、出力フォルダ名 | **中止**（何も変わっていない） |
-| S-3 ★ | Vercel → Settings → Environment Variables（値はチャットに貼らない）：<br>① **Production** に `MAINTENANCE_MODE` = `full` を追加（Preview・Development には付けない）<br>② **Production** に `VISITOR_CODE_SECRET` を追加（自分の PowerShell で作った32バイトの乱数。下の「環境変数」の作り方。Sensitive にする）<br>③ `SUPABASE_SERVICE_ROLE_KEY` を編集し、対象を **Production だけ**にする（値は変えない）<br>②③は承認された場合だけ。どれも S-4 の Redeploy で1回に反映される | 保存された。① の値が `full` | 中止するなら ① を削除する（②③は残してよい。動いているデプロイには影響しない） |
+| S-3 ★ | Vercel → Settings → Environment Variables（値はチャットに貼らない）：<br>① **Production** に `MAINTENANCE_MODE` = `full` を追加（Preview・Development には付けない）<br>② `VISITOR_CODE_SECRET` が **Production だけ・Sensitive** で登録されていることを確かめる（**オーナー承認済み 2026-11-26**。前日までに §0.5 の手順で追加してよい。まだなら、ここで追加する）<br>**`SUPABASE_SERVICE_ROLE_KEY` は変更・削除しない**（受付再開の後に §0.6 で行う）<br>①②とも S-4 の Redeploy で反映される | 保存された。① の値が `full`。② の対象が Production だけ | 中止するなら ① を削除する（② は残してよい。動いているデプロイには影響しない） |
 | S-4 ★ | Vercel → Deployments → **Current**（S-2 の直前に記録したコミット。2026-11-26 夜は `5e0042c`、Source が Git）→ **Redeploy**（ブランチ・コミットは変えない。「Use existing Build Cache」は外す）。**git の push はしない。`5f8896d` など古いデプロイは選ばない** | Ready。Current が**同じコミット**の新しいデプロイ。トップの画像が `/_next/image` 経由で、画面下に固定フッター（MENU 62px）がある（Claude が確認） | ビルドの失敗：本番は前のデプロイ（`off`）のまま、DB は未変更。原因を確認し、S-5 に進まない |
 | S-5 | メンテナンスの確認（Claude が公開 URL で確認） | `/api/maintenance` が `{"mode":"full",...}`、`/booking` がメンテナンス画面、トップにメンテナンスのバナー、`/api/lessons` が 503 | `full` にならなければ S-6 に進まない |
 | S-6 ★ | 適用：`pwsh -File C:\dev\anandayoga-app\scripts\release\Invoke-ProdRelease.ps1 -Mode Apply -ExpectedBundleSha256 fdd2e2102cd03c97d14fe04e0e96f45e9ca380c88c9e9c4b22803463ac7f12cd`（最後に `APPLY <project-ref>`） | `RELEASE APPLIED AND VERIFIED`。出力フォルダ名を控える | 自動で元に戻る。`full` のまま原因を調べる（§5） |
 | S-7 | (a) `-Mode Postcheck -BaselineDir <S-6 の出力フォルダ>`（読み取り）<br>(b) §4.1 の API 確認（anon キーだけ） | (a) 7項目すべて合格（指紋一致）<br>(b) `rpc/server_now` と `lessons?select=id,booking_deadline,cancel_deadline` がどちらも 200 | **中断**。`full` のまま（§5。スキーマの再読み込みはオーナーの承認が必要） |
-| S-8 ★ | `MAINTENANCE_MODE` を `off` にする（または削除）→ Deployments → **Current**（S-4 のデプロイ。コミットは S-2 で記録したもの）→ **Redeploy** | Ready。`/api/maintenance` が `off`、`/api/lessons` の `server_now` が `+00:00` で終わり、レッスンに `booking_deadline` がある。画像最適化と固定フッターが残っている（Claude が確認） | `full` に戻して Redeploy |
+| S-8 ★ | `MAINTENANCE_MODE` を `off` にする（または削除）→ Deployments → **Current**（S-4 のデプロイ。コミットは S-2 で記録したもの）→ **Redeploy** | Ready。`/api/maintenance` が `off`、`/api/lessons` の `server_now` が `+00:00` で終わり、レッスンに `booking_deadline` がある。画像最適化と固定フッターが残っている。`/api/visitor/verification` に空のリクエストを1回送ると **400**（入力エラー。503 なら `VISITOR_CODE_SECRET` が反映されていない）（Claude が確認） | `full` に戻して Redeploy |
 | S-9 | §6.3 の確認（§0.3 のテストデータの方針。Googleカレンダーの予定は作らない） | 記録する | `writes` または `full` に戻し、§3.1 の条件5 |
 | S-10 | 受付の再開を案内する | – | – |
 
+**作業日時（オーナー決定 2026-11-26）**：2026-11-27 の朝。**当日の日次バックアップの完了を確認してから** S-3 以降を行う。S-1 の準備と S-2 の Precheck（読み取り）は前夜に行ってよく、朝にも S-2 をもう一度行う（Apply も内部で同じ確認をするが、`full` にする前に止められるようにするため）。
+
+**S-1 の文例**（オーナーが送る。方法と時刻はオーナーが決める。ほかの利用者の名前や予約の内容は書かない）
+
+利用者向け：
+
+> 【オンライン予約システムのメンテナンスのお知らせ】
+> 11月27日（金）[開始時刻]〜[終了時刻]ごろ、システムのメンテナンスを行います。この間は、WEB予約・キャンセル・マイページがご利用いただけません。
+> 現在、WEB予約がうまく完了しない状態が続いており、ご不便をおかけしております。メンテナンスの終了後にご利用いただけるようになります。お急ぎのご予約は、[電話・LINE など]で承ります。
+> 終了しましたら、改めてお知らせいたします。
+
+スタッフ向け：
+
+> 11/27（金）[開始時刻]〜[終了時刻]に、予約システムのメンテナンスをします。
+> ・この間は、管理画面の操作、Googleカレンダーの同期ボタン、Googleカレンダーの予定の追加・変更・削除をしないでください。
+> ・電話や LINE で予約を受けた場合は、内容を控えておいてください（再開後に管理画面から代理予約します）。
+> ・動作確認のため、テスト会員の予約とキャンセルの確認メールが、スタッフ用の受信箱に2通届きます（件名に予約・キャンセル、名前に「テスト」）。対応は不要です。
+> ・終了したら連絡します。
+
 **戻し方の補足**：Instant Rollback は引き続き使いません。受付を止める・戻すのは `MAINTENANCE_MODE` と、**Current（同じコミット）の Redeploy** で行います。`e993bd9`・`5f8896d`・`19eb277` などの古い Git デプロイには戻しません（アプリのコードはリリースAと同じで、戻す利点がなく、画像最適化と固定フッターが消えます）。データは §5.1 のとおりです。
+
+### 0.5 `VISITOR_CODE_SECRET` の追加（オーナー承認済み 2026-11-26）
+
+**登録しても、今の本番には影響しません。** 環境変数は次の Redeploy（S-4）から反映されるからです。前夜に登録した場合、S-4 まで `main` への push・デプロイをしません。
+
+**1. 値を作る**（オーナーが自分の PowerShell 7 で。暗号学的に安全な乱数 32 バイト → 44文字）
+
+```powershell
+$b = [byte[]]::new(32); [System.Security.Cryptography.RandomNumberGenerator]::Fill($b); [Convert]::ToBase64String($b) | Set-Clipboard; [Array]::Clear($b, 0, 32); Remove-Variable b
+```
+
+- 値は画面に表示されず、クリップボードにだけ入ります。PowerShell の履歴に残るのはコマンドだけで、値は残りません。
+- 値をチャット・メモ・ファイル・Git に貼らないでください。保管も不要です（失っても、作り直して Redeploy すればよい。影響は、発行済みで未使用の確認コードが無効になることだけ）。
+- Windows のクリップボード履歴（Win + V）が有効な場合、貼り付けた後に Win + V でその項目を削除します。
+
+**2. Vercel に登録する**
+
+1. Vercel → プロジェクト `anandayoga-booking-2025` → Settings → Environment Variables → Add New（Add Environment Variable）。
+2. Key：`VISITOR_CODE_SECRET`、Value：Ctrl + V。
+3. Environments：**Production だけ**にチェック（Preview・Development は外す）。
+4. **Sensitive をオンにする**。オーナーの言う「Secret」は、今の Vercel では Sensitive のスイッチです（旧方式の「Secret」（`@名前` で参照する仕組み）は廃止済みで、使いません）。Sensitive にすると、保存後は値を画面で読めません。
+5. Save。**「Redeploy」を促す表示が出ても押さない**（S-4 で行う）。
+6. 一覧で `VISITOR_CODE_SECRET` の対象が Production だけで、Sensitive になっていることを確かめます。
+7. PowerShell で `Set-Clipboard -Value ' '` を実行し、クリップボードを消します。
+
+**3. 確認**（S-8 の後に Claude が行う）：`/api/visitor/verification` に空のリクエストを1回送ると 400（今は 503）。DB には何も書き込まれません。
+
+### 0.6 `SUPABASE_SERVICE_ROLE_KEY` を Production だけに移す（受付再開の後。別の承認で行う）
+
+**今回の S-1〜S-10 では、この変数を変更・削除しません。** 予約機能の復旧が先です。この節は、受付再開（S-10）と動作確認が終わった後に、オーナーの承認を得てから行います。
+
+**現状と危険**（§7-18）
+
+- Vercel では All Environments（Production・Preview・Development）が対象です。どのブランチの Preview デプロイも、本番DBを RLS なしで操作できます。`vercel env pull` をすると、本番のキーがローカルの `.env` に書かれます。
+- GitHub のデプロイ記録に Preview は1件もありません（2026-11-25）。リモートのブランチは `main` だけです。**`main` 以外のブランチを GitHub に push しない限り、Preview は作られません。** この運用を、移行が終わるまで続けます。
+- この PC の `C:\dev\anandayoga-app\.env.local.cloud-backup-20261117`（Git の対象外。コミット履歴なし）に、本番の service_role キーが平文で残っています。Windows の `BUILTIN\Users` が読め、`CodexSandboxUsers` が変更できる権限です（2026-11-26、値は見ずに確認）。
+
+**手順**（★ は本番の変更。オーナーが行い、Claude は各工程の直前に案内する）
+
+| # | 操作 | 確認すること |
+|---|---|---|
+| K-1 | Vercel → Deployments を Preview で絞り込み、Preview のデプロイが0件であることを記録する。Settings → Environment Variables で、この変数が Sensitive かどうか、Shared（チームの共有変数）と表示されていないかを記録する | 記録した。Shared の場合はチームの設定画面で対象を変える（以下の K-3 の代わり） |
+| K-2 | まず編集を試す：変数の「…」→ Edit → Environments で Preview と Development を外して Save | 保存できたら K-4 へ（K-3 は不要） |
+| K-3 ★ | 編集できない場合：作り直す。<br>① Supabase → Project Settings → API Keys で service_role（secret）キーをコピーする（チャット・ファイルに貼らない）<br>② Vercel で既存の `SUPABASE_SERVICE_ROLE_KEY` を削除する<br>③ すぐに Add New：Key は同じ名前、Value は ① を貼る、**Production だけ**、**Sensitive** → Save<br>④ クリップボードを消す（§0.5 と同じ） | 一覧で対象が Production だけ。②〜③ の間も、動いている本番は前の設定のまま（環境変数は Redeploy で初めて反映される）。**③ の前に Redeploy しない** |
+| K-4 ★ | Deployments → Current（同じコミット）→ Redeploy | Ready。`/api/lessons` が 200 でレッスンを返す（このキーを使う API。失敗すると 500）。管理画面で会員一覧が開く |
+| K-5 | 失敗したとき | K-3 の ③ をやり直す（値の貼り間違い）。直るまで `MAINTENANCE_MODE=writes` にして Redeploy してよい |
+| K-6 | ローカルの平文のコピーを片付ける：`.env.local.cloud-backup-20261117` を、オーナーだけが読める `C:\Users\okono\anandayoga-verify` に移すか、削除する（**オーナーが判断。Claude は削除しない**） | ファイルがリポジトリのフォルダにない |
+| K-7 | （任意。別の承認）キーの入れ替え：Supabase の新しい API キー（`sb_secret_…`）を作り、K-3 と同じ方法で Production に入れて動作を確かめてから、古い service_role キーを無効にする。キーが Preview・Development・平文のファイルにあった期間の危険をなくすため。**JWT シークレットの入れ替えは anon キーとログイン中の全員に影響するので使わない** | ローカル環境で、新しい形式のキーでアプリが動くことを先に確かめる |
 
 ### 読み取りで確認した本番の状態（2026-11-25）
 
@@ -317,15 +384,8 @@ icacls "C:\Users\okono\anandayoga-verify" /remove:g "LAPTOP-HNLF54H7\CodexSandbo
 | `SUPABASE_SERVICE_ROLE_KEY` | `lib/server/supabase-admin.ts`（サーバーだけ） | 未設定だと管理 API・同期・ビジターの API がエラー。**Preview・Development に入っていると、どのブランチのプレビューでも本番DBを全権限で操作できる** |
 | `NEXT_PUBLIC_APP_URL` | `lib/server/visitor.ts` の `appUrl()` | 未設定だと、ビジターのキャンセルリンクが `http://127.0.0.1:3000` になる。登録済みか P-2 で確認する |
 
-**`VISITOR_CODE_SECRET` の作り方**（オーナーが自分の PowerShell で。値は画面に出したらすぐ Vercel に貼り、チャット・ファイル・Git には残さない）
-
-```powershell
-$b = [byte[]]::new(32); [System.Security.Cryptography.RandomNumberGenerator]::Fill($b); [Convert]::ToBase64String($b) | Set-Clipboard
-```
-
-クリップボードの44文字を Vercel の **Production** に貼り、Sensitive にします。貼ったら `Set-Clipboard -Value ' '` でクリップボードを消します。
-
-**`SUPABASE_SERVICE_ROLE_KEY` の対象環境を Production だけにする**：変数の「…」→ Edit → Environments で Preview と Development のチェックを外して保存します（値は変えない）。動いている本番のデプロイには影響せず、次の Redeploy（S-4）から新しい設定で動きます。ローカルの開発は `.env.local`（ローカル Supabase）を使うので、影響はありません。
+- `VISITOR_CODE_SECRET` の作り方と登録：§0.5。
+- `SUPABASE_SERVICE_ROLE_KEY` を Production だけに移す手順：§0.6（受付再開の後。今回のリリースでは変更しない）。
 
 ---
 
@@ -668,3 +728,8 @@ Invoke-WebRequest "$u/rest/v1/lessons?select=id,booking_deadline,cancel_deadline
     - 今後のレッスンの予約は0件で、`full` の間はアプリからの書き込みが止まります。
     - 復元テストは未実施のままです（§7-1）。
 17. **PostgREST が Unhealthy のまま進めます**（§7-13、§0.3 の例外）。S-7 (b) で新しい関数が API から見えなければ、受付を再開しません。スキーマの再読み込み・PostgREST の再起動は、オーナーの承認が必要な本番操作です。
+18. **本番の service_role キーが、Production 以外にもあります**（2026-11-26）。リリースAの後も、§0.6 が終わるまで残ります。
+    - Vercel の `SUPABASE_SERVICE_ROLE_KEY` が All Environments。Preview のデプロイと `vercel env pull` に本番のキーが渡ります。以前、画面から対象環境を変更できず、今回のリリースでは変更しません（オーナー判断）。
+    - この PC の `.env.local.cloud-backup-20261117` に平文のコピーがあり、PC のほかのユーザーとサンドボックスが読める権限です。
+    - 当面の対策：`main` 以外のブランチを GitHub に push しない（Preview を作らない）、`vercel env pull` をしない。
+    - 根本の対策：§0.6（Production だけに移す、平文のコピーを片付ける。任意でキーを入れ替える）。
