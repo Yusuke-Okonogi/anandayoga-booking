@@ -28,6 +28,7 @@
   - **（2026-11-25 追加）SEO・OGP の設定**（[seo-metadata.md](seo-metadata.md)）：現行の title・description を引き継ぎ、canonical・OGP・JSON-LD・robots.txt・sitemap.xml・旧 URL の転送を追加。公式ドメイン以外は noindex
   - **（2026-11-25 追加）開催中止の反映（リリースA）**：Google で明示的に削除された予定だけを「開催中止」にする。手動同期のまま。Google への書き込みと自動同期は含まない（次回のリリースB）
   - **（2026-11-25 追加）トップページの養成講座バナー**：`bnr_program2027.jpg` に差し替え（リンク先は `/program` のまま）
+  - **（2026-11-26 追加）養成講座ページの料金欄と背景**：料金欄（受講料・税抜・金額・税込）を中央の1つのまとまりに整え、ページの背景をトップページと同じ `bg_main2.jpg` にした（`ryt200-chrome.css` のみ。生成 CSS は変更なし）
 - 以前の確定コミット `e54c28b` は変更していません。養成講座の移植は、その上に別のコミットとして追加しました。
 - **確定したコミット**は、養成講座の移植と、この更新を含むコミットです（ハッシュは報告時に提示）。ここから先にコミットを足した場合は、確認をやり直します。
 - **ドメイン `ananda-yogaschool.com` の切り替えは、このリリースに含めません。** リリースは `anandayoga-booking-2025.vercel.app` で行い、切り替えは別の作業にします（手順は移植の文書の §4。メールの MX の分離が先に必要です）。
@@ -82,6 +83,8 @@ lint は、エラー6件・警告35件です（どれも既存のもので、増
 | 開発DB | local-app | 26/30。開発DBでは未解決（原因は下の隔離環境で再現。§7-10） |
 | 隔離環境（使い捨ての Supabase＋架空データ。確認後に削除） | local-app **30/30**（2回）、phase1 16/16、RLS 38/38、管理者API 10/10、会員名 7/7、ビジター 16/16、認証 10/10 | 合格 |
 | 隔離環境（メール確認オン） | email-confirmation | 12/12 |
+| 本番と同じビルド＋ブラウザ（2026-11-26、料金欄と背景の調整後） | 養成講座 32/32（料金欄の大きさだけを比較から外した）、ヘッダー 44/44、SEO 21/21、トップのバナー 8/8・移動 2/2。幅 320〜1920px の8種類で、トップページと外枠（位置と幅）が一致、背景が同じ、横はみ出しなし、4xx/5xx と例外なし。型チェック エラー0、単体 22/22、lint は既存の6エラー・35警告のまま | 合格 |
+| 同上（既知・変更前から） | 幅 340px 以下では、右端の固定ボタン（無料相談会・LINE）が受講者特典の画像の右端に重なる。変更前と同じ位置で、今回の変更によるものではない。フッターのメールアドレスにも重なる | 既知 |
 | 本番と同じビルド＋ブラウザ | トップページのバナー：幅 320〜1920px の8種類で、画像の読み込み・縦横比・枠内・横はみ出しなし・`/program` への移動、4xx/5xx と例外なし | 8/8、移動 2/2 |
 | 未実施 | 検証DBでの `Invoke-ProdRelease.ps1` の再実行（検証用コンテナが今はない）。バンドルとツールのハッシュは §2 と一致し、権限監査は開発DBで PASS | – |
 
@@ -107,6 +110,7 @@ lint は、エラー6件・警告35件です（どれも既存のもので、増
 | バックアップ | 最新の日次バックアップは 2026-11-26 04:48 JST。PITR は未記録（P-1） | オーナー |
 | 使用量 | **Usage Limits の警告が継続中**（§7-6） | オーナー |
 | Production Branch、Preview の環境変数 | 未記録（P-2、P-3） | – |
+| 再確認（2026-11-26 14:01 JST） | 変化なし：`/api/maintenance` は `off`、トップのバナーは旧画像、今後のレッスン9件・予約0件、`server_now` は `…Z`（切り替え後の応答）、`origin/main` は `58d12f4` | Claude（公開 URL の GET、`git ls-remote`） |
 
 **今の本番で起きていること（コードからの判断）**
 
@@ -115,6 +119,26 @@ lint は、エラー6件・警告35件です（どれも既存のもので、増
 - 管理者API は認証が必要です（401）。2026-02-02 版にある認証のない `/api/admin/users` は、今の本番にはありません。
 - PostgREST の Unhealthy は、上の 400・404 とは別の問題と考えられます（400・404 は PostgREST が正しく応答した結果で、5xx は0件）。ただし、**適用後に PostgREST がスキーマを読み直さないと、DB に関数があっても API からは 404 のまま**になるため、リリースの前提条件にします（必須項目9、R-7、§5）。
 - 利用者への告知が必要になる条件は §3.1 にまとめました。今の状態は、その条件1に当たる可能性があります。
+
+### 0.2 事前確認（P-1〜P-4）の進み具合（2026-11-26）
+
+| # | 済み | 残っていること |
+|---|---|---|
+| P-1 | Database が Healthy。最新の日次バックアップ 2026-11-26 04:48 JST。Usage Limits の警告が継続中と確認。6関数の不在を確認（§0.1） | **PostgREST が Unhealthy の原因と解消**（必須項目9）。PITR の有無。使用量で制限（Restricted など）がかかっていないか |
+| P-2 | – | Production の環境変数がそろっているか（§0「環境変数」の表）。**Preview に本番の `SUPABASE_SERVICE_ROLE_KEY` が入っていないか** |
+| P-3 | Current のデプロイが CLI（リリースブランチ由来）であること | Current の作成日時と作成者。Production Branch が `main` か。Preview のデプロイの有無 |
+| P-4 | – | **実行の前に、結果フォルダの権限を直す**（下記）。そのあと Precheck を実行し、ハッシュの一致、`all 4 criteria passed`、`booking window`、出力フォルダ名を記録する |
+
+**P-4 の前提：結果フォルダの権限**（2026-11-26 に確認）
+
+`C:\Users\okono\anandayoga-verify` に `LAPTOP-HNLF54H7\CodexSandboxUsers` の読み取り権限が付いています（中の項目もすべて継承）。適用ツールは「所有者だけが使えるフォルダ」でないと、本番に接続する前に止まります（`ACL of ... is not owner-only`。本番には何も送られません）。オーナーが自分の PowerShell で次を実行します（ローカルのフォルダだけの変更）。
+
+```powershell
+icacls "C:\Users\okono\anandayoga-verify" /remove:g "LAPTOP-HNLF54H7\CodexSandboxUsers"
+(Get-Acl C:\Users\okono\anandayoga-verify).Access | % IdentityReference
+```
+
+2行目の結果が `LAPTOP-HNLF54H7\okono` の1行だけになれば完了です。
 
 ### 読み取りで確認した本番の状態（2026-11-25）
 
@@ -164,7 +188,7 @@ lint は、エラー6件・警告35件です（どれも既存のもので、増
 | P-1 | Supabase の管理画面：プロジェクトの状態（Healthy か。**PostgREST を含む各サービス**）、Database → Backups（最新のバックアップ時刻と PITR）、Organization → Usage（上限を超えていないか、制限がかかっていないか）を見る | 結果を記録する。PostgREST が Unhealthy なら、Logs と status.supabase.com で原因を確認する（再起動はしない） |
 | P-2 | Vercel → Settings → Environment Variables：**Production** に必要な変数があるか（値は見なくてよい）。**Preview** の対象に本番の `SUPABASE_SERVICE_ROLE_KEY` が含まれていないか | 下の「環境変数」表 |
 | P-3 | Vercel → Settings → Environments → Production（古い画面では Settings → Git）：Production Branch が `main` か。Deployments（Production で絞り込み）：**Current** のデプロイの Source（CLI か Git か）、作成日時、作成者を記録する。Redeploy・Promote・Instant Rollback は押さない | 記録する（2026-11-26：リリースブランチ由来の CLI デプロイ。§0.1） |
-| P-4 | `pwsh -File C:\dev\anandayoga-app\scripts\release\Invoke-ProdRelease.ps1 -Mode Precheck`（読み取りだけ） | 表示されるハッシュが §2 と一致し、`RESULT: all 4 criteria passed` |
+| P-4 | （先に §0.2 のフォルダの権限を直す）`pwsh -File C:\dev\anandayoga-app\scripts\release\Invoke-ProdRelease.ps1 -Mode Precheck`（読み取りだけ） | 表示されるハッシュが §2 と一致し、`RESULT: all 4 criteria passed` |
 
 **当日**（作業時間の目安は45分。承認が必要な操作は ★）
 
