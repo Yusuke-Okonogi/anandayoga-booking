@@ -24,47 +24,6 @@ import { OG_IMAGE_HOME, SITE_DESCRIPTION, SITE_TITLE } from '@/lib/seo/site';
 import { JsonLd } from '@/lib/seo/JsonLd';
 import { homeStructuredData } from '@/lib/seo/structured-data';
 
-// Instagramの型定義
-type InstagramMedia = {
-  id: string;
-  media_url: string;
-  permalink: string;
-  media_type: 'IMAGE' | 'VIDEO' | 'CAROUSEL_ALBUM';
-  thumbnail_url?: string;
-};
-
-// Instagram Graph APIからメディアを取得する関数
-async function getInstagramMedia() {
-  // 環境変数から読み込む
-  const accessToken = process.env.INSTAGRAM_ACCESS_TOKEN;
-  const businessId = process.env.INSTAGRAM_BUSINESS_ID;
-
-  if (!accessToken || !businessId) {
-    // Instagram連携は任意。未設定のローカル環境では空表示にフォールバックする。
-    return [];
-  }
-
-  try {
-    const res = await fetch(
-      `https://graph.facebook.com/v21.0/${businessId}/media?fields=id,media_url,permalink,media_type,thumbnail_url&limit=9&access_token=${accessToken}`,
-      { next: { revalidate: 3600 } }
-    );
-
-    if (!res.ok) {
-      // エラーの詳細をVercelのログに出すためにテキストを取得
-      const errorDetail = await res.text();
-      console.error(`Failed to fetch Instagram: ${res.status} ${res.statusText}`, errorDetail);
-      throw new Error('Failed to fetch Instagram');
-    }
-
-    const data = await res.json();
-    return data.data as InstagramMedia[];
-  } catch (error) {
-    console.error('Error fetching Instagram:', error);
-    return [];
-  }
-}
-
 // microCMSからニュースを取得する関数
 async function getNews() {
   const apiKey = process.env.MICROCMS_API_KEY;
@@ -110,10 +69,9 @@ export function generateMetadata() {
 
 export default async function HomePage() {
   // 並行してデータを取得
-  const [newsList, schedules, instaMedia] = await Promise.all([
+  const [newsList, schedules] = await Promise.all([
     getNews(),
-    getSchedules(),
-    getInstagramMedia()
+    getSchedules()
   ]);
   
   return (
@@ -185,53 +143,6 @@ export default async function HomePage() {
                 と思います。
               </p>
           </div>
-        </section>
-
-        {/* Instagram Section (3行3列) */}
-        <section className="py-16 bg-[#F7F5F0] text-center px-4">
-          <h3 className="text-[#EEA51A] font-bold text-lg mb-1 font-sans tracking-wide">Instagram</h3>
-          <h2 className="text-xl font-bold tracking-widest text-stone-700 mb-6">インスタグラム</h2>
-          
-          {/* グリッドレイアウト 3列 */}
-          <div className="grid grid-cols-3 gap-1 mb-8 max-w-[400px] mx-auto">
-            {instaMedia.length > 0 ? (
-              instaMedia.map((media) => (
-                <a 
-                  key={media.id} 
-                  href={media.permalink} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="aspect-square relative overflow-hidden group bg-stone-200"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- Instagram CDN URLs expire; not proxied through next/image */}
-                  <img
-                    src={media.media_type === 'VIDEO' ? media.thumbnail_url : media.media_url}
-                    alt="Instagram post"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover transition duration-300 group-hover:scale-110"
-                  />
-                  {/* 動画アイコン表示（任意） */}
-                  {media.media_type === 'VIDEO' && (
-                    <div className="absolute top-1 right-1 text-white drop-shadow-md">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                    </div>
-                  )}
-                </a>
-              ))
-            ) : (
-              <div className="col-span-3 py-10 text-stone-400 text-sm">読み込み中、または設定が必要です</div>
-            )}
-          </div>
-
-          <a 
-            href="https://www.instagram.com/anandayoga_maebashi/" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="text-stone-500 text-sm font-bold hover:text-[#EEA51A] transition-colors border-b border-stone-300 pb-1"
-          >
-            @anandayoga_maebashi
-          </a>
         </section>
 
         {/* Class Section */}

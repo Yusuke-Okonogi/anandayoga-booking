@@ -70,6 +70,7 @@ export default function Sidebar({ force = false }: { force?: boolean }) {
   // 通常メニュー（管理画面を除外）
   const menuItems: { href: string; label: string; id?: string; icon: IconName }[] = [
     { href: "/", label: "ホーム", icon: "home" },
+    { href: "/program", label: "RYT200養成講座", icon: "users" },
     { href: "/#news", label: "お知らせ", id: "news", icon: "info" },
     { href: "/#class", label: "クラス・スケジュール", id: "class", icon: "calendar" },
     { href: "/#price", label: "料金", id: "price", icon: "notice" },
