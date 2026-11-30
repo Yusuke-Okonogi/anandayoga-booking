@@ -546,7 +546,7 @@ export default function BookingPage() {
 
   return (
     <main className="app-main booking-page">
-      <PublicPageHeader icon="calendar" title="レッスン予約" description="日付を選んで、参加したいクラスを予約できます。" actions={user ? <Link className="button" href="/mypage">マイページ</Link> : <><Link className="button" href="/visitor/cancel">ビジター予約のキャンセル</Link><Link className="button" href="/login">ログイン</Link></>} />
+      <PublicPageHeader icon="calendar" title="レッスン予約" description="日付を選んで、参加したいクラスを予約できます。" actions={user ? <Link className="button" href="/mypage">マイページ</Link> : <Link className="button" href="/login">ログイン</Link>} />
 
       <p className="notice">
         <Icon name="info" size={16} />
