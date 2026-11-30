@@ -451,6 +451,55 @@ export default function BookingPage() {
     </div>
   );
 
+  const renderWeek = () => (
+    <div className="booking-week-grid">
+      {weekDays.map((day) => {
+        const items = lessons.filter((lesson) => isSameDay(parseISO(lesson.start_time), day));
+        const dayOfWeek = day.getDay();
+        const weekendClass = dayOfWeek === 0 ? ' is-sunday' : dayOfWeek === 6 ? ' is-saturday' : '';
+
+        return (
+          <section className={`booking-week-day${weekendClass}`} key={day.toISOString()} aria-labelledby={`week-day-${format(day, 'yyyyMMdd')}`}>
+            <button
+              type="button"
+              className={`booking-week-date${isSameDay(day, new Date()) ? ' is-today' : ''}`}
+              onClick={() => selectDay(day, 'day')}
+              id={`week-day-${format(day, 'yyyyMMdd')}`}
+              aria-label={`${format(day, 'yyyy年M月d日(E)', { locale: ja })}の日表示を開く`}
+            >
+              {format(day, 'yyyy年M月d日(E)', { locale: ja })}
+            </button>
+            <div className="booking-week-lessons">
+              {items.length ? items.map((lesson) => {
+                const { status, userReservation, reservable } = lessonInfo(lesson);
+                return (
+                  <button
+                    key={lesson.id}
+                    type="button"
+                    className={`booking-week-lesson${selectedLesson?.id === lesson.id ? ' is-selected' : ''}`}
+                    aria-pressed={selectedLesson?.id === lesson.id}
+                    onClick={() => setSelectedLessonId(lesson.id)}
+                  >
+                    <span className={`booking-week-marker status-${userReservation ? 'success' : status.tone}`} aria-hidden="true" />
+                    <span className="booking-week-lesson-copy">
+                      <strong>{lesson.type === 'personal' ? '終日' : hhmm(lesson.start_time)} {lesson.title}</strong>
+                      <small>
+                        {userReservation ? '予約済み' : lesson.type === 'normal' && !reservable ? '受付終了' : status.label}
+                      </small>
+                    </span>
+                    <Icon name="arrow-right" size={14} />
+                  </button>
+                );
+              }) : (
+                <div className="booking-week-closed">CLOSE</div>
+              )}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+
   const renderMonth = () => {
     const monthStart = startOfMonth(currentDate);
     const cells = [];
@@ -525,31 +574,14 @@ export default function BookingPage() {
 
       <div className="booking-layout">
         <section className="panel" aria-labelledby="lesson-list-title">
-          {viewMode === 'month' ? renderMonth() : (
+          {viewMode === 'month' ? renderMonth() : viewMode === 'week' ? renderWeek() : (
             <>
-              {viewMode === 'week' && (
-                <div className="week-strip" role="group" aria-label="日付を選択">
-                  {weekDays.map((day) => {
-                    const count = lessons.filter((lesson) => isSameDay(parseISO(lesson.start_time), day)).length;
-                    const weekend = day.getDay() === 0 || day.getDay() === 6;
-                    return (
-                      <button key={day.toISOString()} type="button" onClick={() => selectDay(day)}
-                        className={`day-cell${isSameDay(day, currentDate) ? ' is-selected' : ''}${isSameDay(day, new Date()) ? ' is-today' : ''}${weekend ? ' is-weekend' : ''}`}
-                        aria-pressed={isSameDay(day, currentDate)} aria-label={`${format(day, 'M月d日(E)', { locale: ja })} ${count}件`}>
-                        <span className="dow">{format(day, 'E', { locale: ja })}</span>
-                        <span className="date">{format(day, 'd')}</span>
-                        <span className="count">{count ? `${count}件` : ''}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
               <div className="panel-header">
                 <div><h2 id="lesson-list-title">{format(currentDate, 'M月d日(E)', { locale: ja })}のレッスン</h2><p>{lessonsLoading ? '読み込み中…' : `${dayLessons.length}件`}</p></div>
                 {isSameDay(currentDate, new Date()) && <span className="status status-brand">今日</span>}
               </div>
               {dayLessons.length ? <div>{dayLessons.map(renderLessonRow)}</div>
-                : <div className="empty-state"><strong>この日のレッスンはありません</strong>{viewMode === 'week' ? '別の日付を選択してください。' : '前後の日付をご確認ください。'}</div>}
+                : <div className="empty-state"><strong>この日のレッスンはありません</strong>前後の日付をご確認ください。</div>}
             </>
           )}
         </section>
