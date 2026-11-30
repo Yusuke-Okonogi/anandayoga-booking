@@ -282,9 +282,7 @@ export default function BookingPage() {
         if (!res.ok) throw new Error('送信失敗');
         alert('リクエストを送信しました。\n担当者からの連絡をお待ちください。');
       } else {
-        // Phase 1.5: step 1 = send a one-time code to the address. Nothing is
-        // booked and no account is created until the code is confirmed.
-        const res = await fetch('/api/visitor/verification', {
+        const res = await fetch('/api/visitor-reserve', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ fullName: visitorForm.fullName, email: visitorForm.email, phone: visitorForm.phone, lessonId: targetLesson.id }),
@@ -292,14 +290,11 @@ export default function BookingPage() {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           if (data.action === 'login' && confirm(`${data.error}\nログイン画面へ移動しますか？`)) router.push('/login');
-          else if (data.action !== 'login') alert(`エラー: ${data.error || '確認コードを送信できませんでした'}`);
+          else if (data.action !== 'login') alert(`エラー: ${data.error || '予約できませんでした'}`);
           setReservingId(null);
           return;
         }
-        setVisitorVerification({ id: data.verificationId, expiresAt: data.expiresAt });
-        setVisitorCode('');
-        setReservingId(null);
-        return;
+        alert(`予約が完了しました。${data.mailSent === false ? '\n確認メールの送信に失敗しました。' : '\n予約確認メールをお送りしました。'}`);
       }
       setShowLoginModal(false);
       fetchLessons();
@@ -674,7 +669,7 @@ export default function BookingPage() {
               )}
               <div className="row">
                 <button type="button" className="button" onClick={() => setVisitorMode(false)}>戻る</button>
-                <button type="submit" className="button button-primary spacer" disabled={reservingId === targetLesson.id}>{reservingId === targetLesson.id ? '送信中…' : targetLesson.type === 'personal' ? 'リクエストを送信' : '確認コードを送信'}</button>
+                <button type="submit" className="button button-primary spacer" disabled={reservingId === targetLesson.id}>{reservingId === targetLesson.id ? '送信中…' : targetLesson.type === 'personal' ? 'リクエストを送信' : '予約する'}</button>
               </div>
             </form>
           )}
