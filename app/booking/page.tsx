@@ -198,7 +198,7 @@ export default function BookingPage() {
     } else {
       try {
         const mailResponse = await fetch('/api/send-email', { method: 'POST', headers: await authHeaders(true), body: JSON.stringify({ type: 'reservation', reservationId: reserveResult.reservationId }) });
-        alert(mailResponse.ok ? '予約が完了しました。確認メールをお送りしました。' : '予約は完了しましたが、確認メールを送信できませんでした。');
+        alert(mailResponse.ok ? '予約が完了しました。確認メールを順次送信します。' : '予約は完了しましたが、確認メールを受け付けられませんでした。');
       } catch {
         alert('予約は完了しましたが、メール送信時にエラーが発生しました。');
       }
@@ -300,7 +300,7 @@ export default function BookingPage() {
           setReservingId(null);
           return;
         }
-        alert(`予約が完了しました。${data.mailSent === false ? '\n確認メールの送信に失敗しました。' : '\n予約確認メールをお送りしました。'}`);
+        alert('予約が完了しました。\n予約確認メールを順次送信します。');
       }
       setShowLoginModal(false);
       fetchLessons(true);

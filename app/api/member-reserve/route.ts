@@ -19,20 +19,14 @@ export async function POST(request: Request) {
   if (!isUuid(lessonId)) return NextResponse.json({ error: 'レッスンを確認できません。' }, { status: 400 });
 
   const admin = createSupabaseAdmin();
-  const [{ data: profile }, { data: lesson, error: lessonError }] = await Promise.all([
-    admin.from('profiles').select('id').eq('id', user.id).maybeSingle(),
-    admin.from('lessons').select('id,start_time,capacity,type').eq('id', lessonId).single(),
-  ]);
-  if (!profile) return NextResponse.json({ error: '会員情報が見つかりません。' }, { status: 403 });
+  const { data: lesson, error: lessonError } = await admin.from('lessons')
+    .select('id,start_time,capacity,type,reservations(user_id,status)').eq('id', lessonId).single();
   if (lessonError || !lesson || lesson.type === 'personal') return NextResponse.json({ error: '予約対象のレッスンが見つかりません。' }, { status: 404 });
   if (new Date(lesson.start_time).getTime() - Date.now() <= 60 * 60_000) return NextResponse.json({ error: '予約受付時間を過ぎています。' }, { status: 409 });
 
-  const [{ count }, { data: duplicate }] = await Promise.all([
-    admin.from('reservations').select('id', { count: 'exact', head: true }).eq('lesson_id', lessonId).neq('status', 'cancelled'),
-    admin.from('reservations').select('id').eq('lesson_id', lessonId).eq('user_id', user.id).neq('status', 'cancelled').maybeSingle(),
-  ]);
-  if (duplicate) return NextResponse.json({ error: 'すでにこのレッスンを予約済みです。' }, { status: 409 });
-  if ((count ?? 0) >= (lesson.capacity ?? 5)) return NextResponse.json({ error: 'このレッスンは満席です。' }, { status: 409 });
+  const active = (lesson.reservations || []).filter((reservation) => reservation.status !== 'cancelled');
+  if (active.some((reservation) => reservation.user_id === user.id)) return NextResponse.json({ error: 'すでにこのレッスンを予約済みです。' }, { status: 409 });
+  if (active.length >= (lesson.capacity ?? 5)) return NextResponse.json({ error: 'このレッスンは満席です。' }, { status: 409 });
 
   const { data: reservation, error } = await admin.from('reservations')
     .insert({ user_id: user.id, lesson_id: lessonId, status: 'confirmed' }).select('id').single();
