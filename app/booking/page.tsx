@@ -10,7 +10,6 @@ import {
 import { ja } from 'date-fns/locale';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import { loadCurrentProfile } from '@/lib/client/current-profile';
 import { authHeaders } from '@/lib/client/auth-fetch';
 import { reservationErrorMessage } from '@/lib/shared/reservation-errors';
 import ScheduleSection from '../components/ScheduleSection';
@@ -49,6 +48,10 @@ type Lesson = {
   cancel_deadline?: string;
 };
 type ViewMode = 'day' | 'week' | 'month';
+type LessonPayload = { lessons?: Lesson[]; server_now?: string };
+
+const lessonCache = new Map<string, { storedAt: number; payload: LessonPayload }>();
+const LESSON_CACHE_MS = 30_000;
 type Availability = { label: string; tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral'; isFull: boolean; remaining: number };
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
@@ -116,15 +119,27 @@ export default function BookingPage() {
     return { start: startOfWeek(currentDate, { weekStartsOn: 1 }), end: endOfWeek(currentDate, { weekStartsOn: 1 }) };
   }, [currentDate, viewMode]);
 
-  const fetchLessons = useCallback(async () => {
+  const fetchLessons = useCallback(async (force = false) => {
     setLessonsLoading(true);
     const fetchEnd = addDays(range.end, 1);
     const { data: sessionData } = await supabase.auth.getSession();
+    const cacheKey = `${sessionData.session?.user.id || 'guest'}:${range.start.toISOString()}:${fetchEnd.toISOString()}`;
+    const cached = lessonCache.get(cacheKey);
+    if (!force && cached && Date.now() - cached.storedAt < LESSON_CACHE_MS) {
+      if (cached.payload.server_now) setClockOffsetMs(new Date(cached.payload.server_now).getTime() - Date.now());
+      if (cached.payload.lessons) setLessons(cached.payload.lessons);
+      setLessonsLoading(false);
+      return;
+    }
     const response = await fetch(`/api/lessons?start=${encodeURIComponent(range.start.toISOString())}&end=${encodeURIComponent(fetchEnd.toISOString())}`, {
       headers: sessionData.session ? { Authorization: `Bearer ${sessionData.session.access_token}` } : {},
       cache: 'no-store',
     });
-    const payload = response.ok ? await response.json() : null;
+    const payload = response.ok ? await response.json() as LessonPayload : null;
+    if (payload) {
+      lessonCache.set(cacheKey, { storedAt: Date.now(), payload });
+      if (lessonCache.size > 12) lessonCache.delete(lessonCache.keys().next().value!);
+    }
     if (payload?.server_now) setClockOffsetMs(new Date(payload.server_now).getTime() - Date.now());
     if (payload?.lessons) setLessons(payload.lessons as Lesson[]);
     setLessonsLoading(false);
@@ -174,26 +189,21 @@ export default function BookingPage() {
     if (blockedByMaintenance()) return;
     if (!user || !confirm(`「${lessonTitle}」を予約しますか？`)) return;
     setReservingId(lessonId);
-    // A transient /api/me failure must not block booking; reserve_lesson validates the member anyway.
-    const me = await loadCurrentProfile();
-    if (!me.profile && !me.error) {
-      alert('会員データが見つかりません。再ログインしてください。');
-      setReservingId(null);
-      return;
-    }
-    // Phase 1: capacity, deadline and duplicates are checked atomically in the DB.
-    const { data: createdReservationId, error } = await supabase.rpc('reserve_lesson', { p_lesson_id: lessonId });
-    if (error) {
-      alert(`予約に失敗しました: ${reservationErrorMessage(error)}`);
+    const reserveResponse = await fetch('/api/member-reserve', {
+      method: 'POST', headers: await authHeaders(true), body: JSON.stringify({ lessonId }),
+    });
+    const reserveResult = await reserveResponse.json().catch(() => ({}));
+    if (!reserveResponse.ok) {
+      alert(`予約に失敗しました: ${reserveResult.error || '処理に失敗しました。'}`);
     } else {
       try {
-        await fetch('/api/send-email', { method: 'POST', headers: await authHeaders(true), body: JSON.stringify({ type: 'reservation', reservationId: createdReservationId }) });
-        alert('予約が完了しました。確認メールをお送りしました。');
+        const mailResponse = await fetch('/api/send-email', { method: 'POST', headers: await authHeaders(true), body: JSON.stringify({ type: 'reservation', reservationId: reserveResult.reservationId }) });
+        alert(mailResponse.ok ? '予約が完了しました。確認メールをお送りしました。' : '予約は完了しましたが、確認メールを送信できませんでした。');
       } catch {
         alert('予約は完了しましたが、メール送信時にエラーが発生しました。');
       }
     }
-    fetchLessons();
+    fetchLessons(true);
     setReservingId(null);
   };
 
@@ -208,7 +218,7 @@ export default function BookingPage() {
       await fetch('/api/send-email', { method: 'POST', headers: await authHeaders(true), body: JSON.stringify({ type: 'cancellation', reservationId }) }).catch(() => undefined);
       alert('予約をキャンセルしました');
     }
-    fetchLessons();
+    fetchLessons(true);
   };
 
   const openPersonalRequest = (lesson: Lesson) => {
@@ -232,12 +242,8 @@ export default function BookingPage() {
 
     setSendingContact(true);
     try {
-      let userName = 'ゲスト';
-      let userEmail = user?.email;
-      if (user) {
-        const { profile } = await loadCurrentProfile();
-        if (profile) { userName = profile.display_name || 'ゲスト'; userEmail = profile.email || user.email; }
-      }
+      const userName = 'ゲスト';
+      const userEmail = user?.email;
       const finalBody = targetLesson?.type === 'personal'
         ? `\n■希望日時\n・第一希望: ${personalInput.time1}\n・第二希望: ${personalInput.time2 || 'なし'}\n\n■備考\n${personalInput.remarks || 'なし'}\n`
         : contactForm.body;
@@ -297,7 +303,7 @@ export default function BookingPage() {
         alert(`予約が完了しました。${data.mailSent === false ? '\n確認メールの送信に失敗しました。' : '\n予約確認メールをお送りしました。'}`);
       }
       setShowLoginModal(false);
-      fetchLessons();
+      fetchLessons(true);
     } catch (error) {
       alert(`エラー: ${error instanceof Error ? error.message : '送信に失敗しました'}`);
     }
@@ -323,14 +329,14 @@ export default function BookingPage() {
         // These end the verification; the visitor has to start again.
         if (['LOCKED', 'ALREADY_USED', 'NOT_FOUND', 'MEMBER_EXISTS', 'LESSON_FULL', 'DEADLINE_PASSED', 'ALREADY_RESERVED', 'VERIFICATION_ALREADY_USED'].includes(data.code)) {
           resetVisitorVerification();
-          fetchLessons();
+          fetchLessons(true);
         }
         return;
       }
       alert(`予約が完了しました。\n予約確認メールをお送りしました。${data.mailSent === false ? '\n（メール送信に失敗しました。キャンセルはスタジオへご連絡ください）' : '\nキャンセルはメール内のリンクから行えます。'}\n\n当日は受付にて簡単な会員登録をお願いいたします。`);
       resetVisitorVerification();
       setShowLoginModal(false);
-      fetchLessons();
+      fetchLessons(true);
     } finally {
       setVisitorSubmitting(false);
     }

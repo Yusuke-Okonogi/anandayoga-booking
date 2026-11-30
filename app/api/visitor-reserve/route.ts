@@ -64,8 +64,9 @@ export async function POST(request: Request) {
   try {
     const transport = createMailTransport();
     const detail = `<p>クラス: ${escapeHtml(lesson.title)}<br>日時: ${escapeHtml(formatJst(lesson.start_time))}<br>担当: ${escapeHtml(lesson.instructor_name || '未定')}</p>`;
-    await transport.sendMail({ from: `"Ananda Yoga" <${process.env.SMTP_USER}>`, to: email, subject: '【Ananda Yoga】レッスン予約完了のお知らせ', html: `<h2>${escapeHtml(fullName)} 様</h2><p>ご予約ありがとうございます。以下の内容で承りました。</p>${detail}<p>キャンセルはスタジオへご連絡ください。</p>` });
-    if (process.env.ADMIN_EMAIL) await transport.sendMail({ from: `"Ananda Yoga System" <${process.env.SMTP_USER}>`, to: process.env.ADMIN_EMAIL, subject: `【ビジター予約】${fullName}様 - ${lesson.title}`, html: `<p>ビジター予約が入りました。</p><p>お名前: ${escapeHtml(fullName)}<br>Email: ${escapeHtml(email)}<br>電話: ${escapeHtml(phone || 'なし')}</p>${detail}` });
+    const deliveries = [transport.sendMail({ from: `"Ananda Yoga" <${process.env.SMTP_USER}>`, to: email, subject: '【Ananda Yoga】レッスン予約完了のお知らせ', html: `<h2>${escapeHtml(fullName)} 様</h2><p>ご予約ありがとうございます。以下の内容で承りました。</p>${detail}<p>キャンセルはスタジオへご連絡ください。</p>` })];
+    if (process.env.ADMIN_EMAIL) deliveries.push(transport.sendMail({ from: `"Ananda Yoga System" <${process.env.SMTP_USER}>`, to: process.env.ADMIN_EMAIL, subject: `【ビジター予約】${fullName}様 - ${lesson.title}`, html: `<p>ビジター予約が入りました。</p><p>お名前: ${escapeHtml(fullName)}<br>Email: ${escapeHtml(email)}<br>電話: ${escapeHtml(phone || 'なし')}</p>${detail}` }));
+    await Promise.all(deliveries);
   } catch { mailSent = false; }
   return NextResponse.json({ success: true, reservationId: reservation.id, mailSent }, { headers: { 'Cache-Control': 'no-store' } });
 }

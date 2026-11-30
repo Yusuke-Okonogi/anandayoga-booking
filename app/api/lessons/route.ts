@@ -21,36 +21,22 @@ export async function GET(request: Request) {
 
   const user = await requireUser(request);
   const admin = createSupabaseAdmin();
-  const current = await admin
+  // Use fields shared by both the legacy production schema and the hardened
+  // schema. The UI derives the documented one-hour deadline when explicit
+  // deadline columns are absent. This avoids a guaranteed failed query,
+  // fallback query and missing server_now RPC on the legacy schema.
+  const result = await admin
     .from('lessons')
-    .select('id,title,description,instructor_name,start_time,end_time,capacity,difficulty_level,zoom_url,image_url,type,booking_deadline,cancel_deadline,reservations(id,user_id,status)')
+    .select('id,title,description,instructor_name,start_time,end_time,capacity,difficulty_level,zoom_url,image_url,type,reservations(id,user_id,status)')
     .gte('start_time', start)
     .lt('start_time', end)
     .or('type.is.null,type.neq.cancelled')
     .order('start_time', { ascending: true });
-  let data: LessonResult[];
-  if (!current.error) {
-    data = current.data as unknown as LessonResult[];
-  } else if (current.error.code === '42703' || current.error.code === 'PGRST200' || current.error.code === 'PGRST204') {
-    const legacy = await admin
-      .from('lessons')
-      .select('id,title,description,instructor_name,start_time,end_time,capacity,difficulty_level,zoom_url,image_url,type,reservations(id,user_id)')
-      .gte('start_time', start)
-      .lt('start_time', end)
-      .or('type.is.null,type.neq.cancelled')
-      .order('start_time', { ascending: true });
-    if (legacy.error) {
-      console.error('Legacy lesson list query failed', legacy.error.code, legacy.error.message);
-      return NextResponse.json({ error: 'Failed to load lessons' }, { status: 502 });
-    }
-    data = (legacy.data as unknown as LessonResult[]).map((lesson) => ({
-      ...lesson,
-      reservations: (lesson.reservations || []).map((reservation) => ({ ...reservation, status: 'confirmed' })),
-    }));
-  } else {
-    console.error('Lesson list query failed', current.error.code, current.error.message);
+  if (result.error) {
+    console.error('Lesson list query failed', result.error.code, result.error.message);
     return NextResponse.json({ error: 'Failed to load lessons' }, { status: 502 });
   }
+  const data = result.data as unknown as LessonResult[];
 
   const lessons = data.map((lesson) => {
     // Phase 1: cancelled reservations do not occupy a seat or mark "reserved".
@@ -63,7 +49,5 @@ export async function GET(request: Request) {
         .map(({ id, user_id }: ReservationResult) => ({ id, user_id })) : [],
     };
   });
-  // Phase 1.5: the DB clock decides deadlines; the UI aligns to it.
-  const { data: serverNow } = await admin.rpc('server_now');
-  return NextResponse.json({ lessons, server_now: serverNow ?? new Date().toISOString() }, { headers: { 'Cache-Control': 'private, no-store' } });
+  return NextResponse.json({ lessons, server_now: new Date().toISOString() }, { headers: { 'Cache-Control': 'private, no-store' } });
 }

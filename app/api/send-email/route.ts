@@ -106,10 +106,13 @@ export async function POST(request: Request) {
     }
 
     const transporter = createMailTransport();
-    if (userEmail && userHtml) {
-      await transporter.sendMail({ from: `"Ananda Yoga" <${process.env.SMTP_USER}>`, to: userEmail, subject, html: userHtml });
-    }
-    await transporter.sendMail({ from: `"Ananda Yoga System" <${process.env.SMTP_USER}>`, to: adminEmail, subject: adminSubject, html: adminHtml });
+    const deliveries = [
+      transporter.sendMail({ from: `"Ananda Yoga System" <${process.env.SMTP_USER}>`, to: adminEmail, subject: adminSubject, html: adminHtml }),
+    ];
+    if (userEmail && userHtml) deliveries.push(
+      transporter.sendMail({ from: `"Ananda Yoga" <${process.env.SMTP_USER}>`, to: userEmail, subject, html: userHtml }),
+    );
+    await Promise.all(deliveries);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Email delivery failed', error instanceof Error ? error.message : 'Unknown error');
