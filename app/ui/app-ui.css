@@ -270,6 +270,9 @@ button.list-row:first-child { border-top: 0; }
 .booking-week-lesson { width: 100%; min-width: 0; min-height: 48px; display: grid; grid-template-columns: 18px minmax(0, 1fr) 14px; align-items: center; gap: 8px; padding: 8px 9px; border: 1px solid var(--ui-border); border-radius: var(--r-sm); background: var(--ui-surface); color: var(--ui-text); text-align: left; cursor: pointer; box-shadow: 0 1px 1px rgb(20 20 18 / .04); }
 .booking-week-lesson:hover, .booking-week-lesson:focus-visible { border-color: var(--brand-primary); background: #fdfbf5; }
 .booking-week-lesson.is-selected { border-color: var(--brand-primary); background: var(--brand-primary-soft); box-shadow: inset 3px 0 0 var(--brand-primary); }
+.booking-week-lesson.is-reserved { border-color: #8bc7a3; background: var(--ui-success-soft); box-shadow: inset 3px 0 0 var(--ui-success); }
+.booking-week-lesson.is-reserved:hover, .booking-week-lesson.is-reserved:focus-visible { border-color: var(--ui-success); background: #e5f5eb; }
+.booking-week-lesson.is-reserved.is-selected { border-color: var(--brand-primary); background: var(--ui-success-soft); box-shadow: inset 3px 0 0 var(--ui-success), 0 0 0 1px var(--brand-primary); }
 .booking-week-marker { width: 18px; height: 18px; border: 3px solid var(--ui-text-subtle); border-radius: 50%; background: var(--ui-surface); }
 .booking-week-marker.status-success { border-color: var(--ui-success); }
 .booking-week-marker.status-warning { border-color: var(--ui-warning); }
@@ -284,6 +287,9 @@ button.list-row:first-child { border-top: 0; }
 .lesson-row:first-child { border-top: 0; }
 .lesson-row:hover { background: var(--ui-surface-hover); }
 .lesson-row.is-selected { background: var(--brand-primary-soft); box-shadow: inset 3px 0 0 var(--brand-primary); }
+.lesson-row.is-reserved { background: var(--ui-success-soft); box-shadow: inset 3px 0 0 var(--ui-success); }
+.lesson-row.is-reserved:hover { background: #e5f5eb; }
+.lesson-row.is-reserved.is-selected { background: var(--ui-success-soft); box-shadow: inset 3px 0 0 var(--ui-success), inset 0 0 0 1px var(--brand-primary); }
 .lesson-time { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 15px; }
 .lesson-time span { display: block; color: var(--ui-text-subtle); font-size: 11px; font-weight: 500; }
 .lesson-name { font-size: 14px; font-weight: 650; margin-bottom: 3px; }
@@ -291,9 +297,7 @@ button.list-row:first-child { border-top: 0; }
 .lesson-open { color: var(--ui-text-subtle); display: grid; place-items: center; }
 .day-heading { padding: 10px 16px; font-size: 12px; font-weight: 650; color: var(--ui-text-muted); background: var(--ui-surface-hover); border-top: 1px solid var(--ui-border); border-bottom: 1px solid var(--ui-border); }
 .day-heading:first-child { border-top: 0; }
-.detail-backdrop { position: fixed; inset: 0; z-index: 90; background: rgb(20 20 18 / .28); display: flex; justify-content: flex-end; }
-.detail-drawer { width: min(400px, 100%); height: 100%; background: var(--ui-surface); box-shadow: var(--shadow-overlay); overflow-y: auto; outline: none; }
-.detail-drawer-header { min-height: 56px; padding: 10px 16px; border-bottom: 1px solid var(--ui-border); display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 650; }
+.booking-modal-summary { display: grid; gap: 10px; }
 .detail-body { padding: 18px; display: grid; gap: 14px; }
 .detail-body h2 { font-size: 18px; font-weight: 700; line-height: 1.35; }
 .detail-facts { display: grid; gap: 8px; padding: 12px 0; border-block: 1px solid var(--ui-border); }
@@ -528,11 +532,9 @@ code.inline { padding: 1px 6px; border: 1px solid var(--ui-border); border-radiu
   .form-grid-2 { grid-template-columns: 1fr; }
   .modal-backdrop { place-items: end center; padding: 0; }
   .modal { width: 100%; max-height: 92vh; border-radius: var(--r-lg) var(--r-lg) 0 0; }
-  .detail-backdrop { align-items: flex-end; }
   /* Keep the booking sheet above the shared mobile CTA (10px offset + 64px bar + 10px gap).
      The safe-area term matches the CTA position on notched iPhones. */
-  .booking-page .detail-backdrop { bottom: calc(84px + env(safe-area-inset-bottom)); }
-  .detail-drawer { width: 100%; height: auto; max-height: 88vh; border-radius: var(--r-lg) var(--r-lg) 0 0; }
+  .booking-page .modal-backdrop { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .lesson-detail-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .attendance-row { grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; }
   .attendance-row > .button { grid-column: 2 / -1; width: 100%; }

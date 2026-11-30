@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -58,9 +58,11 @@ const ONE_HOUR_MS = 60 * 60 * 1000;
 const deadlineMs = (value: string | undefined, start: string) => (value ? new Date(value).getTime() : new Date(start).getTime() - ONE_HOUR_MS);
 const VIEW_LABELS: Record<ViewMode, string> = { day: '日', week: '週', month: '月' };
 const hhmm = (iso: string) => format(parseISO(iso), 'HH:mm');
+const PERSONAL_HINT = 'ご希望のお時間をご相談ください。';
+const lessonName = (lesson: Lesson) => (lesson.type === 'personal' ? `${lesson.title}予約リクエスト` : lesson.title);
 
 function availability(lesson: Lesson): Availability {
-  if (lesson.type === 'personal') return { label: '日程調整', tone: 'info', isFull: false, remaining: 0 };
+  if (lesson.type === 'personal') return { label: 'リクエスト受付', tone: 'info', isFull: false, remaining: 0 };
   if (lesson.type === 'training') return { label: 'Web予約対象外', tone: 'neutral', isFull: true, remaining: 0 };
   const count = lesson.reservation_count ?? lesson.reservations.length;
   const capacity = lesson.capacity || 5;
@@ -82,15 +84,12 @@ export default function BookingPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<ViewMode>('week');
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
-  const detailRef = useRef<HTMLElement>(null);
   const [now, setNow] = useState(new Date());
   // Difference between the DB clock and this browser's clock (DB decides deadlines).
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const serverNow = now.getTime() + clockOffsetMs;
 
   // visitor / personal-request modals
-  const [showLoginModal, setShowLoginModal] = useState(false);
-  const [targetLesson, setTargetLesson] = useState<Lesson | null>(null);
   const [visitorMode, setVisitorMode] = useState(false);
   const [visitorForm, setVisitorForm] = useState({ fullName: '', email: '', phone: '' });
   // Phase 1.5: visitor email verification (step 2 of the visitor booking)
@@ -98,7 +97,6 @@ export default function BookingPage() {
   const [visitorCode, setVisitorCode] = useState('');
   const [visitorSubmitting, setVisitorSubmitting] = useState(false);
   const [personalInput, setPersonalInput] = useState({ time1: '', time2: '', remarks: '' });
-  const [contactModalOpen, setContactModalOpen] = useState(false);
   const [contactForm, setContactForm] = useState({ subject: '', body: '' });
   const [sendingContact, setSendingContact] = useState(false);
 
@@ -147,20 +145,6 @@ export default function BookingPage() {
 
   useEffect(() => { fetchLessons(); }, [fetchLessons]);
 
-  useEffect(() => {
-    if (!selectedLessonId) return;
-    const previous = document.activeElement as HTMLElement | null;
-    detailRef.current?.focus();
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelectedLessonId(null);
-    };
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('keydown', closeOnEscape);
-      previous?.focus?.();
-    };
-  }, [selectedLessonId]);
-
   // --- actions (unchanged business logic) ----------------------------------
   const resetVisitorState = () => {
     setVisitorMode(false);
@@ -170,24 +154,22 @@ export default function BookingPage() {
     setPersonalInput({ time1: '', time2: '', remarks: '' });
   };
 
-  const handleReserveClick = (lesson: Lesson) => {
-    if (lesson.type !== 'personal' && serverNow > deadlineMs(lesson.booking_deadline, lesson.start_time)) {
+  /** Clicking a lesson opens one modal: lesson details plus the next booking step. */
+  const openLesson = (lesson: Lesson) => {
+    resetVisitorState();
+    setContactForm({ subject: lesson.type === 'personal' ? `パーソナル予約希望: ${lesson.title}` : '', body: '' });
+    setSelectedLessonId(lesson.id);
+  };
+  const closeLesson = () => { setSelectedLessonId(null); resetVisitorState(); };
+
+  const handleMemberReserve = async (lesson: Lesson) => {
+    if (blockedByMaintenance()) return;
+    if (!user) return;
+    if (serverNow > deadlineMs(lesson.booking_deadline, lesson.start_time)) {
       alert('予約受付時間を過ぎています（開始1時間前まで）');
       return;
     }
-    if (user) {
-      if (lesson.type === 'personal') openPersonalRequest(lesson);
-      else handleMemberReserve(lesson.id, lesson.title);
-    } else {
-      setTargetLesson(lesson);
-      resetVisitorState();
-      setShowLoginModal(true);
-    }
-  };
-
-  const handleMemberReserve = async (lessonId: string, lessonTitle: string) => {
-    if (blockedByMaintenance()) return;
-    if (!user || !confirm(`「${lessonTitle}」を予約しますか？`)) return;
+    const lessonId = lesson.id;
     setReservingId(lessonId);
     const reserveResponse = await fetch('/api/member-reserve', {
       method: 'POST', headers: await authHeaders(true), body: JSON.stringify({ lessonId }),
@@ -202,6 +184,7 @@ export default function BookingPage() {
       } catch {
         alert('予約は完了しましたが、メール送信時にエラーが発生しました。');
       }
+      closeLesson();
     }
     fetchLessons(true);
     setReservingId(null);
@@ -217,26 +200,15 @@ export default function BookingPage() {
     } else {
       await fetch('/api/send-email', { method: 'POST', headers: await authHeaders(true), body: JSON.stringify({ type: 'cancellation', reservationId }) }).catch(() => undefined);
       alert('予約をキャンセルしました');
+      closeLesson();
     }
     fetchLessons(true);
-  };
-
-  const openPersonalRequest = (lesson: Lesson) => {
-    setTargetLesson(lesson);
-    if (!user) {
-      resetVisitorState();
-      setShowLoginModal(true);
-      return;
-    }
-    setPersonalInput({ time1: '', time2: '', remarks: '' });
-    setContactForm({ subject: `パーソナル予約希望: ${lesson.title}`, body: '' });
-    setContactModalOpen(true);
   };
 
   const handleContactSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (blockedByMaintenance()) return;
-    if (targetLesson?.type === 'personal') {
+    if (selectedLesson?.type === 'personal') {
       if (!personalInput.time1) { alert('第一希望時間は必須です'); return; }
     } else if (!contactForm.subject || !contactForm.body) return;
 
@@ -244,7 +216,7 @@ export default function BookingPage() {
     try {
       const userName = 'ゲスト';
       const userEmail = user?.email;
-      const finalBody = targetLesson?.type === 'personal'
+      const finalBody = selectedLesson?.type === 'personal'
         ? `\n■希望日時\n・第一希望: ${personalInput.time1}\n・第二希望: ${personalInput.time2 || 'なし'}\n\n■備考\n${personalInput.remarks || 'なし'}\n`
         : contactForm.body;
       const res = await fetch('/api/send-email', {
@@ -254,10 +226,8 @@ export default function BookingPage() {
       });
       if (!res.ok) throw new Error('送信失敗');
       alert('リクエストを送信しました。\n担当者からの連絡をお待ちください。');
-      setContactModalOpen(false);
       setContactForm({ subject: '', body: '' });
-      setPersonalInput({ time1: '', time2: '', remarks: '' });
-      setTargetLesson(null);
+      closeLesson();
     } catch {
       alert('送信に失敗しました。');
     }
@@ -267,13 +237,13 @@ export default function BookingPage() {
   const handleVisitorReserve = async (event: React.FormEvent) => {
     event.preventDefault();
     if (blockedByMaintenance()) return;
-    if (!targetLesson || !visitorForm.fullName || !visitorForm.email) return;
-    if (targetLesson.type === 'personal' && !personalInput.time1) { alert('第一希望時間は必須です'); return; }
-    if (!confirm(`「${targetLesson.title}」${targetLesson.type === 'personal' ? 'のリクエストを送信' : 'を予約'}しますか？`)) return;
+    if (!selectedLesson || !visitorForm.fullName || !visitorForm.email) return;
+    if (selectedLesson.type === 'personal' && !personalInput.time1) { alert('第一希望時間は必須です'); return; }
+    if (!confirm(`「${selectedLesson.title}」${selectedLesson.type === 'personal' ? 'のリクエストを送信' : 'を予約'}しますか？`)) return;
 
-    setReservingId(targetLesson.id);
+    setReservingId(selectedLesson.id);
     try {
-      if (targetLesson.type === 'personal') {
+      if (selectedLesson.type === 'personal') {
         const res = await fetch('/api/send-email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -281,8 +251,8 @@ export default function BookingPage() {
             type: 'contact',
             userEmail: visitorForm.email,
             userName: `${visitorForm.fullName} (ビジター)`,
-            contactSubject: `【ビジター予約リクエスト】${targetLesson.title}`,
-            contactBody: `\n■予約希望クラス\n${targetLesson.title}\n\n■ビジター情報\nお名前: ${visitorForm.fullName}\nEmail: ${visitorForm.email}\n電話: ${visitorForm.phone}\n\n■希望日時\n・第一希望: ${personalInput.time1}\n・第二希望: ${personalInput.time2 || 'なし'}\n\n■備考\n${personalInput.remarks || 'なし'}\n`,
+            contactSubject: `【ビジター予約リクエスト】${selectedLesson.title}`,
+            contactBody: `\n■予約希望クラス\n${selectedLesson.title}\n\n■ビジター情報\nお名前: ${visitorForm.fullName}\nEmail: ${visitorForm.email}\n電話: ${visitorForm.phone}\n\n■希望日時\n・第一希望: ${personalInput.time1}\n・第二希望: ${personalInput.time2 || 'なし'}\n\n■備考\n${personalInput.remarks || 'なし'}\n`,
           }),
         });
         if (!res.ok) throw new Error('送信失敗');
@@ -291,7 +261,7 @@ export default function BookingPage() {
         const res = await fetch('/api/visitor-reserve', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fullName: visitorForm.fullName, email: visitorForm.email, phone: visitorForm.phone, lessonId: targetLesson.id }),
+          body: JSON.stringify({ fullName: visitorForm.fullName, email: visitorForm.email, phone: visitorForm.phone, lessonId: selectedLesson.id }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -302,7 +272,7 @@ export default function BookingPage() {
         }
         alert('予約が完了しました。\n予約確認メールを順次送信します。');
       }
-      setShowLoginModal(false);
+      closeLesson();
       fetchLessons(true);
     } catch (error) {
       alert(`エラー: ${error instanceof Error ? error.message : '送信に失敗しました'}`);
@@ -334,8 +304,7 @@ export default function BookingPage() {
         return;
       }
       alert(`予約が完了しました。\n予約確認メールをお送りしました。${data.mailSent === false ? '\n（メール送信に失敗しました。キャンセルはスタジオへご連絡ください）' : '\nキャンセルはメール内のリンクから行えます。'}\n\n当日は受付にて簡単な会員登録をお願いいたします。`);
-      resetVisitorVerification();
-      setShowLoginModal(false);
+      closeLesson();
       fetchLessons(true);
     } finally {
       setVisitorSubmitting(false);
@@ -418,39 +387,68 @@ export default function BookingPage() {
         </button>
       );
     }
-    if (lesson.type === 'personal') {
-      return <button type="button" className={`button ${size}`} onClick={(event) => { event.stopPropagation(); openPersonalRequest(lesson); }}>お問い合わせ</button>;
-    }
     if (lesson.type === 'training') {
       return <p className="cta-note">養成講座はWeb予約の対象外です。お問い合わせください。</p>;
     }
-    const disabled = reservingId === lesson.id || status.isFull || !reservable;
+    if (lesson.type === 'normal' && (!reservable || status.isFull)) {
+      return <button type="button" className={`button button-primary ${size}`} disabled>{!reservable ? '受付終了' : '満員です'}</button>;
+    }
+    if (!user) {
+      return (
+        <div className="form-grid">
+          <Link className="button button-dark button-large button-block" href="/login">ログインして予約する</Link>
+          <div className="auth-divider">または</div>
+          <button type="button" className="button button-large button-block" onClick={() => setVisitorMode(true)}>会員登録せずにビジターで予約</button>
+          <small className="muted">ビジター予約ではメールアドレスの確認（6桁のコード）を行います。</small>
+        </div>
+      );
+    }
+    if (lesson.type === 'personal') {
+      return (
+        <form className="form-grid" onSubmit={handleContactSubmit}>
+          <p className="notice notice-warning" style={{ margin: 0 }}><span>空き状況を確認してご連絡します。この時点では予約は完了していません。</span></p>
+          {personalFields}
+          <button type="submit" className={`button button-primary ${size}`} disabled={sendingContact}>{sendingContact ? '送信中…' : 'リクエストを送信'}</button>
+        </form>
+      );
+    }
     return (
-      <button type="button" className={`button button-primary ${size}`} disabled={disabled}
-        onClick={(event) => { event.stopPropagation(); handleReserveClick(lesson); }}>
-        {reservingId === lesson.id ? '予約中…' : !reservable ? '受付終了' : status.isFull ? '満員です' : 'このレッスンを予約する'}
+      <button type="button" className={`button button-primary ${size}`} disabled={reservingId === lesson.id}
+        onClick={() => handleMemberReserve(lesson)}>
+        {reservingId === lesson.id ? '予約中…' : 'このレッスンを予約する'}
       </button>
     );
   };
 
-  const renderLessonRow = (lesson: Lesson) => (
-    <div key={lesson.id} role="button" tabIndex={0}
-      className={`lesson-row${selectedLesson?.id === lesson.id ? ' is-selected' : ''}`}
+  const personalFields = (
+    <>
+      <div className="form-grid-2">
+        <label className="field"><span>第一希望時間（必須）</span><input className="input" required placeholder="例: 10:00〜" value={personalInput.time1} onChange={(e) => setPersonalInput({ ...personalInput, time1: e.target.value })} /></label>
+        <label className="field"><span>第二希望時間</span><input className="input" placeholder="例: 14:00〜" value={personalInput.time2} onChange={(e) => setPersonalInput({ ...personalInput, time2: e.target.value })} /></label>
+      </div>
+      <label className="field"><span>備考</span><textarea className="textarea" rows={3} placeholder="ご要望があればご記入ください" value={personalInput.remarks} onChange={(e) => setPersonalInput({ ...personalInput, remarks: e.target.value })} /></label>
+    </>
+  );
+
+  const renderLessonRow = (lesson: Lesson) => {
+    const reserved = Boolean(lessonInfo(lesson).userReservation);
+    return <div key={lesson.id} role="button" tabIndex={0}
+      className={`lesson-row${reserved ? ' is-reserved' : ''}${selectedLesson?.id === lesson.id ? ' is-selected' : ''}`}
       aria-pressed={selectedLesson?.id === lesson.id}
-      onClick={() => setSelectedLessonId(lesson.id)}
-      onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedLessonId(lesson.id); } }}>
-      <div className="lesson-time">{lesson.type === 'personal' ? '終日' : hhmm(lesson.start_time)}<span>{lesson.type === 'personal' ? '日程調整' : `${hhmm(lesson.end_time)}まで`}</span></div>
+      onClick={() => openLesson(lesson)}
+      onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLesson(lesson); } }}>
+      <div className="lesson-time">{lesson.type === 'personal' ? 'ご相談' : hhmm(lesson.start_time)}<span>{lesson.type === 'personal' ? '時間調整' : `${hhmm(lesson.end_time)}まで`}</span></div>
       <div style={{ minWidth: 0 }}>
-        <h3 className="lesson-name">{lesson.title}</h3>
+        <h3 className="lesson-name">{lessonName(lesson)}</h3>
         <div className="lesson-meta">
-          <span>講師 {lesson.instructor_name || '未定'}</span>
+          {lesson.type === 'personal' && !reserved ? <span>{PERSONAL_HINT}</span> : <span>講師 {lesson.instructor_name || '未定'}</span>}
           {lesson.type === 'normal' && lesson.difficulty_level && <span>{lesson.difficulty_level}</span>}
           {statusPill(lesson)}
         </div>
       </div>
       <div className="lesson-open" aria-hidden="true"><Icon name="arrow-right" size={16} /></div>
-    </div>
-  );
+    </div>;
+  };
 
   const renderWeek = () => (
     <div className="booking-week-grid">
@@ -477,15 +475,15 @@ export default function BookingPage() {
                   <button
                     key={lesson.id}
                     type="button"
-                    className={`booking-week-lesson${selectedLesson?.id === lesson.id ? ' is-selected' : ''}`}
+                    className={`booking-week-lesson${userReservation ? ' is-reserved' : ''}${selectedLesson?.id === lesson.id ? ' is-selected' : ''}`}
                     aria-pressed={selectedLesson?.id === lesson.id}
-                    onClick={() => setSelectedLessonId(lesson.id)}
+                    onClick={() => openLesson(lesson)}
                   >
                     <span className={`booking-week-marker status-${userReservation ? 'success' : status.tone}`} aria-hidden="true" />
                     <span className="booking-week-lesson-copy">
-                      <strong>{lesson.type === 'personal' ? '終日' : hhmm(lesson.start_time)} {lesson.title}</strong>
+                      <strong>{lesson.type === 'personal' ? lessonName(lesson) : `${hhmm(lesson.start_time)} ${lesson.title}`}</strong>
                       <small>
-                        {userReservation ? '予約済み' : lesson.type === 'normal' && !reservable ? '受付終了' : status.label}
+                        {userReservation ? '予約済み' : lesson.type === 'personal' ? PERSONAL_HINT : lesson.type === 'normal' && !reservable ? '受付終了' : status.label}
                       </small>
                     </span>
                     <Icon name="arrow-right" size={14} />
@@ -522,7 +520,7 @@ export default function BookingPage() {
             const { status, userReservation, reservable } = lessonInfo(lesson);
             return (
               <span key={lesson.id} className={`month-item${userReservation ? ' is-reserved' : ''}${status.isFull ? ' is-full' : ''}${lesson.type === 'normal' && !reservable ? ' is-closed' : ''}`}>
-                {userReservation ? '✓ ' : ''}{lesson.type === 'personal' ? '調整 ' : `${hhmm(lesson.start_time)} `}{lesson.title}
+                {userReservation ? '✓ ' : ''}{lesson.type === 'personal' ? lessonName(lesson) : `${hhmm(lesson.start_time)} ${lesson.title}`}
               </span>
             );
           })}
@@ -549,6 +547,7 @@ export default function BookingPage() {
   const selectedInfo = selectedLesson ? lessonInfo(selectedLesson) : null;
   const capacity = selectedLesson ? selectedLesson.capacity || 5 : 0;
   const booked = selectedLesson ? selectedLesson.reservation_count ?? selectedLesson.reservations.length : 0;
+  const canBook = Boolean(selectedLesson && selectedInfo && !selectedInfo.userReservation && (selectedLesson.type === 'personal' || (selectedLesson.type === 'normal' && selectedInfo.reservable && !selectedInfo.status.isFull)));
 
   return (
     <main className="app-main booking-page">
@@ -556,7 +555,7 @@ export default function BookingPage() {
 
       <p className="notice">
         <Icon name="info" size={16} />
-        <span>通常クラスの予約・キャンセルは<strong>開始1時間前まで</strong>。パーソナルのご案内は対象レッスンの詳細で確認できます。</span>
+        <span>通常クラスの予約・キャンセルは<strong>開始1時間前まで</strong>。パーソナルは「パーソナル予約リクエスト」からご希望のお時間をお知らせください。</span>
       </p>
 
       <div className="toolbar">
@@ -589,39 +588,6 @@ export default function BookingPage() {
 
       </div>
 
-      {selectedLesson && selectedInfo && (
-        <div className="detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedLessonId(null); }}>
-          <aside ref={detailRef} className="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="lesson-detail-title" tabIndex={-1}>
-            <div className="detail-drawer-header">
-              <span>レッスン詳細</span>
-              <button type="button" className="icon-button" aria-label="詳細を閉じる" onClick={() => setSelectedLessonId(null)}><Icon name="close" size={16} /></button>
-            </div>
-            <div className="detail-body">
-              <div>{statusPill(selectedLesson)}</div>
-              <div>
-                <h2 id="lesson-detail-title">{selectedLesson.title}</h2>
-                {selectedLesson.description && <p className="muted" style={{ marginTop: 6, fontSize: 13, whiteSpace: 'pre-wrap' }}>{selectedLesson.description}</p>}
-              </div>
-              <div className="detail-facts">
-                <div className="fact"><span>日時</span><strong>{format(parseISO(selectedLesson.start_time), 'M月d日(E)', { locale: ja })} {selectedLesson.type === 'personal' ? '日程調整' : `${hhmm(selectedLesson.start_time)}–${hhmm(selectedLesson.end_time)}`}</strong></div>
-                <div className="fact"><span>講師</span><strong>{selectedLesson.instructor_name || '未定'}</strong></div>
-                {selectedLesson.type === 'normal' && selectedLesson.difficulty_level && <div className="fact"><span>レベル</span><strong>{selectedLesson.difficulty_level}</strong></div>}
-                {selectedLesson.type !== 'personal' && <div className="fact"><span>所要時間</span><strong>{Math.max(0, Math.round((parseISO(selectedLesson.end_time).getTime() - parseISO(selectedLesson.start_time).getTime()) / 60000))}分</strong></div>}
-                {selectedLesson.type === 'normal' && (
-                  <div className="fact" style={{ display: 'grid', gap: 6 }}>
-                    <div className="row"><span className="muted spacer">予約状況</span><strong className="num">{booked} / {capacity}名</strong></div>
-                    <div className={`capacity-bar${selectedInfo.status.isFull ? ' is-full' : selectedInfo.status.tone === 'warning' ? ' is-low' : ''}`}><span style={{ width: `${Math.min(100, (booked / capacity) * 100)}%` }} /></div>
-                  </div>
-                )}
-                {selectedLesson.type === 'normal' && <div className="fact"><span>予約・キャンセル締切</span><strong>{format(new Date(deadlineMs(selectedLesson.cancel_deadline, selectedLesson.start_time)), 'M/d HH:mm')}</strong></div>}
-              </div>
-              {actionFor(selectedLesson)}
-              {!user && selectedLesson.type === 'normal' && selectedInfo.reservable && !selectedInfo.status.isFull && <p className="cta-note">会員の方は<Link className="link-button" href="/login">ログイン</Link>すると予約履歴を確認できます。</p>}
-            </div>
-          </aside>
-        </div>
-      )}
-
       {schedules.length > 0 && (
         <details className="panel schedule-disclosure" style={{ marginTop: 16 }}>
           <summary id="schedule-title">月間スケジュールを見る <Icon name="arrow-right" size={16} /></summary>
@@ -629,19 +595,33 @@ export default function BookingPage() {
         </details>
       )}
 
-      {showLoginModal && targetLesson && (
+      {selectedLesson && selectedInfo && (
         <Modal
-          title={visitorVerification ? '確認コードの入力' : visitorMode ? (targetLesson.type === 'personal' ? 'ビジターでリクエスト' : 'ビジターで予約') : '予約方法の選択'}
-          description={`${targetLesson.title} ・ ${format(parseISO(targetLesson.start_time), 'M月d日(E)', { locale: ja })}${targetLesson.type === 'personal' ? '' : ` ${hhmm(targetLesson.start_time)}`}`}
-          onClose={() => setShowLoginModal(false)}
+          title={visitorVerification ? '確認コードの入力' : visitorMode ? (selectedLesson.type === 'personal' ? 'ビジターでリクエスト' : 'ビジターで予約') : !user && canBook ? '予約方法の選択' : selectedLesson.type === 'personal' ? 'パーソナル予約リクエスト' : 'レッスン予約'}
+          description={`${selectedLesson.title} ・ ${format(parseISO(selectedLesson.start_time), 'M月d日(E)', { locale: ja })}${selectedLesson.type === 'personal' ? '' : ` ${hhmm(selectedLesson.start_time)}`}`}
+          onClose={closeLesson}
         >
           {!visitorMode ? (
-            <div className="form-grid">
-              <Link className="button button-dark button-large button-block" href="/login">ログインして予約する</Link>
-              <div className="auth-divider">または</div>
-              <button type="button" className="button button-large button-block" onClick={() => setVisitorMode(true)}>会員登録せずにビジターで予約</button>
-              <small className="muted">ビジター予約ではメールアドレスの確認（6桁のコード）を行います。</small>
-            </div>
+            <>
+              <div className="booking-modal-summary">
+                <div className="row">{statusPill(selectedLesson)}</div>
+                {selectedLesson.type === 'personal' && !selectedInfo.userReservation && <p className="muted" style={{ fontSize: 13 }}>{PERSONAL_HINT}</p>}
+                {selectedLesson.description && <p className="muted" style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{selectedLesson.description}</p>}
+                <div className="detail-facts">
+                  {selectedLesson.type !== 'personal' && <div className="fact"><span>時間</span><strong>{hhmm(selectedLesson.start_time)}–{hhmm(selectedLesson.end_time)}（{Math.max(0, Math.round((parseISO(selectedLesson.end_time).getTime() - parseISO(selectedLesson.start_time).getTime()) / 60000))}分）</strong></div>}
+                  <div className="fact"><span>講師</span><strong>{selectedLesson.instructor_name || '未定'}</strong></div>
+                  {selectedLesson.type === 'normal' && selectedLesson.difficulty_level && <div className="fact"><span>レベル</span><strong>{selectedLesson.difficulty_level}</strong></div>}
+                  {selectedLesson.type === 'normal' && (
+                    <div className="fact" style={{ display: 'grid', gap: 6 }}>
+                      <div className="row"><span className="muted spacer">予約状況</span><strong className="num">{booked} / {capacity}名</strong></div>
+                      <div className={`capacity-bar${selectedInfo.status.isFull ? ' is-full' : selectedInfo.status.tone === 'warning' ? ' is-low' : ''}`}><span style={{ width: `${Math.min(100, (booked / capacity) * 100)}%` }} /></div>
+                    </div>
+                  )}
+                  {selectedLesson.type === 'normal' && <div className="fact"><span>予約・キャンセル締切</span><strong>{format(new Date(deadlineMs(selectedLesson.cancel_deadline, selectedLesson.start_time)), 'M/d HH:mm')}</strong></div>}
+                </div>
+              </div>
+              {actionFor(selectedLesson)}
+            </>
           ) : visitorVerification ? (
             <form className="form-grid" onSubmit={handleVisitorConfirm}>
               <p className="muted" style={{ fontSize: 13 }}>
@@ -663,43 +643,18 @@ export default function BookingPage() {
               <label className="field"><span>お名前（必須）</span><input className="input" required placeholder="山田 花子" value={visitorForm.fullName} onChange={(e) => setVisitorForm({ ...visitorForm, fullName: e.target.value })} /></label>
               <label className="field"><span>メールアドレス（必須）</span><input className="input" type="email" required placeholder="example@email.com" value={visitorForm.email} onChange={(e) => setVisitorForm({ ...visitorForm, email: e.target.value })} /></label>
               <label className="field"><span>電話番号（任意）</span><input className="input" type="tel" placeholder="090-1234-5678" value={visitorForm.phone} onChange={(e) => setVisitorForm({ ...visitorForm, phone: e.target.value })} /></label>
-              {targetLesson.type === 'personal' && (
+              {selectedLesson.type === 'personal' && (
                 <>
-                  <p className="notice notice-warning" style={{ margin: 0 }}><span>リクエスト日: {format(parseISO(targetLesson.start_time), 'M月d日(E)', { locale: ja })}。空き状況を確認してご連絡します（この時点では予約は完了していません）。</span></p>
-                  <div className="form-grid-2">
-                    <label className="field"><span>第一希望時間（必須）</span><input className="input" required placeholder="例: 10:00〜" value={personalInput.time1} onChange={(e) => setPersonalInput({ ...personalInput, time1: e.target.value })} /></label>
-                    <label className="field"><span>第二希望時間</span><input className="input" placeholder="例: 14:00〜" value={personalInput.time2} onChange={(e) => setPersonalInput({ ...personalInput, time2: e.target.value })} /></label>
-                  </div>
-                  <label className="field"><span>備考</span><textarea className="textarea" rows={3} value={personalInput.remarks} onChange={(e) => setPersonalInput({ ...personalInput, remarks: e.target.value })} /></label>
+                  <p className="notice notice-warning" style={{ margin: 0 }}><span>リクエスト日: {format(parseISO(selectedLesson.start_time), 'M月d日(E)', { locale: ja })}。空き状況を確認してご連絡します（この時点では予約は完了していません）。</span></p>
+                  {personalFields}
                 </>
               )}
               <div className="row">
                 <button type="button" className="button" onClick={() => setVisitorMode(false)}>戻る</button>
-                <button type="submit" className="button button-primary spacer" disabled={reservingId === targetLesson.id}>{reservingId === targetLesson.id ? '送信中…' : targetLesson.type === 'personal' ? 'リクエストを送信' : '予約する'}</button>
+                <button type="submit" className="button button-primary spacer" disabled={reservingId === selectedLesson.id}>{reservingId === selectedLesson.id ? '送信中…' : selectedLesson.type === 'personal' ? 'リクエストを送信' : '予約する'}</button>
               </div>
             </form>
           )}
-        </Modal>
-      )}
-
-      {contactModalOpen && targetLesson && (
-        <Modal
-          title="パーソナルの予約リクエスト"
-          description={`${targetLesson.title} ・ ${format(parseISO(targetLesson.start_time), 'M月d日(E)', { locale: ja })}`}
-          onClose={() => setContactModalOpen(false)}
-          footer={<>
-            <button type="button" className="button" onClick={() => setContactModalOpen(false)}>キャンセル</button>
-            <button type="submit" form="personal-request-form" className="button button-primary" disabled={sendingContact}>{sendingContact ? '送信中…' : 'リクエストを送信'}</button>
-          </>}
-        >
-          <form id="personal-request-form" className="form-grid" onSubmit={handleContactSubmit}>
-            <p className="notice notice-warning" style={{ margin: 0 }}><span>空き状況を確認してご連絡します。この時点では予約は完了していません。</span></p>
-            <div className="form-grid-2">
-              <label className="field"><span>第一希望時間（必須）</span><input className="input" required placeholder="例: 10:00〜" value={personalInput.time1} onChange={(e) => setPersonalInput({ ...personalInput, time1: e.target.value })} /></label>
-              <label className="field"><span>第二希望時間</span><input className="input" placeholder="例: 14:00〜" value={personalInput.time2} onChange={(e) => setPersonalInput({ ...personalInput, time2: e.target.value })} /></label>
-            </div>
-            <label className="field"><span>備考</span><textarea className="textarea" rows={3} placeholder="ご要望があればご記入ください" value={personalInput.remarks} onChange={(e) => setPersonalInput({ ...personalInput, remarks: e.target.value })} /></label>
-          </form>
         </Modal>
       )}
     </main>
