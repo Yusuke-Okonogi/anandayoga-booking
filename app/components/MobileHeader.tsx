@@ -157,7 +157,7 @@ export default function MobileHeader({ force = false }: { force?: boolean }) {
                   if (item.href === '/' && pathname === '/') {
                     event.preventDefault();
                     window.history.replaceState(window.history.state, '', '/');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    window.scrollTo({ top: 0, behavior: 'instant' });
                   }
                 }}
                 className="flex min-h-14 items-center justify-center rounded-xl border border-stone-200 bg-white px-3 text-center text-[13px] font-bold text-stone-700 shadow-sm"
