@@ -1,6 +1,7 @@
 import './globals.css'
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
+import Script from 'next/script'
 import Sidebar from './components/Sidebar'
 import MobileHeader from './components/MobileHeader'
 import AdminStatusBanner from './components/AdminStatusBanner' // ★追加
@@ -41,6 +42,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ja" suppressHydrationWarning className="bg-[#F7F5F0]">
       <body className={`${inter.className} bg-[#F7F5F0] min-h-screen w-full m-0 p-0`}>
         
+        <Script src="https://www.googletagmanager.com/gtag/js?id=G-1PEJ0CZ8JH" strategy="afterInteractive" />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-1PEJ0CZ8JH');`}
+        </Script>
         <MaintenanceBanner />
         <AdminStatusBanner />
         

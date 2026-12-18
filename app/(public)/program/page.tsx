@@ -1,6 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- footer images are served as on the PHP site */
 import type { Metadata, Viewport } from 'next';
-import Script from 'next/script';
 import { Ryt200Landing } from './Ryt200Landing';
 import { Ryt200Interactions, Ryt200SideButtons } from './Ryt200Interactions';
 import { requestAwarePublicPageMetadata } from '@/lib/seo/metadata';
@@ -20,8 +19,6 @@ export function generateMetadata(): Promise<Metadata> {
 // the PHP page uses viewport-fit=cover (the side buttons respect the safe area)
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
-const GA_ID = 'G-1PEJ0CZ8JH'; // the site's existing Google Analytics property (public measurement id)
-
 export default function ProgramPage() {
   return (
     <>
@@ -34,11 +31,6 @@ export default function ProgramPage() {
         precedence="default"
         href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700&display=swap"
       />
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
-      <Script id="ryt200-gtag" strategy="afterInteractive">
-        {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${GA_ID}');`}
-      </Script>
-
       <JsonLd data={programStructuredData()} />
       <div id="ryt200-content-wrapper">
         <div id="ryt200-content">
