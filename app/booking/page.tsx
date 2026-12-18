@@ -22,10 +22,10 @@ import { blockedByMaintenance } from '@/lib/client/maintenance';
 // microCMS monthly schedule images (client side, through our API route)
 async function getSchedules() {
   try {
-    const res = await fetch('/api/schedules');
+    const res = await fetch('/api/schedules', { cache: 'no-store' });
     if (!res.ok) throw new Error('Failed to fetch schedules');
     const data = await res.json();
-    return data.contents as News[];
+    return (data.contents as News[]).filter((item) => item.thumbnail?.url);
   } catch {
     return [];
   }
@@ -588,12 +588,10 @@ export default function BookingPage() {
 
       </div>
 
-      {schedules.length > 0 && (
-        <details className="panel schedule-disclosure" style={{ marginTop: 16 }}>
-          <summary id="schedule-title">月間スケジュールを見る <Icon name="arrow-right" size={16} /></summary>
-          <div className="panel-body"><p className="muted schedule-help">印刷・保存用のスケジュール画像です。タップすると拡大できます。</p><ScheduleSection schedules={schedules} isCompact /></div>
-        </details>
-      )}
+      <details className="panel schedule-disclosure" style={{ marginTop: 16 }}>
+        <summary id="schedule-title">月間スケジュールを見る <Icon name="arrow-right" size={16} /></summary>
+        <div className="panel-body"><p className="muted schedule-help">印刷・保存用のスケジュール画像です。タップすると拡大できます。</p><ScheduleSection schedules={schedules} isCompact /></div>
+      </details>
 
       {selectedLesson && selectedInfo && (
         <Modal

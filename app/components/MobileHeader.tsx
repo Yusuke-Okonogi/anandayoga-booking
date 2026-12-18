@@ -152,10 +152,13 @@ export default function MobileHeader({ force = false }: { force?: boolean }) {
               <Link 
                 key={item.href}
                 href={item.href}
-                // 同一ページ内の遷移をスムーズにするための設定
-                scroll={item.href.startsWith("/#")} 
-                onClick={() => {
-                  setIsMenuOpen(false); // メニューを閉じる
+                onClick={(event) => {
+                  setIsMenuOpen(false);
+                  if (item.href === '/' && pathname === '/') {
+                    event.preventDefault();
+                    window.history.replaceState(window.history.state, '', '/');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
                 }}
                 className="flex min-h-14 items-center justify-center rounded-xl border border-stone-200 bg-white px-3 text-center text-[13px] font-bold text-stone-700 shadow-sm"
               >

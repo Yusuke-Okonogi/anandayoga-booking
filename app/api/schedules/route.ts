@@ -8,17 +8,23 @@ export async function GET() {
   }
 
   try {
-    const res = await fetch('https://ananda.microcms.io/api/v1/news?filters=schedule[equals]true&limit=3', {
-      headers: { 'X-MICROCMS-API-KEY': apiKey },
-      next: { revalidate: 60 },
-    });
+    const contents: unknown[] = [];
+    const limit = 100;
+    let totalCount = 0;
+    do {
+      const params = new URLSearchParams({ filters: 'schedule[equals]true', limit: String(limit), offset: String(contents.length) });
+      const res = await fetch(`https://ananda.microcms.io/api/v1/news?${params}`, {
+        headers: { 'X-MICROCMS-API-KEY': apiKey },
+        next: { revalidate: 60 },
+      });
+      if (!res.ok) throw new Error('Failed to fetch schedules');
+      const data = await res.json();
+      contents.push(...data.contents);
+      totalCount = data.totalCount;
+      if (data.contents.length === 0) break;
+    } while (contents.length < totalCount);
 
-    if (!res.ok) {
-      throw new Error('Failed to fetch schedules');
-    }
-
-    const data = await res.json();
-    return NextResponse.json(data); // データをそのままクライアントに返す
+    return NextResponse.json({ contents });
   } catch (error) {
     console.error('Error fetching schedules:', error);
     return NextResponse.json({ contents: [] }); // エラー時は空配列を返すなど
