@@ -273,6 +273,8 @@ button.list-row:first-child { border-top: 0; }
 .booking-week-lesson.is-reserved { border-color: #8bc7a3; background: var(--ui-success-soft); box-shadow: inset 3px 0 0 var(--ui-success); }
 .booking-week-lesson.is-reserved:hover, .booking-week-lesson.is-reserved:focus-visible { border-color: var(--ui-success); background: #e5f5eb; }
 .booking-week-lesson.is-reserved.is-selected { border-color: var(--brand-primary); background: var(--ui-success-soft); box-shadow: inset 3px 0 0 var(--ui-success), 0 0 0 1px var(--brand-primary); }
+.booking-week-lesson.is-closed, .booking-week-lesson:disabled { border-color: var(--ui-border); background: var(--ui-surface-muted); color: var(--ui-text-subtle); cursor: not-allowed; opacity: .62; box-shadow: none; }
+.booking-week-lesson.is-closed:hover, .booking-week-lesson.is-closed:focus-visible { border-color: var(--ui-border); background: var(--ui-surface-muted); }
 .booking-week-marker { width: 18px; height: 18px; border: 3px solid var(--ui-text-subtle); border-radius: 50%; background: var(--ui-surface); }
 .booking-week-marker.status-success { border-color: var(--ui-success); }
 .booking-week-marker.status-warning { border-color: var(--ui-warning); }
@@ -290,6 +292,8 @@ button.list-row:first-child { border-top: 0; }
 .lesson-row.is-reserved { background: var(--ui-success-soft); box-shadow: inset 3px 0 0 var(--ui-success); }
 .lesson-row.is-reserved:hover { background: #e5f5eb; }
 .lesson-row.is-reserved.is-selected { background: var(--ui-success-soft); box-shadow: inset 3px 0 0 var(--ui-success), inset 0 0 0 1px var(--brand-primary); }
+.lesson-row.is-closed { background: var(--ui-surface-muted); color: var(--ui-text-subtle); cursor: not-allowed; opacity: .62; }
+.lesson-row.is-closed:hover { background: var(--ui-surface-muted); }
 .lesson-time { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 15px; }
 .lesson-time span { display: block; color: var(--ui-text-subtle); font-size: 11px; font-weight: 500; }
 .lesson-name { font-size: 14px; font-weight: 650; margin-bottom: 3px; }

@@ -359,7 +359,10 @@ export default function BookingPage() {
   const lessonInfo = (lesson: Lesson) => {
     const status = availability(lesson);
     const userReservation = user ? lesson.reservations.find((reservation) => reservation.user_id === user.id) : undefined;
-    const reservable = serverNow <= deadlineMs(lesson.booking_deadline, lesson.start_time);
+    const jstDay = (time: number) => Math.floor((time + 9 * 60 * 60 * 1000) / (24 * 60 * 60 * 1000));
+    const reservable = lesson.type === 'personal'
+      ? jstDay(new Date(lesson.start_time).getTime()) >= jstDay(serverNow)
+      : serverNow <= deadlineMs(lesson.booking_deadline, lesson.start_time);
     const cancellable = serverNow <= deadlineMs(lesson.cancel_deadline, lesson.start_time);
     return { status, userReservation, reservable, cancellable };
   };
@@ -367,7 +370,7 @@ export default function BookingPage() {
   const statusPill = (lesson: Lesson) => {
     const { status, userReservation, reservable } = lessonInfo(lesson);
     if (userReservation) return <span className="status status-success">予約済み</span>;
-    if (lesson.type === 'normal' && !reservable) return <span className="status status-neutral">受付終了</span>;
+    if (!reservable) return <span className="status status-neutral">受付終了</span>;
     return <span className={`status status-${status.tone}`}>{status.label}</span>;
   };
 
@@ -390,7 +393,7 @@ export default function BookingPage() {
     if (lesson.type === 'training') {
       return <p className="cta-note">養成講座はWeb予約の対象外です。お問い合わせください。</p>;
     }
-    if (lesson.type === 'normal' && (!reservable || status.isFull)) {
+    if (!reservable || (lesson.type === 'normal' && status.isFull)) {
       return <button type="button" className={`button button-primary ${size}`} disabled>{!reservable ? '受付終了' : '満員です'}</button>;
     }
     if (!user) {
@@ -431,12 +434,15 @@ export default function BookingPage() {
   );
 
   const renderLessonRow = (lesson: Lesson) => {
-    const reserved = Boolean(lessonInfo(lesson).userReservation);
+    const info = lessonInfo(lesson);
+    const reserved = Boolean(info.userReservation);
+    const closed = !info.reservable;
     return <div key={lesson.id} role="button" tabIndex={0}
-      className={`lesson-row${reserved ? ' is-reserved' : ''}${selectedLesson?.id === lesson.id ? ' is-selected' : ''}`}
+      className={`lesson-row${reserved ? ' is-reserved' : ''}${closed ? ' is-closed' : ''}${selectedLesson?.id === lesson.id ? ' is-selected' : ''}`}
       aria-pressed={selectedLesson?.id === lesson.id}
-      onClick={() => openLesson(lesson)}
-      onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLesson(lesson); } }}>
+      aria-disabled={closed}
+      onClick={() => { if (!closed) openLesson(lesson); }}
+      onKeyDown={(event) => { if (!closed && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openLesson(lesson); } }}>
       <div className="lesson-time">{lesson.type === 'personal' ? 'ご相談' : hhmm(lesson.start_time)}<span>{lesson.type === 'personal' ? '時間調整' : `${hhmm(lesson.end_time)}まで`}</span></div>
       <div style={{ minWidth: 0 }}>
         <h3 className="lesson-name">{lessonName(lesson)}</h3>
@@ -471,19 +477,21 @@ export default function BookingPage() {
             <div className="booking-week-lessons">
               {items.length ? items.map((lesson) => {
                 const { status, userReservation, reservable } = lessonInfo(lesson);
+                const closed = !reservable;
                 return (
                   <button
                     key={lesson.id}
                     type="button"
-                    className={`booking-week-lesson${userReservation ? ' is-reserved' : ''}${selectedLesson?.id === lesson.id ? ' is-selected' : ''}`}
+                    className={`booking-week-lesson${userReservation ? ' is-reserved' : ''}${closed ? ' is-closed' : ''}${selectedLesson?.id === lesson.id ? ' is-selected' : ''}`}
+                    disabled={closed}
                     aria-pressed={selectedLesson?.id === lesson.id}
                     onClick={() => openLesson(lesson)}
                   >
-                    <span className={`booking-week-marker status-${userReservation ? 'success' : status.tone}`} aria-hidden="true" />
+                    <span className={`booking-week-marker status-${closed ? 'neutral' : userReservation ? 'success' : status.tone}`} aria-hidden="true" />
                     <span className="booking-week-lesson-copy">
                       <strong>{lesson.type === 'personal' ? lessonName(lesson) : `${hhmm(lesson.start_time)} ${lesson.title}`}</strong>
                       <small>
-                        {userReservation ? '予約済み' : lesson.type === 'personal' ? PERSONAL_HINT : lesson.type === 'normal' && !reservable ? '受付終了' : status.label}
+                        {closed ? (userReservation ? '予約済み・受付終了' : '受付終了') : userReservation ? '予約済み' : lesson.type === 'personal' ? PERSONAL_HINT : status.label}
                       </small>
                     </span>
                     <Icon name="arrow-right" size={14} />
@@ -508,7 +516,7 @@ export default function BookingPage() {
       const reservedCount = items.filter((lesson) => lessonInfo(lesson).userReservation).length;
       const openCount = items.filter((lesson) => {
         const { status, reservable } = lessonInfo(lesson);
-        return lesson.type === 'personal' || (lesson.type === 'normal' && reservable && !status.isFull);
+        return reservable && (lesson.type === 'personal' || (lesson.type === 'normal' && !status.isFull));
       }).length;
       cells.push(
         <button key={date.toISOString()} type="button"
@@ -519,7 +527,7 @@ export default function BookingPage() {
           {items.slice(0, 4).map((lesson) => {
             const { status, userReservation, reservable } = lessonInfo(lesson);
             return (
-              <span key={lesson.id} className={`month-item${userReservation ? ' is-reserved' : ''}${status.isFull ? ' is-full' : ''}${lesson.type === 'normal' && !reservable ? ' is-closed' : ''}`}>
+              <span key={lesson.id} className={`month-item${userReservation ? ' is-reserved' : ''}${status.isFull ? ' is-full' : ''}${!reservable ? ' is-closed' : ''}`}>
                 {userReservation ? '✓ ' : ''}{lesson.type === 'personal' ? lessonName(lesson) : `${hhmm(lesson.start_time)} ${lesson.title}`}
               </span>
             );
@@ -547,7 +555,7 @@ export default function BookingPage() {
   const selectedInfo = selectedLesson ? lessonInfo(selectedLesson) : null;
   const capacity = selectedLesson ? selectedLesson.capacity || 5 : 0;
   const booked = selectedLesson ? selectedLesson.reservation_count ?? selectedLesson.reservations.length : 0;
-  const canBook = Boolean(selectedLesson && selectedInfo && !selectedInfo.userReservation && (selectedLesson.type === 'personal' || (selectedLesson.type === 'normal' && selectedInfo.reservable && !selectedInfo.status.isFull)));
+  const canBook = Boolean(selectedLesson && selectedInfo && !selectedInfo.userReservation && selectedInfo.reservable && (selectedLesson.type === 'personal' || (selectedLesson.type === 'normal' && !selectedInfo.status.isFull)));
 
   return (
     <main className="app-main booking-page">
