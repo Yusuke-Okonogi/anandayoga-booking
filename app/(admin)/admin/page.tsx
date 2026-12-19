@@ -3,14 +3,14 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { addDays, format, isSameDay, startOfMonth } from 'date-fns';
+import { format, isSameDay, startOfMonth } from 'date-fns';
 import { ja } from 'date-fns/locale';
 import { supabase } from '@/lib/supabase';
 import { loadCurrentProfile } from '@/lib/client/current-profile';
 import { authHeaders } from '@/lib/client/auth-fetch';
 import { isOverridableReservationError, reservationErrorMessage } from '@/lib/shared/reservation-errors';
 import { AdminTopbar } from '@/app/components/ui/AdminNav';
-import { AdminKpiStrip, AdminPageHeader, AdminSectionHeader } from '@/app/components/ui/AdminPrimitives';
+import { AdminSectionHeader } from '@/app/components/ui/AdminPrimitives';
 import { Icon } from '@/app/components/ui/Icons';
 import { Modal } from '@/app/components/ui/Modal';
 import { Toast, useToast } from '@/app/components/ui/Toast';
@@ -395,16 +395,6 @@ function AdminContent() {
   const now = new Date();
   const heldLessons = lessons.filter((lesson) => lesson.type !== 'cancelled');
   const todayLessons = heldLessons.filter((lesson) => isSameDay(new Date(lesson.start_time), now));
-  const todayReservations = todayLessons.reduce((sum, lesson) => sum + lesson.reservations.length, 0);
-  const todayAttended = todayLessons.reduce((sum, lesson) => sum + lesson.reservations.filter((r) => r.status === 'attended').length, 0);
-  const pastThisMonth = heldLessons.filter((lesson) => new Date(lesson.start_time) < now);
-  const pastReservations = pastThisMonth.flatMap((lesson) => lesson.reservations);
-  const attendanceRate = pastReservations.length
-    ? `${Math.round((pastReservations.filter((r) => r.status === 'attended').length / pastReservations.length) * 100)}%`
-    : '—';
-  const nextWeek = heldLessons.filter((lesson) => { const start = new Date(lesson.start_time); return start >= now && start < addDays(now, 7); });
-  const fullNextWeek = nextWeek.filter((lesson) => (lesson.type || 'normal') === 'normal' && lesson.reservations.length >= capacityOf(lesson)).length;
-
   const visibleLessons = lessons.filter((lesson) => {
     const start = new Date(lesson.start_time);
     if (lessonPeriod === 'upcoming' && start < new Date(now.getFullYear(), now.getMonth(), now.getDate())) return false;
@@ -470,59 +460,28 @@ function AdminContent() {
       <AdminTopbar title={TAB_TITLES[tab]}>{topbarAction}</AdminTopbar>
       <main className={`admin-main${tab === 'dashboard' ? ' admin-dashboard' : ''}`}>
         {tab === 'dashboard' && (
-          <>
-            <AdminPageHeader icon="home" title="ダッシュボード" description={<><strong>{format(now, 'yyyy年M月d日(E)', { locale: ja })}</strong> の運営状況</>} />
-            {contactNotice}{reviewNotice}
-            <AdminKpiStrip items={[
-              { icon: 'check', label: '本日の出席', value: <>{todayAttended}<small>/ {todayReservations}名</small></>, note: '予約者に対する出席人数' },
-              { icon: 'calendar', label: '本日のレッスン', value: todayLessons.length, note: `今後7日間 ${nextWeek.length}件` },
-              { icon: 'users', label: '登録会員数', value: users.length, note: `ビジター ${users.filter((user) => user.tags?.includes('ビジター')).length}名を含む` },
-              { icon: 'user', label: '今月の出席率', value: attendanceRate, note: `今月の終了済みレッスン ${pastThisMonth.length}件` },
-            ]} />
-            <div className="admin-grid">
-              <section className="admin-editorial-section" aria-labelledby="today-title">
-                <AdminSectionHeader icon="calendar" title="本日のレッスン" description="予約と空席の状況" action={<Link className="button button-small" href="/admin?tab=lessons">すべて見る</Link>} />
-                {todayLessons.length ? (
-                  <div className="table-wrap"><table className="data-table admin-dashboard-table">
-                    <thead><tr><th>時間</th><th>レッスン</th><th>講師</th><th>予約 / 定員</th><th>出席</th><th>状態</th><th /></tr></thead>
-                    <tbody>{todayLessons.map((lesson) => {
-                      const state = lessonState(lesson);
-                      return (
-                        <tr key={lesson.id}>
-                          <td className="num"><strong>{timeOf(lesson.start_time)}</strong></td>
-                          <td>{lesson.title}</td>
-                          <td>{lesson.instructor_name || '—'}</td>
-                          <td className="num">{lesson.reservations.length} / {capacityOf(lesson)}</td>
-                          <td className="num">{lesson.reservations.filter((r) => r.status === 'attended').length}</td>
-                          <td><span className={`status status-${state.tone}`}>{state.label}</span></td>
-                          <td className="cell-actions"><button type="button" className="button button-small" onClick={() => openReservationModal(lesson)}>予約・出席管理</button></td>
-                        </tr>
-                      );
-                    })}</tbody>
-                  </table></div>
-                ) : <div className="empty-state"><strong>本日のレッスンはありません</strong></div>}
-              </section>
-              <aside className="admin-editorial-section admin-ops" aria-labelledby="ops-title">
-                <AdminSectionHeader icon="info" title="運営ステータス" description="確認が必要な項目" />
-                <div className="status-list">
-                  <div className="status-item"><span>本日の出席</span><strong className="num">{todayAttended} / {todayReservations}名</strong></div>
-                  <div className="status-item"><span>今後7日の満員レッスン</span><strong className="num">{fullNextWeek}件</strong></div>
-                  <div className="status-item"><span>開催中止・予約者へ要連絡</span>{contactCount ? <span className="status status-danger">{contactCount}名</span> : <strong className="num">0名</strong>}</div>
-                  <div className="status-item"><span>配信中のお知らせ</span><strong className="num">{announcements.length}件</strong></div>
-                  <div className="status-item">
-                    <span>Google Calendar 同期</span>
-                    {lastSync
-                      ? <span className={`status status-${lastSync.ok ? 'success' : 'danger'}`}>{lastSync.ok ? '同期済み' : '失敗'} {format(lastSync.at, 'HH:mm')}</span>
-                      : <span className="status status-neutral">手動同期</span>}
-                  </div>
-                </div>
-                <div className="admin-ops-actions row">
-                  <button type="button" className="button button-small" onClick={handleSync} disabled={syncLoading}><Icon name="refresh" size={16} />{syncLoading ? '同期中…' : '今すぐ同期'}</button>
-                  <Link className="button button-small button-ghost" href="/admin?tab=settings">同期の設定</Link>
-                </div>
-              </aside>
-            </div>
-          </>
+          <section className="admin-editorial-section" aria-labelledby="today-title">
+            <AdminSectionHeader icon="calendar" title="本日のレッスン" description="予約と空席の状況" action={<Link className="button button-small" href="/admin?tab=lessons">すべて見る</Link>} />
+            {todayLessons.length ? (
+              <div className="table-wrap"><table className="data-table admin-dashboard-table">
+                <thead><tr><th>時間</th><th>レッスン</th><th>講師</th><th>予約 / 定員</th><th>出席</th><th>状態</th><th /></tr></thead>
+                <tbody>{todayLessons.map((lesson) => {
+                  const state = lessonState(lesson);
+                  return (
+                    <tr key={lesson.id}>
+                      <td className="num"><strong>{timeOf(lesson.start_time)}</strong></td>
+                      <td>{lesson.title}</td>
+                      <td>{lesson.instructor_name || '—'}</td>
+                      <td className="num">{lesson.reservations.length} / {capacityOf(lesson)}</td>
+                      <td className="num">{lesson.reservations.filter((r) => r.status === 'attended').length}</td>
+                      <td><span className={`status status-${state.tone}`}>{state.label}</span></td>
+                      <td className="cell-actions"><button type="button" className="button button-small" onClick={() => openReservationModal(lesson)}>予約・出席管理</button></td>
+                    </tr>
+                  );
+                })}</tbody>
+              </table></div>
+            ) : <div className="empty-state"><strong>本日のレッスンはありません</strong></div>}
+          </section>
         )}
 
         {tab === 'lessons' && (
