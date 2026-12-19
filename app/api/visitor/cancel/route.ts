@@ -58,10 +58,10 @@ export async function POST(request: Request) {
         subject: '【Ananda Yoga】ご予約キャンセルの完了',
         html: `<p>${escapeHtml(profile.full_name || '')} 様</p><p>以下のご予約のキャンセルを承りました。</p><p>${details}</p>`,
       });
-      if (process.env.ADMIN_EMAIL) {
+      {
         await transport.sendMail({
           from: `"Ananda Yoga System" <${process.env.SMTP_USER}>`,
-          to: process.env.ADMIN_EMAIL,
+          to: 'reserve@ananda-yogaschool.com',
           subject: `【キャンセル通知・ビジター】${profile.full_name || ''}様 - ${lesson.title}`,
           html: `<p>ビジターがメールリンクからキャンセルしました。</p><p>${escapeHtml(profile.full_name || '')} (${escapeHtml(profile.email)})<br>${details}</p>`,
         });

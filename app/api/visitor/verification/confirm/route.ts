@@ -116,7 +116,7 @@ export async function POST(request: Request) {
       subject: '【Ananda Yoga】レッスン予約完了のお知らせ',
       html: reservedMailHtml(fullName, lesson!.title, lesson!.start_time, lesson!.instructor_name, lesson!.cancel_deadline, cancelUrl),
     });
-    const adminEmail = process.env.ADMIN_EMAIL;
+    const adminEmail = 'reserve@ananda-yogaschool.com';
     if (adminEmail) {
       await transport.sendMail({
         from: `"Ananda Yoga System" <${process.env.SMTP_USER}>`,

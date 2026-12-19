@@ -21,7 +21,7 @@ export async function POST(request: Request) {
 
     const user = await requireUser(request);
     const admin = createSupabaseAdmin();
-    const adminEmail = process.env.ADMIN_EMAIL || process.env.SMTP_USER;
+    const adminEmail = type === 'contact' && body.personalRequest !== true ? 'info@ananda-yogaschool.com' : 'reserve@ananda-yogaschool.com';
     if (!adminEmail || !isEmail(adminEmail)) throw new Error('Mail server configuration is incomplete');
 
     let userEmail: string | null = null;
