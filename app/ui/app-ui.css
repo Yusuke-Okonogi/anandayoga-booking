@@ -256,8 +256,10 @@ button.list-row:first-child { border-top: 0; }
 .booking-page .day-cell.is-selected .date { background: transparent; color: var(--brand-primary-strong); }
 .booking-page .panel-header { min-height: 58px; padding: 13px 16px; }
 .booking-page .lesson-row { min-height: 74px; padding: 15px 16px; gap: 18px; }
-.booking-page .schedule-disclosure { margin-top: 22px !important; }
-.booking-page .schedule-disclosure > summary { min-height: 60px; padding: 0 18px; }
+.booking-calendar { display: flex; flex-direction: column; }
+.booking-calendar > .toolbar { scroll-margin-top: 100px; }
+.booking-monthly-schedule { order: 1; margin-top: 22px; }
+.booking-week-pagination-bottom { display: none; }
 .booking-layout { display: block; }
 .booking-week-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px 10px; padding: 16px; background: var(--ui-bg); }
 .booking-week-day { min-width: 0; }
@@ -517,7 +519,8 @@ code.inline { padding: 1px 6px; border: 1px solid var(--ui-border); border-radiu
   .lesson-row { grid-template-columns: 52px minmax(0, 1fr) 20px; gap: 10px; padding-inline: 12px; }
   .booking-page .panel-header { min-height: 58px; padding: 13px 14px; }
   .booking-page .lesson-row { min-height: 82px; padding: 16px 12px; gap: 10px; }
-  .booking-page .schedule-disclosure > summary { min-height: 58px; padding-inline: 14px; }
+  .booking-monthly-schedule { order: 0; margin-top: 0; margin-bottom: 18px; }
+  .booking-week-pagination-bottom { display: grid; margin-top: 16px; }
   .booking-week-grid { grid-template-columns: 1fr; gap: 12px; padding: 14px 10px; }
   .booking-week-day { display: grid; gap: 8px; }
   .booking-week-date { width: min(100%, 260px); min-height: 42px; justify-self: center; font-size: 14px; }

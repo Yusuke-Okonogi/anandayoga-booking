@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -83,6 +83,7 @@ export default function BookingPage() {
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<ViewMode>('week');
+  const calendarToolbarRef = useRef<HTMLDivElement>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [now, setNow] = useState(new Date());
   // Difference between the DB clock and this browser's clock (DB decides deadlines).
@@ -551,6 +552,21 @@ export default function BookingPage() {
     );
   };
 
+  const renderDateNavigation = (bottom = false) => (
+    <div className={`date-nav${bottom ? ' booking-week-pagination-bottom' : ''}`} role="group" aria-label={bottom ? '週の切り替え（下部）' : '日付の切り替え'}>
+      <button type="button" className="icon-button" aria-label="前へ" onClick={() => {
+        step(-1);
+        if (bottom) calendarToolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }}><Icon name="arrow" /></button>
+      <div className="date-label" aria-live={bottom ? 'off' : 'polite'}>{dateLabel}</div>
+      <button type="button" className="icon-button" aria-label="次へ" onClick={() => {
+        step(1);
+        if (bottom) calendarToolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }}><Icon name="arrow-right" /></button>
+      {!bottom && <button type="button" className="button button-small" onClick={() => selectDay(new Date())}>今日</button>}
+    </div>
+  );
+
   if (loading) return <div className="loading-state">読み込み中…</div>;
 
   const selectedInfo = selectedLesson ? lessonInfo(selectedLesson) : null;
@@ -567,40 +583,39 @@ export default function BookingPage() {
         <span>通常クラスの予約・キャンセルは<strong>開始1時間前まで</strong>。パーソナルは「パーソナル予約リクエスト」からご希望のお時間をお知らせください。</span>
       </p>
 
-      <div className="toolbar">
-        <div className="date-nav">
-          <button type="button" className="icon-button" aria-label="前へ" onClick={() => step(-1)}><Icon name="arrow" /></button>
-          <div className="date-label" aria-live="polite">{dateLabel}</div>
-          <button type="button" className="icon-button" aria-label="次へ" onClick={() => step(1)}><Icon name="arrow-right" /></button>
-          <button type="button" className="button button-small" onClick={() => selectDay(new Date())}>今日</button>
-        </div>
-        <div className="segmented" role="group" aria-label="表示期間">
-          {(['day', 'week', 'month'] as ViewMode[]).map((mode) => (
-            <button key={mode} type="button" className="segment" aria-pressed={viewMode === mode} onClick={() => { setViewMode(mode); setSelectedLessonId(null); }}>{VIEW_LABELS[mode]}</button>
-          ))}
-        </div>
-      </div>
-
-      <div className="booking-layout">
-        <section className="panel" aria-labelledby="lesson-list-title">
-          {viewMode === 'month' ? renderMonth() : viewMode === 'week' ? renderWeek() : (
-            <>
-              <div className="panel-header">
-                <div><h2 id="lesson-list-title">{format(currentDate, 'M月d日(E)', { locale: ja })}のレッスン</h2><p>{lessonsLoading ? '読み込み中…' : `${dayLessons.length}件`}</p></div>
-                {isSameDay(currentDate, new Date()) && <span className="status status-brand">今日</span>}
-              </div>
-              {dayLessons.length ? <div>{dayLessons.map(renderLessonRow)}</div>
-                : <div className="empty-state"><strong>この日のレッスンはありません</strong>前後の日付をご確認ください。</div>}
-            </>
-          )}
+      <div className="booking-calendar">
+        <section className="panel booking-monthly-schedule" aria-labelledby="schedule-title">
+          <div className="panel-header"><h2 id="schedule-title">月間スケジュール</h2></div>
+          <div className="panel-body"><p className="muted schedule-help">印刷・保存用のスケジュール画像です。タップすると拡大できます。</p><ScheduleSection schedules={schedules} isCompact /></div>
         </section>
 
-      </div>
+        <div className="toolbar" ref={calendarToolbarRef}>
+          {renderDateNavigation()}
+          <div className="segmented" role="group" aria-label="表示期間">
+            {(['day', 'week', 'month'] as ViewMode[]).map((mode) => (
+              <button key={mode} type="button" className="segment" aria-pressed={viewMode === mode} onClick={() => { setViewMode(mode); setSelectedLessonId(null); }}>{VIEW_LABELS[mode]}</button>
+            ))}
+          </div>
+        </div>
 
-      <details className="panel schedule-disclosure" style={{ marginTop: 16 }}>
-        <summary id="schedule-title">月間スケジュールを見る <Icon name="arrow-right" size={16} /></summary>
-        <div className="panel-body"><p className="muted schedule-help">印刷・保存用のスケジュール画像です。タップすると拡大できます。</p><ScheduleSection schedules={schedules} isCompact /></div>
-      </details>
+        <div className="booking-layout">
+          <section className="panel" aria-labelledby="lesson-list-title">
+            {viewMode === 'month' ? renderMonth() : viewMode === 'week' ? renderWeek() : (
+              <>
+                <div className="panel-header">
+                  <div><h2 id="lesson-list-title">{format(currentDate, 'M月d日(E)', { locale: ja })}のレッスン</h2><p>{lessonsLoading ? '読み込み中…' : `${dayLessons.length}件`}</p></div>
+                  {isSameDay(currentDate, new Date()) && <span className="status status-brand">今日</span>}
+                </div>
+                {dayLessons.length ? <div>{dayLessons.map(renderLessonRow)}</div>
+                  : <div className="empty-state"><strong>この日のレッスンはありません</strong>前後の日付をご確認ください。</div>}
+              </>
+            )}
+          </section>
+
+        </div>
+
+        {viewMode === 'week' && renderDateNavigation(true)}
+      </div>
 
       {selectedLesson && selectedInfo && (
         <Modal
