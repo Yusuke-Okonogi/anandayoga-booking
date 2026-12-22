@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { format, isSameDay, startOfMonth } from 'date-fns';
@@ -8,6 +8,7 @@ import { ja } from 'date-fns/locale';
 import { supabase } from '@/lib/supabase';
 import { loadCurrentProfile } from '@/lib/client/current-profile';
 import { authHeaders } from '@/lib/client/auth-fetch';
+import { adjustReservation } from '@/lib/client/admin-reservations';
 import { isOverridableReservationError, reservationErrorMessage } from '@/lib/shared/reservation-errors';
 import { AdminTopbar } from '@/app/components/ui/AdminNav';
 import { AdminSectionHeader } from '@/app/components/ui/AdminPrimitives';
@@ -64,7 +65,6 @@ function lessonState(lesson: Lesson): { label: string; tone: string } {
   const booked = lesson.reservations.length;
   const capacity = capacityOf(lesson);
   if (booked >= capacity) return { label: '満員', tone: 'danger' };
-  if (capacity - booked <= 2) return { label: `残り${capacity - booked}`, tone: 'warning' };
   return { label: '受付中', tone: 'success' };
 }
 
@@ -77,6 +77,7 @@ function AdminContent() {
 
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
+  const adjustmentBusy = useRef(false);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [users, setUsers] = useState<Profile[]>([]);
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -187,7 +188,7 @@ function AdminContent() {
     if (blockedByMaintenance((m) => show(m, true))) return;
     if (!confirm(`「${lesson.title}」(${dateTimeOf(lesson.start_time)}) を削除しますか？`)) return;
     // Phase 1: refused while active reservations exist (history is kept).
-    const { error } = await supabase.rpc('admin_delete_lesson', { p_lesson_id: lesson.id });
+    const { error } = await adjustReservation({ action: 'deleteLesson', lessonId: lesson.id });
     if (error) show(`削除できません: ${reservationErrorMessage(error, error.message)}`, true);
     else { show('レッスンを削除しました'); fetchLessons(); }
   };
@@ -213,7 +214,8 @@ function AdminContent() {
 
   const handleManualReserve = async () => {
     if (blockedByMaintenance((m) => show(m, true))) return;
-    if (!selectedLesson) return;
+    if (!selectedLesson || adjustmentBusy.current) return;
+    adjustmentBusy.current = true;
     setLoading(true);
     let targetUserId = selectedUserIdToReserve;
     try {
@@ -223,28 +225,30 @@ function AdminContent() {
       if (currentError || current.type === 'cancelled') {
         show(currentError ? 'レッスンの状態を確認できないため、予約を追加しませんでした' : '開催中止のレッスンには予約を追加できません', true);
         await refreshSelectedLesson(selectedLesson.id);
-        setLoading(false);
         return;
       }
       if (reserveMode === 'guest') {
-        if (!guestFormData.full_name) { show('お名前は必須です', true); setLoading(false); return; }
+        if (!guestFormData.full_name) { show('お名前は必須です', true); return; }
         const res = await fetch('/api/admin/users', {
           method: 'POST',
           headers: await authHeaders(true),
           body: JSON.stringify({ full_name: guestFormData.full_name, phone: guestFormData.phone, email: guestFormData.email || undefined, tags: ['ゲスト'] }),
         });
         const data = await res.json();
-        if (data.error) throw new Error(data.error);
+        if (!res.ok || data.error) throw new Error(data.error || 'ゲスト登録に失敗しました');
         targetUserId = data.user.id;
+        // If booking fails, retry with this account instead of creating another guest.
+        setSelectedUserIdToReserve(targetUserId);
+        setReserveMode('member');
         await fetchUsers();
       }
-      if (!targetUserId) { show('会員を選択してください', true); setLoading(false); return; }
+      if (!targetUserId) { show('会員を選択してください', true); return; }
 
-      // Phase 1: the RPC checks duplicates, capacity and deadline under a lesson lock.
-      let { error } = await supabase.rpc('admin_reserve_lesson', { p_lesson_id: selectedLesson.id, p_user_id: targetUserId, p_override: false });
+      // The server checks the admin role and supports both database versions.
+      let { error } = await adjustReservation({ action: 'reserve', lessonId: selectedLesson.id, userId: targetUserId, override: false });
       if (error && isOverridableReservationError(error)
-        && confirm(`${reservationErrorMessage(error)}\n管理者の例外操作として予約を追加しますか？（操作履歴に記録されます）`)) {
-        ({ error } = await supabase.rpc('admin_reserve_lesson', { p_lesson_id: selectedLesson.id, p_user_id: targetUserId, p_override: true }));
+        && confirm(`${reservationErrorMessage(error)}\n管理者の例外操作として予約を追加しますか？（操作ログに記録されます）`)) {
+        ({ error } = await adjustReservation({ action: 'reserve', lessonId: selectedLesson.id, userId: targetUserId, override: true }));
       }
       if (error) show(`予約追加エラー: ${reservationErrorMessage(error, error.message)}`, true);
       else {
@@ -254,39 +258,41 @@ function AdminContent() {
         await refreshSelectedLesson(selectedLesson.id);
       }
     } catch (error) { show(`エラー: ${errorText(error)}`, true); }
-    setLoading(false);
+    finally { adjustmentBusy.current = false; setLoading(false); }
   };
 
   const handleReservationCancel = async (reservationId: string, name: string) => {
     if (blockedByMaintenance((m) => show(m, true))) return;
-    if (!selectedLesson || !confirm(`${name} さんの予約をキャンセルしますか？（履歴は残ります）`)) return;
-    let { error } = await supabase.rpc('admin_cancel_reservation', { p_reservation_id: reservationId, p_reason: null, p_override: false });
-    if (error && isOverridableReservationError(error)
-      && confirm(`${reservationErrorMessage(error)}\n管理者の例外操作としてキャンセルしますか？（操作履歴に記録されます）`)) {
-      ({ error } = await supabase.rpc('admin_cancel_reservation', { p_reservation_id: reservationId, p_reason: '管理者による例外キャンセル', p_override: true }));
-    }
-    if (error) show(`キャンセル失敗: ${reservationErrorMessage(error, error.message)}`, true);
-    else { show('予約をキャンセルしました'); await refreshSelectedLesson(selectedLesson.id); }
+    if (!selectedLesson || adjustmentBusy.current || !confirm(name + ' さんの予約をキャンセルしますか？（履歴は残ります）')) return;
+    adjustmentBusy.current = true;
+    setLoading(true);
+    try {
+      let { error } = await adjustReservation({ action: 'cancel', reservationId, override: false });
+      if (error && isOverridableReservationError(error)
+        && confirm(reservationErrorMessage(error) + '\n管理者の例外操作としてキャンセルしますか？（操作ログに記録されます）')) {
+        ({ error } = await adjustReservation({ action: 'cancel', reservationId, override: true }));
+      }
+      if (error) show('キャンセル失敗: ' + reservationErrorMessage(error, error.message), true);
+      else show('予約をキャンセルしました');
+      await refreshSelectedLesson(selectedLesson.id);
+    } catch (error) { show('エラー: ' + errorText(error), true); }
+    finally { adjustmentBusy.current = false; setLoading(false); }
   };
 
   const handleAttendance = async (reservation: ReservationRow) => {
     if (blockedByMaintenance((m) => show(m, true))) return;
-    if (!selectedLesson || attendanceBusyId) return;
+    if (!selectedLesson || adjustmentBusy.current) return;
     const attended = reservation.status !== 'attended';
+    adjustmentBusy.current = true;
+    setLoading(true);
     setAttendanceBusyId(reservation.id);
-    const { error } = await supabase.rpc('admin_set_attendance', {
-      p_reservation_id: reservation.id,
-      p_attended: attended,
-    });
-    if (error) {
-      show(`出席の更新に失敗しました: ${reservationErrorMessage(error, error.message)}`, true);
-      // Always reload after a failed mutation so the UI reflects the DB.
+    try {
+      const { error } = await adjustReservation({ action: 'attendance', reservationId: reservation.id, attended });
+      if (error) show('出席の更新に失敗しました: ' + reservationErrorMessage(error, error.message), true);
+      else show(attended ? '出席済みにしました' : '出席を取り消しました');
       await refreshSelectedLesson(selectedLesson.id);
-    } else {
-      show(attended ? '出席済みにしました' : '出席を取り消しました');
-      await refreshSelectedLesson(selectedLesson.id);
-    }
-    setAttendanceBusyId(null);
+    } catch (error) { show('エラー: ' + errorText(error), true); }
+    finally { adjustmentBusy.current = false; setLoading(false); setAttendanceBusyId(null); }
   };
 
   // --- members --------------------------------------------------------------
@@ -627,7 +633,7 @@ function AdminContent() {
                   <div className="status-item"><span>通常レッスンの予約・キャンセル締切</span><strong>開始1時間前</strong></div>
                   <div className="status-item"><span>サイトの予約可能期間</span><strong>今日から45日先まで</strong></div>
                   <div className="status-item"><span>パーソナル</span><strong>お問い合わせ制（キャンセル期限は運用決定待ち）</strong></div>
-                  <div className="status-item"><span>管理者の例外操作（定員超過・締切後）</span><strong>確認のうえ実行・操作履歴に記録</strong></div>
+                  <div className="status-item"><span>管理者の例外操作（定員超過・締切後）</span><strong>確認のうえ実行・操作ログに記録</strong></div>
                   <div className="status-item"><span>ビジター予約</span><strong>メール確認コード必須</strong></div>
                 </div>
               </section>
@@ -664,9 +670,9 @@ function AdminContent() {
                       <div className="grow"><div className="title">{name}</div><div className="meta"><span>会員番号 {reservation.profiles?.member_number ?? '—'}</span><span>{visitor ? 'ビジター' : '会員'}</span>{selectedLesson.type === 'cancelled' && <span>{contactOf(reservation)}</span>}</div></div>
                       <span className={`status status-${attended ? 'success' : selectedLesson.type === 'cancelled' ? 'danger' : 'neutral'}`}>{attended ? '出席済み' : selectedLesson.type === 'cancelled' ? '要連絡' : '予約済み'}</span>
                       <button type="button" className={`button button-small${attended ? ' attendance-cancel' : ' button-primary'}`}
-                        disabled={attendanceBusyId === reservation.id || (selectedLesson.type === 'cancelled' && !attended)}
+                        disabled={loading || attendanceBusyId === reservation.id || (selectedLesson.type === 'cancelled' && !attended)}
                         onClick={() => handleAttendance(reservation)}>{attendanceBusyId === reservation.id ? '更新中…' : attended ? '出席取消' : '出席にする'}</button>
-                      <button type="button" className="button button-small button-danger" disabled={attendanceBusyId === reservation.id} onClick={() => handleReservationCancel(reservation.id, name)}>予約取消</button>
+                      <button type="button" className="button button-small button-danger" disabled={loading || attendanceBusyId === reservation.id} onClick={() => handleReservationCancel(reservation.id, name)}>予約取消</button>
                     </div>
                   );
                 })}</div>
@@ -702,7 +708,7 @@ function AdminContent() {
                 <div className="row"><small className="muted spacer">「ゲスト」タグ付きの会員として登録し、予約を確定します。</small><button type="button" className="button button-primary" onClick={handleManualReserve} disabled={!guestFormData.full_name || loading}>登録して予約</button></div>
               </div>
             )}
-            <small className="muted">満員・締切後の場合は確認のうえ、管理者の例外操作として追加できます（操作履歴に記録）。</small>
+            <small className="muted">満員・締切後の場合は確認のうえ、管理者の例外操作として追加できます（操作ログに記録）。</small>
           </div>}
         </Modal>
       )}

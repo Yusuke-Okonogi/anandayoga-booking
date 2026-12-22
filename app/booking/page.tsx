@@ -52,7 +52,7 @@ type LessonPayload = { lessons?: Lesson[]; server_now?: string };
 
 const lessonCache = new Map<string, { storedAt: number; payload: LessonPayload }>();
 const LESSON_CACHE_MS = 30_000;
-type Availability = { label: string; tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral'; isFull: boolean; remaining: number };
+type Availability = { label: string; tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral'; isFull: boolean };
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
 const deadlineMs = (value: string | undefined, start: string) => (value ? new Date(value).getTime() : new Date(start).getTime() - ONE_HOUR_MS);
@@ -63,14 +63,12 @@ const RESERVATION_EMAIL_NOTICE = '予約完了メールが届きます。\n届�
 const lessonName = (lesson: Lesson) => (lesson.type === 'personal' ? `${lesson.title}予約リクエスト` : lesson.title);
 
 function availability(lesson: Lesson): Availability {
-  if (lesson.type === 'personal') return { label: 'リクエスト受付', tone: 'info', isFull: false, remaining: 0 };
-  if (lesson.type === 'training') return { label: 'Web予約対象外', tone: 'neutral', isFull: true, remaining: 0 };
+  if (lesson.type === 'personal') return { label: 'リクエスト受付', tone: 'info', isFull: false };
+  if (lesson.type === 'training') return { label: 'Web予約対象外', tone: 'neutral', isFull: true };
   const count = lesson.reservation_count ?? lesson.reservations.length;
   const capacity = lesson.capacity || 5;
-  const remaining = Math.max(capacity - count, 0);
-  if (count >= capacity) return { label: '満員', tone: 'danger', isFull: true, remaining };
-  if (count / capacity >= 0.7) return { label: `残り${remaining}席`, tone: 'warning', isFull: false, remaining };
-  return { label: `空席あり（残り${remaining}）`, tone: 'success', isFull: false, remaining };
+  if (count >= capacity) return { label: '満員', tone: 'danger', isFull: true };
+  return { label: '空席あり', tone: 'success', isFull: false };
 }
 
 export default function BookingPage() {
@@ -596,8 +594,6 @@ export default function BookingPage() {
   if (loading) return <div className="loading-state">読み込み中…</div>;
 
   const selectedInfo = selectedLesson ? lessonInfo(selectedLesson) : null;
-  const capacity = selectedLesson ? selectedLesson.capacity || 5 : 0;
-  const booked = selectedLesson ? selectedLesson.reservation_count ?? selectedLesson.reservations.length : 0;
   const canBook = Boolean(selectedLesson && selectedInfo && !selectedInfo.userReservation && selectedInfo.reservable && (selectedLesson.type === 'personal' || (selectedLesson.type === 'normal' && !selectedInfo.status.isFull)));
 
   return (
@@ -659,12 +655,6 @@ export default function BookingPage() {
                   {selectedLesson.type !== 'personal' && <div className="fact"><span>時間</span><strong>{hhmm(selectedLesson.start_time)}–{hhmm(selectedLesson.end_time)}（{Math.max(0, Math.round((parseISO(selectedLesson.end_time).getTime() - parseISO(selectedLesson.start_time).getTime()) / 60000))}分）</strong></div>}
                   <div className="fact"><span>講師</span><strong>{selectedLesson.instructor_name || '未定'}</strong></div>
                   {selectedLesson.type === 'normal' && selectedLesson.difficulty_level && <div className="fact"><span>レベル</span><strong>{selectedLesson.difficulty_level}</strong></div>}
-                  {selectedLesson.type === 'normal' && (
-                    <div className="fact" style={{ display: 'grid', gap: 6 }}>
-                      <div className="row"><span className="muted spacer">予約状況</span><strong className="num">{booked} / {capacity}名</strong></div>
-                      <div className={`capacity-bar${selectedInfo.status.isFull ? ' is-full' : selectedInfo.status.tone === 'warning' ? ' is-low' : ''}`}><span style={{ width: `${Math.min(100, (booked / capacity) * 100)}%` }} /></div>
-                    </div>
-                  )}
                   {selectedLesson.type === 'normal' && <div className="fact"><span>予約・キャンセル締切</span><strong>{format(new Date(deadlineMs(selectedLesson.cancel_deadline, selectedLesson.start_time)), 'M/d HH:mm')}</strong></div>}
                 </div>
               </div>
