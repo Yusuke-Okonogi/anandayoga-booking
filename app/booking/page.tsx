@@ -674,6 +674,7 @@ export default function BookingPage() {
                   {personalFields}
                 </>
               )}
+              <p className="muted" style={{ margin: 0, fontSize: 12 }}>送信すると、<a className="link-button" href="/terms" target="_blank" rel="noopener">利用規約</a>と<a className="link-button" href="/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意したものとみなします。</p>
               <div className="row">
                 <button type="button" className="button" onClick={() => setVisitorMode(false)}>戻る</button>
                 <button type="submit" className="button button-primary spacer" disabled={reservingId === selectedLesson.id}>{reservingId === selectedLesson.id ? '送信中…' : selectedLesson.type === 'personal' ? 'リクエストを送信' : '予約する'}</button>

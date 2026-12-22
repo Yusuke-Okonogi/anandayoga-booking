@@ -159,6 +159,11 @@ export default function Sidebar({ force = false }: { force?: boolean }) {
           <button onClick={() => setContactModalOpen(true)} className="block w-full py-1.5 text-xs text-stone-500 hover:text-stone-900 underline underline-offset-4">
             お問い合わせ
           </button>
+          <div className="flex flex-wrap justify-center gap-x-3 gap-y-0.5 pt-1 text-[10px] leading-relaxed text-stone-400">
+            <Link href="/terms" className="hover:text-stone-700 hover:underline">利用規約</Link>
+            <Link href="/privacy" className="hover:text-stone-700 hover:underline">プライバシーポリシー</Link>
+            <Link href="/tokushoho" className="hover:text-stone-700 hover:underline">特定商取引法に基づく表記</Link>
+          </div>
         </div>
 
         {/* お問い合わせモーダル */}

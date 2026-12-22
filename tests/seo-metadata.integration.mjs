@@ -45,6 +45,8 @@ const publicPages = [
   { path: '/program', title: `養成講座 | ${SITE_TITLE}`, desc: PROGRAM_DESC, canonical: `${SITE}/program`, image: `${SITE}/og/program.png` },
   { path: '/booking', title: `レッスン予約 | ${SITE_TITLE}`, canonical: `${SITE}/booking`, image: `${SITE}/og/home.png` },
   { path: '/privacy', title: `プライバシーポリシー | ${SITE_TITLE}`, canonical: `${SITE}/privacy`, image: `${SITE}/og/home.png` },
+  { path: '/terms', title: `利用規約 | ${SITE_TITLE}`, canonical: `${SITE}/terms`, image: `${SITE}/og/home.png` },
+  { path: '/tokushoho', title: `特定商取引法に基づく表記 | ${SITE_TITLE}`, canonical: `${SITE}/tokushoho`, image: `${SITE}/og/home.png` },
 ];
 const privatePages = [['/login', 'ログイン'], ['/mypage', 'マイページ'], ['/admin', '管理画面'], ['/admin/checkin', '管理画面'], ['/auth/update-password', 'パスワード再設定'], ['/visitor/cancel', 'ご予約のキャンセル']];
 
@@ -134,7 +136,7 @@ await check('sitemap.xml lists exactly the public pages on the official domain',
   const r = await get('/sitemap.xml');
   assert.equal(r.status, 200); assert.match(r.headers['content-type'], /xml/);
   const locs = [...r.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  assert.deepEqual(locs, [`${SITE}/`, `${SITE}/program`, `${SITE}/booking`, `${SITE}/privacy`]);
+  assert.deepEqual(locs, [`${SITE}/`, `${SITE}/program`, `${SITE}/booking`, `${SITE}/terms`, `${SITE}/privacy`, `${SITE}/tokushoho`]);
 });
 
 await check('X-Robots-Tag noindex on every non-official host (pages, images, robots), never on the official host', async () => {

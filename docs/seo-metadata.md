@@ -31,14 +31,14 @@
 | ページごと | `lib/seo/metadata.ts` の `publicPageMetadata()` を使う。Next.js は openGraph などを丸ごと置き換えるため、毎回すべての項目を出力し、抜けと重複を防ぐ |
 | `/` | title・description は現行と同じ。canonical は `https://ananda-yogaschool.com`。OGP 画像は `og/home.png`。JSON-LD は `LocalBusiness` と `WebSite`（ページのアクセス欄にある住所、地図の座標、メール、Instagram・Facebook だけを使う） |
 | `/program` | 養成講座専用description。canonical は公式ドメインの `/program`。OGP 画像は `og/program.png`。JSON-LD は `Course`（ページに書かれている 2 コースの曜日・時間・期間、税込 481,800 円、FAQ の RYT200 の説明） |
-| `/booking`、`/privacy` | 「レッスン予約」「プライバシーポリシー」。インデックス可。canonical あり |
+| `/booking`、`/terms`、`/privacy`、`/tokushoho` | 「レッスン予約」「利用規約」「プライバシーポリシー」「特定商取引法に基づく表記」。インデックス可。canonical あり |
 | `/news/[id]` | 記事のタイトル、本文の冒頭 110 文字、canonical |
 | 非公開のページ | `/login`、`/mypage`、`/admin`・`/admin/checkin`、`/auth/update-password`、`/visitor/cancel`、`/ui-preview` は **noindex, nofollow**、canonical なし。robots.txt では Disallow にしない（Disallow にすると、noindex が読まれず、URL だけが検索結果に残ることがあるため） |
 | 404 | 独自の 404 ページ。title は1つで、noindex |
 | `<head>` への出力 | `htmlLimitedBots: /.*/`。JavaScript を実行しない LINE・Facebook・X の取得プログラムにも、OGP が `<head>` で届く |
 | アイコン | `/favicon.ico` は現行のファイル。`/icon.png` は 512px。`/apple-touch-icon.png` は 180px の正しい PNG（現行の壊れたファイルを置き換え）。パスは現行と同じ |
 | robots.txt | 公式ドメインのときは、全体を許可（`/api/` だけ除外）し、サイトマップを記載。それ以外のホスト（vercel.app、Preview、ローカル）では `Disallow: /` |
-| sitemap.xml | `/`、`/program`、`/booking`、`/privacy`（公式ドメインの URL） |
+| sitemap.xml | `/`、`/program`、`/booking`、`/terms`、`/privacy`、`/tokushoho`（公式ドメインの URL） |
 | X-Robots-Tag | **公式ドメイン以外のすべての応答**（ページ・画像・ファイル）に `noindex, nofollow` |
 | リダイレクト（308） | 次の表のとおり。すべて1回の転送で済む |
 
@@ -91,7 +91,7 @@
 - 非公開ページ6つ：noindex と nofollow、それぞれの title があり、canonical がないこと
 - JSON-LD：住所・メール・コース名・期間・時間・税込料金が、**ページの本文に実際に表示されていること**
 - robots.txt：ホストによって内容が切り替わること
-- sitemap.xml：公開ページ4つが載っていること
+- sitemap.xml：公開ページ6つが載っていること
 - X-Robots-Tag：公式ドメイン以外ではすべての応答に付き、公式ドメインでは付かないこと
 - 旧 URL のリダイレクト：16パターン＋www
 - OGP 画像：1200×630px であること

@@ -132,7 +132,7 @@ export default function LoginPage() {
               <label className="field"><span>パスワード</span><input className="input" type="password" required placeholder="6文字以上" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></label>
             )}
             {mode === 'signup' && (
-              <label className="checkbox"><input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} /><span><a className="link-button" href="#">利用規約</a> と <a className="link-button" href="#">プライバシーポリシー</a> に同意します</span></label>
+              <label className="checkbox"><input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} /><span><a className="link-button" href="/terms" target="_blank" rel="noopener">利用規約</a> と <a className="link-button" href="/privacy" target="_blank" rel="noopener">プライバシーポリシー</a> に同意します</span></label>
             )}
             {message && <div className={`form-message${isError ? ' is-error' : ''}`} role={isError ? 'alert' : 'status'}>{message}</div>}
             <button type="submit" className="button button-dark button-large button-block" disabled={loading || (mode === 'signup' && !agreed)}>

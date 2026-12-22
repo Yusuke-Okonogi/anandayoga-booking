@@ -9,6 +9,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/`, changeFrequency: 'weekly', priority: 1 },
     { url: `${SITE_URL}/program`, changeFrequency: 'monthly', priority: 0.9 },
     { url: `${SITE_URL}/booking`, changeFrequency: 'daily', priority: 0.7 },
+    { url: `${SITE_URL}/terms`, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${SITE_URL}/privacy`, changeFrequency: 'yearly', priority: 0.2 },
+    { url: `${SITE_URL}/tokushoho`, changeFrequency: 'yearly', priority: 0.2 },
   ];
 }

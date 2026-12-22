@@ -32,7 +32,7 @@ test('full: アプリ画面はメンテナンス表示、DBを読むAPIも止め
   for (const p of ['/booking', '/mypage', '/admin', '/admin/', '/admin/checkin', '/visitor/cancel', '/login', '/auth/update-password']) {
     assert.equal(decideMaintenance('full', 'GET', p).action, 'maintenance-page', p);
   }
-  for (const p of ['/', '/program', '/privacy', '/news/abc']) assert.equal(decideMaintenance('full', 'GET', p).action, 'allow', p);
+  for (const p of ['/', '/program', '/privacy', '/terms', '/tokushoho', '/news/abc']) assert.equal(decideMaintenance('full', 'GET', p).action, 'allow', p);
   for (const p of ['/api/lessons', '/api/me']) assert.equal(decideMaintenance('full', 'GET', p).action, 'reject-api', p);
   for (const p of ['/api/maintenance', '/api/schedules', '/api/instagram']) assert.equal(decideMaintenance('full', 'GET', p).action, 'allow', p);
   assert.equal(decideMaintenance('full', 'POST', '/api/maintenance').action, 'allow', 'status endpoint has GET only; Next answers 405');

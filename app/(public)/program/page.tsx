@@ -48,7 +48,7 @@ export default function ProgramPage() {
                   <a href="https://www.instagram.com/anandayoga_maebashi/" aria-label="Instagram"><img src="/program/images/sns_instagram.png" alt="" /></a>
                 </div>
                 <div className="footer-logo"><img src="/img/logo_wh.png" alt="Ananda Yoga" /></div>
-                <p className="c-copyright"><a href="/privacy">プライバシーポリシー</a><br />&copy; 2024 ANANDA YOGA</p>
+                <p className="c-copyright"><a href="/terms">利用規約</a>　<a href="/privacy">プライバシーポリシー</a>　<a href="/tokushoho">特定商取引法に基づく表記</a><br />&copy; 2024 ANANDA YOGA</p>
               </div>
             </footer>
           </div>

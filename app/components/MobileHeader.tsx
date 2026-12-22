@@ -194,6 +194,11 @@ export default function MobileHeader({ force = false }: { force?: boolean }) {
             <Image src="/img/rys200.png" alt="" width={24} height={24} className="h-6 w-auto" />
             <Image src="/img/yoga_alliance.png" alt="" width={52} height={24} className="h-6 w-auto" />
           </div>
+          <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-stone-500">
+            <Link href="/terms" onClick={() => setIsMenuOpen(false)} className="underline-offset-4 hover:underline">利用規約</Link>
+            <Link href="/privacy" onClick={() => setIsMenuOpen(false)} className="underline-offset-4 hover:underline">プライバシーポリシー</Link>
+            <Link href="/tokushoho" onClick={() => setIsMenuOpen(false)} className="underline-offset-4 hover:underline">特定商取引法に基づく表記</Link>
+          </div>
           <p className="text-center text-[9px] text-stone-400 mt-4 tracking-[0.2em] font-medium uppercase">© 2026 ANANDA YOGA</p>
         </div>
       </div>
