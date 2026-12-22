@@ -88,13 +88,15 @@ em { color: var(--terra); font-style: normal; }
 .price-box strong { color: var(--terra); font: 500 clamp(46px, 10cqw, 76px)/1 "Noto Serif JP", serif; white-space: nowrap; }
 .price-box > b { font: 500 clamp(17px, 4cqw, 28px) "Noto Serif JP", serif; }
 
-.cta-band { display: flex; align-items: center; gap: 20px; min-height: 142px; padding: 24px 40px; background: linear-gradient(100deg, #65743e, #7d8952); color: white; }
+.cta-band { display: flex; align-items: center; gap: 20px; min-height: 142px; padding: 24px 40px; background: linear-gradient(100deg, #ff970d, #ff7500); color: white; }
 .cta-band__icon { display: grid; flex: 0 0 70px; width: 70px; height: 70px; place-items: center; border: 1px solid white; border-radius: 50%; font-size: 32px; }
 .cta-band__icon i { color: inherit; font-size: 1em; line-height: 1; }
+.cta-band__icon svg { width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .cta-band > span:nth-child(2) { display: grid; flex: 1; }
 .cta-band b { font: 600 clamp(16px, 3cqw, 30px) "Noto Serif JP", serif; border-bottom: 1px solid rgb(255 255 255 / 50%); }
 .cta-band small { font-size: clamp(14px, 3cqw, 21px); }
-.cta-band > i { display: grid; flex: 0 0 58px; width: 58px; height: 58px; padding: 0; place-items: center; border-radius: 50%; background: white; color: var(--green); font-size: 28px; line-height: 1; }
+.cta-band small strong { font-weight: 700; }
+.cta-band > i { display: grid; flex: 0 0 58px; width: 58px; height: 58px; padding: 0; place-items: center; border-radius: 50%; background: white; color: #ed7900; font-size: 28px; line-height: 1; }
 .cta-band > i::before { display: block; margin: 0; line-height: 1; transform: translateX(1px); }
 
 .about { aspect-ratio: 1024 / 977; min-height: 0; padding: clamp(42px, 8cqw, 78px) clamp(22px, 5.2cqw, 40px); overflow: hidden; background-image: url("images/about.png"); background-size: cover; }

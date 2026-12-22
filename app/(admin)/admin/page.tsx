@@ -45,7 +45,7 @@ type SyncReview = { title: string; start_time: string; reason: string };
 type Tab = 'dashboard' | 'lessons' | 'users' | 'announcements' | 'settings';
 
 const TAB_TITLES: Record<Tab, string> = {
-  dashboard: 'ダッシュボード', lessons: '予約・レッスン', users: '会員', announcements: 'お知らせ', settings: '設定・同期',
+  dashboard: 'ダッシュボード', lessons: 'レッスン管理', users: '会員管理', announcements: 'お知らせ管理', settings: '設定・同期',
 };
 const TYPE_LABELS: Record<string, string> = { normal: '通常', personal: 'パーソナル', training: '養成講座', cancelled: '中止' };
 const emptyUserForm = { email: '', full_name: '', phone: '', training_status: '未受講', tags: '', plan_id: '' };
@@ -486,7 +486,7 @@ function AdminContent() {
 
         {tab === 'lessons' && (
           <>
-            <div className="page-heading"><div><h1>予約・レッスン</h1><p>Google Calendar から同期したレッスンと予約者を管理します。</p></div></div>
+            <div className="page-heading"><div><h1>レッスン管理</h1><p>Google Calendar から同期したレッスンと予約者を管理します。</p></div></div>
             {contactNotice}{reviewNotice}
             <section className="panel">
               <div className="table-toolbar">
@@ -530,7 +530,7 @@ function AdminContent() {
 
         {tab === 'users' && (
           <>
-            <div className="page-heading"><div><h1>会員</h1><p>会員情報・プラン・タグを管理します。</p></div></div>
+            <div className="page-heading"><div><h1>会員管理</h1><p>会員情報・プラン・タグを管理します。</p></div></div>
             <p className="notice"><Icon name="info" size={16} /><span>会員の削除は、関連レコードを含む安全性確認が完了するまで無効にしています。</span></p>
             <section className="panel">
               <div className="table-toolbar">
@@ -572,7 +572,7 @@ function AdminContent() {
 
         {tab === 'announcements' && (
           <>
-            <div className="page-heading"><div><h1>お知らせ</h1><p>マイページに表示されるお知らせを管理します。対象タグが空の場合は全員に表示されます。</p></div></div>
+            <div className="page-heading"><div><h1>お知らせ管理</h1><p>マイページに表示されるお知らせを管理します。対象タグが空の場合は全員に表示されます。</p></div></div>
             <section className="panel">
               {announcements.length ? (
                 <div className="table-wrap"><table className="data-table">

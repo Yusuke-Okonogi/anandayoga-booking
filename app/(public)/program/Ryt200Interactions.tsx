@@ -81,7 +81,7 @@ export function Ryt200SideButtons() {
   return (
     <div className="fixed-side-buttons">
       <a className="side-btn side-btn--pink" href="https://docs.google.com/forms/d/e/1FAIpQLScvZKIgTpSHK9I5p7fIE4zP09jR2gLlClntVRhyyg88dnD_wA/viewform" target="_blank" rel="noopener">
-        養成講座無料相談会
+        養成講座お申し込み
       </a>
       <a
         className="side-btn side-btn--line"

@@ -89,7 +89,7 @@
 .price-box strong { color: var(--terra); font: 500 clamp(46px, 10cqw, 76px)/1 "Noto Serif JP", serif; white-space: nowrap; }
 .price-box > b { font: 500 clamp(17px, 4cqw, 28px) "Noto Serif JP", serif; }
 
-.cta-band { display: flex; align-items: center; gap: 20px; min-height: 142px; padding: 24px 40px; background: linear-gradient(100deg, #65743e, #7d8952); color: white; }
+.cta-band { display: flex; align-items: center; gap: 20px; min-height: 142px; padding: 24px 40px; background: linear-gradient(100deg, #ff970d, #ff7500); color: white; }
 .ryt200-lp .cta-band,
 .ryt200-lp .cta-band:link,
 .ryt200-lp .cta-band:visited,
@@ -97,10 +97,12 @@
 .ryt200-lp .cta-band:active { color: #fff; }
 .cta-band__icon { display: grid; flex: 0 0 70px; width: 70px; height: 70px; place-items: center; border: 1px solid white; border-radius: 50%; font-size: 32px; }
 .cta-band__icon i { color: inherit; font-size: 1em; line-height: 1; }
+.cta-band__icon svg { width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .cta-band > span:nth-child(2) { display: grid; flex: 1; }
 .cta-band b { font: 600 clamp(16px, 3cqw, 30px) "Noto Serif JP", serif; border-bottom: 1px solid rgb(255 255 255 / 50%); }
 .cta-band small { font-size: clamp(14px, 3cqw, 21px); }
-.cta-band > i { display: grid; flex: 0 0 58px; width: 58px; height: 58px; padding: 0; place-items: center; border-radius: 50%; background: white; color: var(--green); font-size: 28px; line-height: 1; }
+.cta-band small strong { font-weight: 700; }
+.cta-band > i { display: grid; flex: 0 0 58px; width: 58px; height: 58px; padding: 0; place-items: center; border-radius: 50%; background: white; color: #ed7900; font-size: 28px; line-height: 1; }
 .cta-band > i::before { display: block; margin: 0; line-height: 1; transform: translateX(1px); }
 
 .about { aspect-ratio: 1024 / 977; min-height: 0; padding: clamp(42px, 8cqw, 78px) clamp(22px, 5.2cqw, 40px); overflow: hidden; background-image: url("images/about.png"); background-size: cover; }
@@ -340,11 +342,19 @@ body.is-calendar-modal-open { overflow: hidden; }
 .faq-card > img { position: absolute; z-index: 1; top: 50%; right: 18px; width: 22%; height: 76%; transform: translateY(-50%); object-fit: contain; object-position: center; opacity: .88; pointer-events: none; }
 .faq__end { margin-top: 26px; color: var(--green); text-align: center; font-family: "Noto Serif JP", serif; }
 
-.contact { padding: 70px 36px 85px; background: linear-gradient(145deg, #eef0e6, #f8f3e8); text-align: center; }
-.contact img { width: 100px; margin: 0 auto 18px; opacity: .82; }
-.contact > p:first-of-type { margin-bottom: 7px; color: var(--gold); font: 500 18px serif; letter-spacing: .18em; }
-.contact h2 { color: var(--green-dark); font-size: clamp(28px, 5.6cqw, 42px); }
-.contact a { display: block; max-width: 540px; margin: 30px auto 14px; padding: 18px 25px; border-radius: 8px; background: var(--terra); color: white; box-shadow: 0 12px 25px rgb(151 65 39 / 20%); font-weight: 700; }
+.contact { padding: 68px 30px 86px; background: radial-gradient(circle at 50% 35%, #fff 0, #fbf9f3 48%, #f3f0e7 100%); text-align: center; }
+.contact .contact__logo { width: clamp(130px, 23cqw, 164px); height: auto; margin: 0 auto 30px; opacity: 1; }
+.contact > .contact__eyebrow { margin-bottom: 18px; color: #bd8f49; font: 500 clamp(18px, 3.6cqw, 25px) serif; letter-spacing: .18em; }
+.contact h2 { margin-bottom: 20px; color: #245a31; font-size: clamp(32px, 6.5cqw, 48px); font-weight: 500; letter-spacing: .04em; }
+.contact__divider { display: flex; max-width: 350px; margin: 0 auto 20px; align-items: center; justify-content: center; gap: 12px; color: #cba35f; }
+.contact__divider span { width: 138px; height: 1px; background: currentColor; }
+.contact__divider i { font-size: 31px; line-height: 1; }
+.contact > .contact__message { margin: 0; color: #392c26; font: 600 clamp(18px, 4.2cqw, 29px)/1.75 "Noto Serif JP", serif; letter-spacing: .03em; }
+.contact__message strong { padding: 2px 8px 4px; border-radius: 7px; background: #fff0df; color: #d5531e; white-space: nowrap; }
+.contact a.contact__button { display: flex; max-width: 560px; min-height: 80px; margin: 32px auto 0; padding: 16px 20px; align-items: center; justify-content: space-between; gap: 14px; border-radius: 13px; background: linear-gradient(100deg, #dc5b1d, #c94c17); color: white; box-shadow: 0 13px 27px rgb(151 65 39 / 22%); font-size: clamp(15px, 3.5cqw, 22px); font-weight: 700; }
+.contact__button svg { flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.contact__mail { width: 47px; height: 47px; padding-right: 15px; border-right: 1px solid rgb(255 255 255 / 75%); }
+.contact__arrow { width: 24px; height: 24px; }
 .contact small { display: block; color: #81796e; font-size: 11px; }
 @container lp (max-width: 620px) {
   .hero { min-height: 0; padding: calc(38px + var(--site-header-height, 48px)) 20px 30px; }
@@ -1047,6 +1057,17 @@ body {
 #content .ryt200-lp .contact a,
 #content .ryt200-lp .contact small {
   font-size: var(--type-small);
+}
+
+#content .ryt200-lp .contact a.contact__button {
+  padding: 16px 20px;
+  font-size: clamp(15px, 3.5cqw, 22px);
+}
+
+@container lp (max-width: 620px) {
+  #content .ryt200-lp .contact a.contact__button { min-height: 64px; padding: 12px 14px; gap: 9px; font-size: clamp(13px, 3.8cqw, 17px); }
+  .contact__mail { width: 39px; height: 39px; padding-right: 10px; }
+  .contact__arrow { width: 18px; height: 18px; }
 }
 
 /* Caption 12 */

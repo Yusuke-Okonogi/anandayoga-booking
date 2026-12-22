@@ -27,7 +27,7 @@
 :where(#ryt200-content-wrapper) .ryt200-lp a { color: inherit; text-decoration: none; }
 :where(#ryt200-content-wrapper) .ryt200-lp img { display: block; max-width: 100%; }
 :where(#ryt200-content-wrapper) .ryt200-lp h1, :where(#ryt200-content-wrapper) .ryt200-lp h2, :where(#ryt200-content-wrapper) .ryt200-lp h3, :where(#ryt200-content-wrapper) .ryt200-lp p { margin-top: 0; }
-:where(#ryt200-content-wrapper) .ryt200-lp h1, :where(#ryt200-content-wrapper) .ryt200-lp h2, :where(#ryt200-content-wrapper) .ryt200-lp h3 { font-family: "Shippori Mincho", "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .ryt200-lp h1, :where(#ryt200-content-wrapper) .ryt200-lp h2, :where(#ryt200-content-wrapper) .ryt200-lp h3 { font-family: "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 :where(#ryt200-content-wrapper) .ryt200-lp em { color: var(--terra); font-style: normal; }
 
 :where(#ryt200-content-wrapper) .page {
@@ -62,36 +62,36 @@
 :where(#ryt200-content-wrapper) .hero__copy { position: relative; z-index: 2; width: 65%; }
 :where(#ryt200-content-wrapper) .hero__lead {
   margin: 0 0 30px;
-  font: 500 clamp(20px, 4.2cqw, 34px)/1.75 "Shippori Mincho", serif;
+  font: 500 clamp(20px, 4.2cqw, 34px)/1.75 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif;
   letter-spacing: .08em;
 }
-:where(#ryt200-content-wrapper) .hero__alliance { margin-bottom: 0; font: 700 clamp(18px, 4.2cqw, 33px)/1.4 "Noto Serif JP", serif; white-space: nowrap; }
+:where(#ryt200-content-wrapper) .hero__alliance { margin-bottom: 0; font: 700 clamp(18px, 4.2cqw, 33px)/1.4 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; white-space: nowrap; }
 :where(#ryt200-content-wrapper) .hero__title-row { display: flex; align-items: center; gap: 4px; }
 :where(#ryt200-content-wrapper) .hero h1 { display: flex; align-items: flex-end; margin: -2px 0 20px; line-height: 1; white-space: nowrap; }
 :where(#ryt200-content-wrapper) .hero h1 strong { color: var(--terra); font-size: clamp(54px, 12cqw, 90px); font-weight: 500; letter-spacing: -.04em; }
 :where(#ryt200-content-wrapper) .hero h1 span { padding-bottom: 8px; font-size: clamp(26px, 6cqw, 48px); }
 :where(#ryt200-content-wrapper) .hero__seal { width: clamp(72px, 14cqw, 110px); height: auto; filter: grayscale(1) brightness(.38); }
 :where(#ryt200-content-wrapper) .hero__badges { display: grid; gap: 14px; max-width: 330px; margin: 22px 0; }
-:where(#ryt200-content-wrapper) .hero__badges span { padding: 12px 20px; border: 2px solid var(--green-soft); border-radius: 10px; background: rgb(255 255 255 / 82%); font: 700 clamp(16px, 3.2cqw, 24px) "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .hero__badges span { padding: 12px 20px; border: 2px solid var(--green-soft); border-radius: 10px; background: rgb(255 255 255 / 82%); font: 700 clamp(16px, 3.2cqw, 24px) "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 :where(#ryt200-content-wrapper) .hero__badges i { margin-right: 10px; color: var(--green); font-size: .95em; }
 :where(#ryt200-content-wrapper) .course-pick { display: grid; gap: 10px; width: 100%; max-width: 410px; padding: 18px 26px 24px; border-radius: 9px; background: rgb(191 94 60 / 94%); color: #fff; box-shadow: var(--shadow); text-align: center; }
-:where(#ryt200-content-wrapper) .course-pick p, :where(#ryt200-content-wrapper) .course-pick b { margin: 0; font: 600 clamp(19px, 3.7cqw, 28px) "Noto Serif JP", serif; }
-:where(#ryt200-content-wrapper) .course-pick span { padding: 9px 16px; border-radius: 30px; background: white; color: var(--ink); font: 600 clamp(18px, 3.6cqw, 28px) "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .course-pick p, :where(#ryt200-content-wrapper) .course-pick b { margin: 0; font: 600 clamp(19px, 3.7cqw, 28px) "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .course-pick span { padding: 9px 16px; border-radius: 30px; background: white; color: var(--ink); font: 600 clamp(18px, 3.6cqw, 28px) "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 :where(#ryt200-content-wrapper) .course-pick span i { margin-right: 10px; color: var(--green); font-size: .82em; }
 :where(#ryt200-content-wrapper) .hero__features { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 30px; padding: 22px 0; border-radius: 10px; background: rgb(255 255 255 / 92%); box-shadow: var(--shadow); text-align: center; }
 :where(#ryt200-content-wrapper) .hero__features div { padding: 0 12px; line-height: 1em; }
 :where(#ryt200-content-wrapper) .hero__features div + div { border-left: 1px solid var(--line);line-height: 1em; }
 :where(#ryt200-content-wrapper) .hero__features i { display: grid; width: 58px; height: 58px; margin: 0 auto 9px; place-items: center; border: 1px solid var(--green-soft); border-radius: 50%; color: var(--green); font-style: normal; font-size: 28px; }
-:where(#ryt200-content-wrapper) .hero__features b { font-family: "Noto Serif JP", serif; font-size: clamp(10px, 2.6cqw, 18px); line-height: 1.55; }
+:where(#ryt200-content-wrapper) .hero__features b { font-family: "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; font-size: clamp(10px, 2.6cqw, 18px); line-height: 1.55; }
 :where(#ryt200-content-wrapper) .price-box { position: relative; z-index: 2; margin-top: 38px; padding: 12px 25px 22px; border: 2px solid #dfd0b8; border-radius: 12px; background: rgb(255 253 249 / 94%); text-align: center; }
-:where(#ryt200-content-wrapper) .price-box > p { display: inline-block; margin: -32px 0 10px; padding: 5px 30px; background: var(--terra); color: white; font: 500 clamp(17px, 3.6cqw, 27px) "Noto Serif JP", serif; clip-path: polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%); }
+:where(#ryt200-content-wrapper) .price-box > p { display: inline-block; margin: -32px 0 10px; padding: 5px 30px; background: var(--terra); color: white; font: 500 clamp(17px, 3.6cqw, 27px) "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; clip-path: polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%); }
 :where(#ryt200-content-wrapper) .price-box > div { display: flex; align-items: center; justify-content: center; gap: 18px; }
-:where(#ryt200-content-wrapper) .price-box span { display: grid; width: 68px; height: 68px; place-items: center; border-radius: 50%; background: var(--green-soft); color: white; font-family: "Noto Serif JP", serif; }
-:where(#ryt200-content-wrapper) .price-box small { font: 600 16px/1.45 "Noto Serif JP", serif; }
-:where(#ryt200-content-wrapper) .price-box strong { color: var(--terra); font: 500 clamp(46px, 10cqw, 76px)/1 "Noto Serif JP", serif; white-space: nowrap; }
-:where(#ryt200-content-wrapper) .price-box > b { font: 500 clamp(17px, 4cqw, 28px) "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .price-box span { display: grid; width: 68px; height: 68px; place-items: center; border-radius: 50%; background: var(--green-soft); color: white; font-family: "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .price-box small { font: 600 16px/1.45 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .price-box strong { color: var(--terra); font: 500 clamp(46px, 10cqw, 76px)/1 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; white-space: nowrap; }
+:where(#ryt200-content-wrapper) .price-box > b { font: 500 clamp(17px, 4cqw, 28px) "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 
-:where(#ryt200-content-wrapper) .cta-band { display: flex; align-items: center; gap: 20px; min-height: 142px; padding: 24px 40px; background: linear-gradient(100deg, #65743e, #7d8952); color: white; }
+:where(#ryt200-content-wrapper) .cta-band { display: flex; align-items: center; gap: 20px; min-height: 142px; padding: 24px 40px; background: linear-gradient(100deg, #ff970d, #ff7500); color: white; }
 :where(#ryt200-content-wrapper) .ryt200-lp .cta-band,
 :where(#ryt200-content-wrapper) .ryt200-lp .cta-band:link,
 :where(#ryt200-content-wrapper) .ryt200-lp .cta-band:visited,
@@ -99,17 +99,19 @@
 :where(#ryt200-content-wrapper) .ryt200-lp .cta-band:active { color: #fff; }
 :where(#ryt200-content-wrapper) .cta-band__icon { display: grid; flex: 0 0 70px; width: 70px; height: 70px; place-items: center; border: 1px solid white; border-radius: 50%; font-size: 32px; }
 :where(#ryt200-content-wrapper) .cta-band__icon i { color: inherit; font-size: 1em; line-height: 1; }
+:where(#ryt200-content-wrapper) .cta-band__icon svg { width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 :where(#ryt200-content-wrapper) .cta-band > span:nth-child(2) { display: grid; flex: 1; }
-:where(#ryt200-content-wrapper) .cta-band b { font: 600 clamp(16px, 3cqw, 30px) "Noto Serif JP", serif; border-bottom: 1px solid rgb(255 255 255 / 50%); }
+:where(#ryt200-content-wrapper) .cta-band b { font: 600 clamp(16px, 3cqw, 30px) "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; border-bottom: 1px solid rgb(255 255 255 / 50%); }
 :where(#ryt200-content-wrapper) .cta-band small { font-size: clamp(14px, 3cqw, 21px); }
-:where(#ryt200-content-wrapper) .cta-band > i { display: grid; flex: 0 0 58px; width: 58px; height: 58px; padding: 0; place-items: center; border-radius: 50%; background: white; color: var(--green); font-size: 28px; line-height: 1; }
+:where(#ryt200-content-wrapper) .cta-band small strong { font-weight: 700; }
+:where(#ryt200-content-wrapper) .cta-band > i { display: grid; flex: 0 0 58px; width: 58px; height: 58px; padding: 0; place-items: center; border-radius: 50%; background: white; color: #ed7900; font-size: 28px; line-height: 1; }
 :where(#ryt200-content-wrapper) .cta-band > i::before { display: block; margin: 0; line-height: 1; transform: translateX(1px); }
 
 :where(#ryt200-content-wrapper) .about { aspect-ratio: 1024 / 977; min-height: 0; padding: clamp(42px, 8cqw, 78px) clamp(22px, 5.2cqw, 40px); overflow: hidden; background-image: url("/program/images/about.png"); background-size: cover; }
 :where(#ryt200-content-wrapper) .about::before { content: ""; position: absolute; z-index: 0; inset: 0; background: linear-gradient(90deg, rgb(255 253 249 / 96%) 0%, rgb(255 253 249 / 91%) 44%, rgb(255 253 249 / 55%) 67%, transparent 88%); pointer-events: none; }
 :where(#ryt200-content-wrapper) .about__copy { position: relative; z-index: 1; width: 68%; text-shadow: 0 1px 0 rgb(255 255 255 / 80%); }
 :where(#ryt200-content-wrapper) .about h2 { font-size: 20px; font-weight: 500; line-height: 1.65; letter-spacing: .02em; }
-:where(#ryt200-content-wrapper) .about p { font: 500 clamp(15px, 3cqw, 22px)/2 "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .about p { font: 500 clamp(15px, 3cqw, 22px)/2 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 
 /* 既存サイトの #content .about より詳細度を上げ、共通CSSの背景・文字色を無効化 */
 :where(#ryt200-content-wrapper) #ryt200-content .ryt200-lp .about {
@@ -135,7 +137,7 @@
   max-inline-size: none;
   margin: 0;
   color: var(--ink);
-  font: 500 clamp(15px, 3cqw, 22px)/2 "Noto Serif JP", serif;
+  font: 500 clamp(15px, 3cqw, 22px)/2 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif;
   text-align: left;
 }
 :where(#ryt200-content-wrapper) .ornament { display: block; width: 190px; height: 38px; margin: -6px 0 13px; overflow: hidden; background: url("/program/images/ashirai2.png") center / contain no-repeat; color: transparent; font-size: 0; }
@@ -158,7 +160,7 @@
 :where(#ryt200-content-wrapper) .possibility span { display: grid; align-content: center; min-height: 116px; border: 1px solid #acb591; border-radius: 50%; color: var(--green); font-size: 28px; }
 :where(#ryt200-content-wrapper) .possibility span > i { margin-bottom: 4px; color: var(--green); font-size: .72em; line-height: 1; }
 :where(#ryt200-content-wrapper) .possibility span b { color: var(--ink); font-size: clamp(10px, 2cqw, 14px); line-height: 1.45; }
-:where(#ryt200-content-wrapper) .possibility > p { margin: 24px 0 0; font: 500 clamp(14px, 2.8cqw, 19px)/1.9 "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .possibility > p { margin: 24px 0 0; font: 500 clamp(14px, 2.8cqw, 19px)/1.9 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 
 :where(#ryt200-content-wrapper) .section-head { position: relative; text-align: center; }
 :where(#ryt200-content-wrapper) .section-head h2 { color: var(--green-dark); font-size: clamp(34px, 7cqw, 52px); font-weight: 500; letter-spacing: .08em; }
@@ -168,12 +170,12 @@
 :where(#ryt200-content-wrapper) .voices .section-head::after, :where(#ryt200-content-wrapper) .faq .section-head::after { right: -12px; transform: scaleX(-1); }
 :where(#ryt200-content-wrapper) .section-head > * { position: relative; z-index: 1; }
 :where(#ryt200-content-wrapper) .section-head > span { color: var(--green); font-size: 45px; }
-:where(#ryt200-content-wrapper) .section-head > p { font-family: "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .section-head > p { font-family: "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 :where(#ryt200-content-wrapper) .schedule { padding: 55px 42px 58px; background-image: none; background-color: #fff; }
 :where(#ryt200-content-wrapper) .schedule .section-head > span { display: block; width: 74px; height: 55px; margin: 0 auto 4px; overflow: hidden; background: url("/program/images/ashirai1.png") center / contain no-repeat; color: transparent; font-size: 0; transform: rotate(43deg); transform-origin: center; }
 :where(#ryt200-content-wrapper) .schedule .section-head h2 { margin: 0; color: var(--green-dark); font-size: clamp(25px, 6.8cqw, 29px); line-height: 1.5; letter-spacing: .1em; white-space: nowrap; }
-:where(#ryt200-content-wrapper) .schedule .section-head h2::after { content: "◇"; display: flex; width: min(240px, 72%); height: 18px; margin: 2px auto 5px; align-items: center; justify-content: center; background: linear-gradient(#cfc3a3, #cfc3a3) left center / 47% 1px no-repeat, linear-gradient(#cfc3a3, #cfc3a3) right center / 47% 1px no-repeat; color: #b7a77e; font: 10px/1 serif; }
-:where(#ryt200-content-wrapper) .schedule .section-head .schedule-ribbon { position: relative; display: block; width: max-content; max-width: 100%; margin: 0 auto; padding: 6px 31px; border: 0; background: linear-gradient(90deg, transparent 9%, rgb(255 255 255 / 38%) 9%, rgb(255 255 255 / 38%) calc(9% + 1px), transparent calc(9% + 1px), transparent calc(91% - 1px), rgb(255 255 255 / 38%) calc(91% - 1px), rgb(255 255 255 / 38%) 91%, transparent 91%), #a6a58a; color: white; clip-path: polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%); font: 500 clamp(17px, 4.7cqw, 20px) "Noto Serif JP", serif; letter-spacing: .08em; white-space: nowrap; }
+:where(#ryt200-content-wrapper) .schedule .section-head h2::after { content: "◇"; display: flex; width: min(240px, 72%); height: 18px; margin: 2px auto 5px; align-items: center; justify-content: center; background: linear-gradient(#cfc3a3, #cfc3a3) left center / 47% 1px no-repeat, linear-gradient(#cfc3a3, #cfc3a3) right center / 47% 1px no-repeat; color: #b7a77e; font: 10px/1 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .schedule .section-head .schedule-ribbon { position: relative; display: block; width: max-content; max-width: 100%; margin: 0 auto; padding: 6px 31px; border: 0; background: linear-gradient(90deg, transparent 9%, rgb(255 255 255 / 38%) 9%, rgb(255 255 255 / 38%) calc(9% + 1px), transparent calc(9% + 1px), transparent calc(91% - 1px), rgb(255 255 255 / 38%) calc(91% - 1px), rgb(255 255 255 / 38%) 91%, transparent 91%), #a6a58a; color: white; clip-path: polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%); font: 500 clamp(17px, 4.7cqw, 20px) "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; letter-spacing: .08em; white-space: nowrap; }
 :where(#ryt200-content-wrapper) .schedule-list { display: grid; gap: 24px; margin-top: 34px; }
 :where(#ryt200-content-wrapper) .schedule-card { position: relative; min-height: 335px; padding: 28px 34px; overflow: hidden; border: 1px solid #e4dfd7; border-radius: 18px; background: linear-gradient(135deg, #fff, #faf9f4); box-shadow: 0 7px 20px rgb(64 55 42 / 6%); }
 :where(#ryt200-content-wrapper) .schedule-card__body { position: relative; z-index: 2; width: 67%; }
@@ -181,7 +183,7 @@
 :where(#ryt200-content-wrapper) .schedule-card h3 { width: max-content; margin: -8px 0 18px -34px; padding: 7px 50px 7px 34px; background: linear-gradient(90deg, var(--green-dark), #779161); color: white; font-size: clamp(19px, 3.8cqw, 28px); clip-path: polygon(0 0,100% 0,93% 50%,100% 100%,0 100%); }
 :where(#ryt200-content-wrapper) .schedule-card p { margin: 10px 0; color: var(--green-soft); font-size: clamp(24px, 5cqw, 36px); }
 :where(#ryt200-content-wrapper) .schedule-card p > i { display: inline-block; width: 1.2em; color: var(--green-soft); font-size: .72em; vertical-align: middle; }
-:where(#ryt200-content-wrapper) .schedule-card p b { margin-left: 14px; color: var(--ink); font: 500 clamp(17px, 3.8cqw, 27px)/1.65 "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .schedule-card p b { margin-left: 14px; color: var(--ink); font: 500 clamp(17px, 3.8cqw, 27px)/1.65 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 :where(#ryt200-content-wrapper) .schedule-card p > i + b { margin-left: 10px; }
 :where(#ryt200-content-wrapper) .schedule-card a,
 :where(#ryt200-content-wrapper) .schedule-card .calendar-button { display: inline-flex; margin-top: 8px; padding: 9px 18px; align-items: center; gap: 3px; border: 0; border-radius: 7px; background: #718b5b; color: white; font: 600 .8em/1.5 "Noto Sans JP", sans-serif; cursor: pointer; }
@@ -189,7 +191,7 @@
 :where(#ryt200-content-wrapper) .schedule-card .calendar-button i { margin-right: 3px; }
 :where(#ryt200-content-wrapper) .schedule-card .calendar-button:hover { background: #60784d; }
 :where(#ryt200-content-wrapper) .schedule-card .calendar-button:focus-visible { outline: 3px solid rgb(113 139 91 / 35%); outline-offset: 3px; }
-:where(#ryt200-content-wrapper) .schedule__note { margin: 30px 0 0; text-align: center; font: 500 clamp(14px, 2.8cqw, 20px)/1.9 "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .schedule__note { margin: 30px 0 0; text-align: center; font: 500 clamp(14px, 2.8cqw, 20px)/1.9 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 
 /* 開催カレンダーモーダル：LPのoverflowの外側に置き、画面全体へ表示 */
 :where(#ryt200-content-wrapper) .calendar-modal {
@@ -253,20 +255,20 @@ body.is-calendar-modal-open { overflow: hidden; }
 :where(#ryt200-content-wrapper) .voices { padding: 58px 40px 48px; background: linear-gradient(#faf9f5, #fff); }
 :where(#ryt200-content-wrapper) .voices .section-head small { color: var(--green); font-size: clamp(16px, 3cqw, 22px); }
 :where(#ryt200-content-wrapper) .voices .section-head h2 { margin: 10px 0 0; color: var(--ink); font-size: clamp(45px, 9cqw, 66px); }
-:where(#ryt200-content-wrapper) .voices .section-head i { color: var(--gold); font: italic 30px serif; }
+:where(#ryt200-content-wrapper) .voices .section-head i { color: var(--gold); font: italic 30px "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 :where(#ryt200-content-wrapper) .voices .section-head p { margin: 20px auto 34px; font-size: clamp(14px, 3cqw, 20px); }
 :where(#ryt200-content-wrapper) .voice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; }
 :where(#ryt200-content-wrapper) .voice-card { display: flex; min-width: 0; margin: 0; padding: 16px 16px 18px; flex-direction: column; border: 1px solid #eeeae3; background: #fff; box-shadow: 0 5px 15px rgb(44 39 32 / 10%); }
 :where(#ryt200-content-wrapper) .voice-card > img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: center; background: #efefed; }
 :where(#ryt200-content-wrapper) .voice-card > p { margin: 13px 1px 0; font-size: clamp(11px, 2cqw, 14px); font-weight: 600; line-height: 1.65; }
 :where(#ryt200-content-wrapper) .voice-card--title { align-items: center; justify-content: center; background: #fbf8f1; color: var(--green); text-align: center; }
-:where(#ryt200-content-wrapper) .voice-card--title h3 { margin: 22px 0; font: 500 clamp(22px, 4.6cqw, 34px)/1.75 "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .voice-card--title h3 { margin: 22px 0; font: 500 clamp(22px, 4.6cqw, 34px)/1.75 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 :where(#ryt200-content-wrapper) .voice-title-art__ornament { display: flex; width: 74%; align-items: center; gap: 10px; color: #af9d6c; font-size: 19px; }
 :where(#ryt200-content-wrapper) .voice-title-art__ornament::before, :where(#ryt200-content-wrapper) .voice-title-art__ornament::after { content: ""; height: 1px; flex: 1; background: #cdbf96; }
 :where(#ryt200-content-wrapper) .voice-title-art__ornament:last-child { transform: rotate(180deg); }
 :where(#ryt200-content-wrapper) .change-card { margin-top: 30px; padding: 28px 34px; border: 1px solid #ded6c8; border-radius: 10px; background: #fffdf8; box-shadow: var(--shadow); }
 :where(#ryt200-content-wrapper) .change-card h3 { font-size: clamp(20px, 5cqw, 36px); }
-:where(#ryt200-content-wrapper) .change-card p { margin-bottom: 0; font-family: "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .change-card p { margin-bottom: 0; font-family: "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 
 :where(#ryt200-content-wrapper) .contents { padding: 70px 40px 40px; background: #fff; }
 :where(#ryt200-content-wrapper) .purification { position: relative; padding-bottom: 68px; }
@@ -275,15 +277,15 @@ body.is-calendar-modal-open { overflow: hidden; }
 :where(#ryt200-content-wrapper) .purification::after { right: -8px; transform: rotate(10deg) scaleX(-1); }
 :where(#ryt200-content-wrapper) .purification .section-head h2 { margin: 3px 0 20px; color: var(--green-dark); font-size: clamp(42px, 8cqw, 62px); }
 :where(#ryt200-content-wrapper) .purification .section-head p { font-size: clamp(14px, 2.6cqw, 19px); }
-:where(#ryt200-content-wrapper) .purification .purification-ribbon { display: flex; width: min(285px, 100%); min-height: 38px; margin: 24px auto 0; padding: 5px 31px; align-items: center; justify-content: center; border: 0; background: linear-gradient(90deg, transparent 9%, rgb(255 255 255 / 28%) 9%, rgb(255 255 255 / 28%) calc(9% + 1px), transparent calc(9% + 1px), transparent calc(91% - 1px), rgb(255 255 255 / 28%) calc(91% - 1px), rgb(255 255 255 / 28%) 91%, transparent 91%), #789064; color: white; clip-path: polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%); font: 500 clamp(15px, 4cqw, 17px) "Noto Serif JP", serif; letter-spacing: .02em; white-space: nowrap; }
+:where(#ryt200-content-wrapper) .purification .purification-ribbon { display: flex; width: min(285px, 100%); min-height: 38px; margin: 24px auto 0; padding: 5px 31px; align-items: center; justify-content: center; border: 0; background: linear-gradient(90deg, transparent 9%, rgb(255 255 255 / 28%) 9%, rgb(255 255 255 / 28%) calc(9% + 1px), transparent calc(9% + 1px), transparent calc(91% - 1px), rgb(255 255 255 / 28%) calc(91% - 1px), rgb(255 255 255 / 28%) 91%, transparent 91%), #789064; color: white; clip-path: polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%); font: 500 clamp(15px, 4cqw, 17px) "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; letter-spacing: .02em; white-space: nowrap; }
 :where(#ryt200-content-wrapper) .clean-list { display: grid; max-width: 650px; margin: 0 auto; padding: 12px 36px; border-radius: 15px; background: linear-gradient(100deg, #fffdf9, #fff); box-shadow: 0 7px 25px rgb(56 44 31 / 5%); list-style: none; }
-:where(#ryt200-content-wrapper) .clean-list li { display: grid; grid-template-columns: 120px 1fr; align-items: center; min-height: 124px; font: 500 clamp(17px, 3.4cqw, 25px)/1.55 "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .clean-list li { display: grid; grid-template-columns: 120px 1fr; align-items: center; min-height: 124px; font: 500 clamp(17px, 3.4cqw, 25px)/1.55 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 :where(#ryt200-content-wrapper) .clean-list li + li span { border-top: 1px dotted #aaa596; }
 :where(#ryt200-content-wrapper) .clean-list img { width: 104px; height: 104px; object-fit: contain; }
 :where(#ryt200-content-wrapper) .clean-list span { display: block; padding: 27px 0; }
 :where(#ryt200-content-wrapper) .clean-list strong { font-weight: 600; }
-:where(#ryt200-content-wrapper) .center-copy { margin: 20px 0 26px; color: var(--ink); text-align: center; font: 500 clamp(14px, 2.8cqw, 20px) "Noto Serif JP", serif; }
-:where(#ryt200-content-wrapper) .info-box { position: relative; max-width: 650px; min-height: 155px; margin: 0 auto 24px; padding: 20px 20% 18px 17px; overflow: visible; border: 1px solid var(--green); border-radius: 12px; background: #fff; font: 500 13px/1.85 "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .center-copy { margin: 20px 0 26px; color: var(--ink); text-align: center; font: 500 clamp(14px, 2.8cqw, 20px) "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .info-box { position: relative; max-width: 650px; min-height: 155px; margin: 0 auto 24px; padding: 20px 20% 18px 17px; overflow: visible; border: 1px solid var(--green); border-radius: 12px; background: #fff; font: 500 13px/1.85 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 :where(#ryt200-content-wrapper) .info-box p { position: relative; z-index: 2; max-width: 270px; margin: 0; }
 :where(#ryt200-content-wrapper) .info-box strong { color: var(--green); }
 :where(#ryt200-content-wrapper) .info-box img { position: absolute; z-index: 3; right: -8%; bottom: -25%; width: 78%; height: 152%; max-width: none; object-fit: contain; object-position: right bottom; pointer-events: none; }
@@ -291,16 +293,16 @@ body.is-calendar-modal-open { overflow: hidden; }
 :where(#ryt200-content-wrapper) .teacher > h2 { margin-bottom: 6px; color: var(--green-dark); font-size: 18px; line-height: 1.65; letter-spacing: 0; }
 :where(#ryt200-content-wrapper) .teacher > h2 em { display: block; width: max-content; max-width: 100%; border-bottom: 2px solid #b4bd9f; color: var(--green); font-size: 1.35em; }
 :where(#ryt200-content-wrapper) .teacher-intro { position: relative; display: grid; grid-template-columns: 54% 46%; align-items: center; min-height: 140px; }
-:where(#ryt200-content-wrapper) .teacher-intro p { position: relative; z-index: 2; margin: 0; font: 500 clamp(9px, 2.45cqw, 10.5px)/1.85 "Noto Serif JP", serif; white-space: nowrap; }
+:where(#ryt200-content-wrapper) .teacher-intro p { position: relative; z-index: 2; margin: 0; font: 500 clamp(9px, 2.45cqw, 10.5px)/1.85 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; white-space: nowrap; }
 :where(#ryt200-content-wrapper) .teacher-intro strong { color: var(--green); }
 :where(#ryt200-content-wrapper) .teacher-intro img { width: 120%; max-width: none; margin-left: -15%; }
-:where(#ryt200-content-wrapper) .teacher-box { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; margin: 20px 0 0; padding: 20px 24px 24px; border-radius: 15px; background: linear-gradient(145deg, #faf8f3, #fff); font-family: "Noto Serif JP", serif; box-shadow: 0 7px 20px rgb(55 47 37 / 6%); }
+:where(#ryt200-content-wrapper) .teacher-box { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; margin: 20px 0 0; padding: 20px 24px 24px; border-radius: 15px; background: linear-gradient(145deg, #faf8f3, #fff); font-family: "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; box-shadow: 0 7px 20px rgb(55 47 37 / 6%); }
 :where(#ryt200-content-wrapper) .teacher-box > img { width: 82%; max-width: 320px; margin: 0 auto 14px; }
 :where(#ryt200-content-wrapper) .teacher-box > div { position: relative; z-index: 2; }
 :where(#ryt200-content-wrapper) .teacher-box p { margin: 0; font-size: 13px; line-height: 1.85; }
 :where(#ryt200-content-wrapper) .teacher-box ul { margin: 12px 0; padding: 0; color: var(--green); font-size: clamp(14px, 2.7cqw, 20px); list-style: none; }
 :where(#ryt200-content-wrapper) .teacher-box li::before { content: "❧"; display: inline-block; margin-right: 9px; color: #9ba88a; }
-:where(#ryt200-content-wrapper) .teacher__end { max-width: none !important; margin: 30px auto 0; text-align: center; font: 500 clamp(16px, 3.1cqw, 22px)/1.8 "Noto Serif JP", serif !important; }
+:where(#ryt200-content-wrapper) .teacher__end { max-width: none !important; margin: 30px auto 0; text-align: center; font: 500 clamp(16px, 3.1cqw, 22px)/1.8 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif !important; }
 :where(#ryt200-content-wrapper) .teacher__end strong { color: var(--green); }
 
 :where(#ryt200-content-wrapper) .curriculum { padding: 65px 38px; background-image: none; background-color: #fff; }
@@ -308,10 +310,10 @@ body.is-calendar-modal-open { overflow: hidden; }
 :where(#ryt200-content-wrapper) .curriculum .section-head::before, :where(#ryt200-content-wrapper) .curriculum .section-head::after { content: ""; position: absolute; z-index: 0; top: -12px; width: 43px; height: 88px; background: url("/program/images/ashirai1.png") center / contain no-repeat; opacity: .72; pointer-events: none; }
 :where(#ryt200-content-wrapper) .curriculum .section-head::before { left: -12px; }
 :where(#ryt200-content-wrapper) .curriculum .section-head::after { right: -12px; transform: scaleX(-1); }
-:where(#ryt200-content-wrapper) .curriculum .section-head small { display: block; color: var(--ink); font: 500 12px "Noto Serif JP", serif; letter-spacing: .02em; }
+:where(#ryt200-content-wrapper) .curriculum .section-head small { display: block; color: var(--ink); font: 500 12px "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; letter-spacing: .02em; }
 :where(#ryt200-content-wrapper) .curriculum .section-head h2 { margin: 4px 0 9px; color: var(--green-dark); font-size: clamp(14px, 4.45cqw, 19px); line-height: 1.5; letter-spacing: .04em; white-space: nowrap; }
 :where(#ryt200-content-wrapper) .curriculum .section-head h2::after { display: none; }
-:where(#ryt200-content-wrapper) .curriculum .section-head p { margin: 0; font: 500 clamp(9px, 2.45cqw, 10.5px) "Noto Serif JP", serif; white-space: nowrap; }
+:where(#ryt200-content-wrapper) .curriculum .section-head p { margin: 0; font: 500 clamp(9px, 2.45cqw, 10.5px) "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; white-space: nowrap; }
 :where(#ryt200-content-wrapper) .curriculum-list { display: grid; gap: 14px; margin-top: 34px; }
 :where(#ryt200-content-wrapper) .curriculum-list article { position: relative; display: grid; min-height: 245px; padding: 25px 38% 22px 25px; overflow: hidden; border: 1px solid #e8e4dd; border-radius: 14px; background: linear-gradient(135deg, #fff, #fbfaf7); box-shadow: 0 6px 18px rgb(60 52 40 / 5%); }
 :where(#ryt200-content-wrapper) .curriculum-list article > div { position: relative; z-index: 2; }
@@ -330,23 +332,31 @@ body.is-calendar-modal-open { overflow: hidden; }
 :where(#ryt200-content-wrapper) .faq .section-head::after { right: 2px; transform: rotate(8deg) scaleX(-1); }
 :where(#ryt200-content-wrapper) .faq .section-head h2 { margin: 0 0 12px; color: var(--green-dark); font-size: clamp(21px, 5.8cqw, 25px); line-height: 1.45; letter-spacing: .16em; white-space: nowrap; }
 :where(#ryt200-content-wrapper) .faq .section-head h2::after { content: ""; display: block; width: 145px; height: 1px; margin: 6px auto 0; background: #c9b98f; }
-:where(#ryt200-content-wrapper) .faq .section-head p { margin: 0; font: 500 clamp(7.5px, 2.2cqw, 9.5px) "Noto Serif JP", serif; letter-spacing: .02em; white-space: nowrap; }
+:where(#ryt200-content-wrapper) .faq .section-head p { margin: 0; font: 500 clamp(7.5px, 2.2cqw, 9.5px) "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; letter-spacing: .02em; white-space: nowrap; }
 :where(#ryt200-content-wrapper) .faq-head-person { position: absolute !important; z-index: 2 !important; top: -15px; right: 34px; width: 92px; height: 125px; max-width: none; border: 0; background: transparent; box-shadow: none; object-fit: contain; object-position: center top; pointer-events: none; }
 :where(#ryt200-content-wrapper) .faq-list { display: grid; gap: 14px; margin-top: 40px; }
 :where(#ryt200-content-wrapper) .faq-card { position: relative; min-height: 190px; padding: 22px 27% 24px 26px; overflow: hidden; border: 1px solid #ece8e1; border-radius: 14px; background: rgb(255 255 255 / 90%); box-shadow: 0 4px 15px rgb(40 35 28 / 4%); }
 :where(#ryt200-content-wrapper) .faq-card h3 { position: relative; margin: 0 0 15px; padding: 0 0 13px 46px; border-bottom: 1px dotted #a8a294; color: var(--green-dark); font-size: clamp(17px, 3.2cqw, 23px); font-weight: 600; }
-:where(#ryt200-content-wrapper) .faq-card h3::before { content: "Q"; position: absolute; left: 0; top: -2px; display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: var(--green-dark); color: white; font-family: serif; }
+:where(#ryt200-content-wrapper) .faq-card h3::before { content: "Q"; position: absolute; left: 0; top: -2px; display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: var(--green-dark); color: white; font-family: "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 :where(#ryt200-content-wrapper) .faq-card__answer { position: relative; }
 :where(#ryt200-content-wrapper) .faq-card__answer p { position: relative; z-index: 2; margin: 0; padding-left: 46px; font-size: clamp(12px, 2.2cqw, 15px); line-height: 1.8; }
-:where(#ryt200-content-wrapper) .faq-card__answer p::before { content: "A"; position: absolute; left: 0; top: 0; display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: var(--gold); color: white; font-family: serif; }
+:where(#ryt200-content-wrapper) .faq-card__answer p::before { content: "A"; position: absolute; left: 0; top: 0; display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: var(--gold); color: white; font-family: "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 :where(#ryt200-content-wrapper) .faq-card > img { position: absolute; z-index: 1; top: 50%; right: 18px; width: 22%; height: 76%; transform: translateY(-50%); object-fit: contain; object-position: center; opacity: .88; pointer-events: none; }
-:where(#ryt200-content-wrapper) .faq__end { margin-top: 26px; color: var(--green); text-align: center; font-family: "Noto Serif JP", serif; }
+:where(#ryt200-content-wrapper) .faq__end { margin-top: 26px; color: var(--green); text-align: center; font-family: "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; }
 
-:where(#ryt200-content-wrapper) .contact { padding: 70px 36px 85px; background: linear-gradient(145deg, #eef0e6, #f8f3e8); text-align: center; }
-:where(#ryt200-content-wrapper) .contact img { width: 100px; margin: 0 auto 18px; opacity: .82; }
-:where(#ryt200-content-wrapper) .contact > p:first-of-type { margin-bottom: 7px; color: var(--gold); font: 500 18px serif; letter-spacing: .18em; }
-:where(#ryt200-content-wrapper) .contact h2 { color: var(--green-dark); font-size: clamp(28px, 5.6cqw, 42px); }
-:where(#ryt200-content-wrapper) .contact a { display: block; max-width: 540px; margin: 30px auto 14px; padding: 18px 25px; border-radius: 8px; background: var(--terra); color: white; box-shadow: 0 12px 25px rgb(151 65 39 / 20%); font-weight: 700; }
+:where(#ryt200-content-wrapper) .contact { padding: 68px 30px 86px; background: radial-gradient(circle at 50% 35%, #fff 0, #fbf9f3 48%, #f3f0e7 100%); text-align: center; }
+:where(#ryt200-content-wrapper) .contact .contact__logo { width: clamp(130px, 23cqw, 164px); height: auto; margin: 0 auto 30px; opacity: 1; }
+:where(#ryt200-content-wrapper) .contact > .contact__eyebrow { margin-bottom: 18px; color: #bd8f49; font: 500 clamp(18px, 3.6cqw, 25px) "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; letter-spacing: .18em; }
+:where(#ryt200-content-wrapper) .contact h2 { margin-bottom: 20px; color: #245a31; font-size: clamp(32px, 6.5cqw, 48px); font-weight: 500; letter-spacing: .04em; }
+:where(#ryt200-content-wrapper) .contact__divider { display: flex; max-width: 350px; margin: 0 auto 20px; align-items: center; justify-content: center; gap: 12px; color: #cba35f; }
+:where(#ryt200-content-wrapper) .contact__divider span { width: 138px; height: 1px; background: currentColor; }
+:where(#ryt200-content-wrapper) .contact__divider i { font-size: 31px; line-height: 1; }
+:where(#ryt200-content-wrapper) .contact > .contact__message { margin: 0; color: #392c26; font: 600 clamp(18px, 4.2cqw, 29px)/1.75 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif; letter-spacing: .03em; }
+:where(#ryt200-content-wrapper) .contact__message strong { padding: 2px 8px 4px; border-radius: 7px; background: #fff0df; color: #d5531e; white-space: nowrap; }
+:where(#ryt200-content-wrapper) .contact a.contact__button { display: flex; max-width: 560px; min-height: 80px; margin: 32px auto 0; padding: 16px 20px; align-items: center; justify-content: space-between; gap: 14px; border-radius: 13px; background: linear-gradient(100deg, #dc5b1d, #c94c17); color: white; box-shadow: 0 13px 27px rgb(151 65 39 / 22%); font-size: clamp(15px, 3.5cqw, 22px); font-weight: 700; }
+:where(#ryt200-content-wrapper) .contact__button svg { flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+:where(#ryt200-content-wrapper) .contact__mail { width: 47px; height: 47px; padding-right: 15px; border-right: 1px solid rgb(255 255 255 / 75%); }
+:where(#ryt200-content-wrapper) .contact__arrow { width: 24px; height: 24px; }
 :where(#ryt200-content-wrapper) .contact small { display: block; color: #81796e; font-size: 11px; }
 @container lp (max-width: 620px) {
   :where(#ryt200-content-wrapper) .hero { min-height: 0; padding: calc(38px + var(--site-header-height, 48px)) 20px 30px; }
@@ -817,7 +827,7 @@ body.is-calendar-modal-open { overflow: hidden; }
   place-items: center;
   align-self: center;
   border-radius: 7px;
-  font: 500 16px/1 "Noto Serif JP", serif;
+  font: 500 16px/1 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif;
   letter-spacing: 0;
 }
 
@@ -850,7 +860,7 @@ body.is-calendar-modal-open { overflow: hidden; }
   place-items: center;
   align-self: center;
   border-radius: 50%;
-  font: 500 16px/1 serif;
+  font: 500 16px/1 "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif;
 }
 
 :where(#ryt200-content-wrapper) #ryt200-content .ryt200-lp .faq-card__answer {
@@ -1030,6 +1040,17 @@ body.is-calendar-modal-open { overflow: hidden; }
 :where(#ryt200-content-wrapper) #ryt200-content .ryt200-lp .contact a,
 :where(#ryt200-content-wrapper) #ryt200-content .ryt200-lp .contact small {
   font-size: var(--type-small);
+}
+
+:where(#ryt200-content-wrapper) #ryt200-content .ryt200-lp .contact a.contact__button {
+  padding: 16px 20px;
+  font-size: clamp(15px, 3.5cqw, 22px);
+}
+
+@container lp (max-width: 620px) {
+  :where(#ryt200-content-wrapper) #ryt200-content .ryt200-lp .contact a.contact__button { min-height: 64px; padding: 12px 14px; gap: 9px; font-size: clamp(13px, 3.8cqw, 17px); }
+  :where(#ryt200-content-wrapper) .contact__mail { width: 39px; height: 39px; padding-right: 10px; }
+  :where(#ryt200-content-wrapper) .contact__arrow { width: 18px; height: 18px; }
 }
 
 /* Caption 12 */

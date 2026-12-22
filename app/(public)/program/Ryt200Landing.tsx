@@ -9,7 +9,6 @@ export function Ryt200Landing() {
     <>
         <main className="page ryt200-lp">
           <section className="hero" id="top">
-            <img className="hero__person" src="/program/images/hero_img.png" alt="ヨガの瞑想をする女性" />
             <div className="hero__copy reveal">
               <p className="hero__lead">ヨガの本質を学び、自分らしい生き方へ</p>
               <div className="hero__title-row">
@@ -35,20 +34,10 @@ export function Ryt200Landing() {
               <div><i className="bi bi-book" aria-hidden="true"></i><b>ヨガの哲学・解剖学・<br />指導法まで学べる</b></div>
               <div><i className="bi bi-people" aria-hidden="true"></i><b>少人数制で<br />一人ひとり丁寧に指導</b></div>
             </div>
-            <div className="price-box">
-              {/* p>早割価格でお得にスタート！</p */}
-              <img className="price-box__bonus" src="/program/images/bonus.png" alt="受講者特典・受講期間中は月2回レギュラークラス受講可能" />
-              <div><span>受講料</span><small>税抜</small><strong>￥438,000</strong></div>
-              <b>（税込￥481,800）</b>
-              {/* img className="price-box__period" src="/program/images/period.jpg" alt="早割価格は8月31日まで" */}
-            </div>
           </section>
+
+          <img src="/program/images/joined_image1.jpg" alt="受講風景①" loading="lazy" />
       
-          <a className="cta-band" href="https://docs.google.com/forms/d/e/1FAIpQLScvZKIgTpSHK9I5p7fIE4zP09jR2gLlClntVRhyyg88dnD_wA/viewform" target="_blank" rel="noopener">
-            <span className="cta-band__icon"><i className="bi bi-gift" aria-hidden="true"></i></span>
-            <span><b>無料説明会・個別相談 実施中！</b><small>お気軽にご参加ください</small></span>
-            <i className="bi bi-chevron-right" aria-hidden="true"></i>
-          </a>
       
           <section className="about image-section">
             <div className="about__copy reveal">
@@ -57,20 +46,7 @@ export function Ryt200Landing() {
             </div>
           </section>
       
-          <section className="paths image-section">
-            <h2 className="band-title">卒業後の道は一つではありません。</h2>
-            <div className="path-list">
-              <article><img className="path__icon" src="/program/images/katsudo_icon.png" alt="" /><div><h3>インストラクターとして<br />活動する人</h3><p>ヨガを仕事にして、<br />多くの人の心と身体をサポート。</p></div><img className="path__photo" src="/program/images/katsudo.jpg" alt="ヨガマットとキャンドル" /></article>
-              <article><img className="path__icon" src="/program/images/shigoto_icon.png" alt="" /><div><h3>今の仕事に<br />ヨガを取り入れる人</h3><p>日常のパフォーマンス向上や<br />ストレスケアに活かす。</p></div><img className="path__photo" src="/program/images/shigoto.jpg" alt="ノートとペン" /></article>
-              <article><img className="path__icon" src="/program/images/kazoku_icon.png" alt="" /><div><h3>家族や地域に<br />ヨガを伝える人</h3><p>身近な人の健康や笑顔のために、<br />ヨガの大切さを広げていく。</p></div><img className="path__photo" src="/program/images/kazoku.jpg" alt="木製の家と植物" /></article>
-              <article><img className="path__icon" src="/program/images/jinsei_icon.png" alt="" /><div><h3>自分自身の人生を<br />より豊かに歩む人</h3><p>心と身体のバランスを整え、<br />自分らしい生き方へ。</p></div><img className="path__photo" src="/program/images/jinsei.jpg" alt="本とコーヒーカップ" /></article>
-            </div>
-            <div className="possibility reveal">
-              <h3>RYT200は、<br /><em>そのすべての可能性を広げる第一歩です。</em></h3>
-              <div><span><i className="bi bi-book" aria-hidden="true"></i><b>ヨガの本質を<br />深く学ぶ</b></span><span><i className="bi bi-heart" aria-hidden="true"></i><b>心と身体を<br />整える</b></span><span><i className="bi bi-people" aria-hidden="true"></i><b>つながりと<br />学び合い</b></span><span><i className="bi bi-flower1" aria-hidden="true"></i><b>未来の可能性を<br />広げる</b></span></div>
-              <p>あなたの一歩が、未来を変えるきっかけになります。一緒に、ヨガのある豊かな人生を歩んでいきましょう。</p>
-            </div>
-          </section>
+          
       
           <section className="schedule image-section" id="schedule">
             <header className="section-head reveal"><span>⌁</span><h2>開催スケジュール</h2><p className="schedule-ribbon">2027年度受講生募集中</p></header>
@@ -80,7 +56,35 @@ export function Ryt200Landing() {
             </div>
             <p className="schedule__note">あなたのペースで、無理なく学べるスケジュール。ご自身のライフスタイルに合わせてお選びください。</p>
           </section>
-      
+      <section className="hero-price-section" aria-label="受講料">
+            <div className="tuition-card">
+              <div className="tuition-card__benefit">
+                <span>受講者特典</span>
+                <b>受講期間中 月2回レギュラークラス受講可能</b>
+              </div>
+              <div className="tuition-card__price">
+                <div className="tuition-card__label"><span>受講料</span><small>税抜</small></div>
+                <div><strong>¥438,000</strong><small>（税込 ¥481,800）</small></div>
+              </div>
+              <div className="tuition-card__ornament" aria-hidden="true"><i className="bi bi-flower1"></i></div>
+            </div>
+          </section>
+
+          <div className="application-cta" aria-label="養成講座のお申し込み方法">
+            <a className="contact__button" href="https://docs.google.com/forms/d/e/1FAIpQLScvZKIgTpSHK9I5p7fIE4zP09jR2gLlClntVRhyyg88dnD_wA/viewform" target="_blank" rel="noopener">
+              <svg className="contact__method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v3H8z" /><path d="M6 5.5H4.5v15h15v-15H18" /><path d="M8 11h8M8 15h8" /></svg>
+              <span>フォームからお申し込み</span>
+              <svg className="contact__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+            </a>
+            <div className="contact__or" aria-hidden="true"><span></span><b>または</b><span></span></div>
+            <a className="contact__button contact__button--email" href="mailto:info@ananda-yogaschool.com?subject=RYT200%E9%A4%8A%E6%88%90%E8%AC%9B%E5%BA%A7%E5%8F%97%E8%AC%9B%E5%B8%8C%E6%9C%9B">
+              <svg className="contact__method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h18v13H3z" /><path d="m3.5 6 8.5 7 8.5-7" /></svg>
+              <span>メールでのお申し込み</span>
+              <svg className="contact__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+            </a>
+            <p className="contact__note">Google アカウントをお持ちでない方は、<br />メールでもお申し込みいただけます。</p>
+          </div>
+
           <section className="voices">
             <header className="section-head reveal"><small>実際に学んだ方のリアルな声</small><h2>受講生の声</h2><i>Voice</i><p>Ananda Yoga Schoolで学ぶなかで、<br />それぞれの気づきや変化、感想を<br />シェアしていただきました。</p></header>
             <div className="voice-grid">
@@ -111,7 +115,7 @@ export function Ryt200Landing() {
             <div className="change-card reveal"><h3>あなたも、きっと変われる。</h3><p>年齢も職業も、ヨガの経験もさまざまな方が学んでいます。<br />あなたの「なりたい未来」へつながる第一歩を、ここから始めてみませんか？</p></div>
           </section>
       
-          <a className="cta-band" href="https://docs.google.com/forms/d/e/1FAIpQLScvZKIgTpSHK9I5p7fIE4zP09jR2gLlClntVRhyyg88dnD_wA/viewform" target="_blank" rel="noopener"><span className="cta-band__icon"><i className="bi bi-gift" aria-hidden="true"></i></span><span><b>無料説明会・個別相談 実施中！</b><small>お気軽にご参加ください</small></span><i className="bi bi-chevron-right" aria-hidden="true"></i></a>
+          <img src="/program/images/joined_image2.jpg" alt="受講風景②" loading="lazy" />
       
           <section className="contents image-section">
             <div className="purification">
@@ -154,6 +158,8 @@ export function Ryt200Landing() {
             </div>
             <p className="curriculum__note">※その都度、実践する浄化法は違いますのでご了承ください。</p>
           </section>
+
+          <img src="/program/images/joined_image3.jpg" alt="受講風景③" loading="lazy" />
       
           <section className="faq image-section" id="faq">
             <header className="section-head reveal"><h2>よくある質問</h2><p>皆さまからよくいただくご質問にお答えします。</p></header>
@@ -168,13 +174,38 @@ export function Ryt200Landing() {
             </div>
             <p className="faq__end">その他ご不明な点がございましたら、お気軽にお問い合わせください。</p>
           </section>
+
+          <section className="paths image-section">
+            <h2 className="band-title">卒業後の道は一つではありません。</h2>
+            <div className="path-list">
+              <article><img className="path__icon" src="/program/images/katsudo_icon.png" alt="" /><div><h3>インストラクターとして<br />活動する人</h3><p>ヨガを仕事にして、<br />多くの人の心と身体をサポート。</p></div><img className="path__photo" src="/program/images/katsudo.jpg" alt="ヨガマットとキャンドル" /></article>
+              <article><img className="path__icon" src="/program/images/shigoto_icon.png" alt="" /><div><h3>今の仕事に<br />ヨガを取り入れる人</h3><p>日常のパフォーマンス向上や<br />ストレスケアに活かす。</p></div><img className="path__photo" src="/program/images/shigoto.jpg" alt="ノートとペン" /></article>
+              <article><img className="path__icon" src="/program/images/kazoku_icon.png" alt="" /><div><h3>家族や地域に<br />ヨガを伝える人</h3><p>身近な人の健康や笑顔のために、<br />ヨガの大切さを広げていく。</p></div><img className="path__photo" src="/program/images/kazoku.jpg" alt="木製の家と植物" /></article>
+              <article><img className="path__icon" src="/program/images/jinsei_icon.png" alt="" /><div><h3>自分自身の人生を<br />より豊かに歩む人</h3><p>心と身体のバランスを整え、<br />自分らしい生き方へ。</p></div><img className="path__photo" src="/program/images/jinsei.jpg" alt="本とコーヒーカップ" /></article>
+            </div>
+            <div className="possibility reveal">
+              <h3>RYT200は、<br /><em>そのすべての可能性を広げる第一歩です。</em></h3>
+              <div><span><i className="bi bi-book" aria-hidden="true"></i><b>ヨガの本質を<br />深く学ぶ</b></span><span><i className="bi bi-heart" aria-hidden="true"></i><b>心と身体を<br />整える</b></span><span><i className="bi bi-people" aria-hidden="true"></i><b>つながりと<br />学び合い</b></span><span><i className="bi bi-flower1" aria-hidden="true"></i><b>未来の可能性を<br />広げる</b></span></div>
+              <p>あなたの一歩が、未来を変えるきっかけになります。一緒に、ヨガのある豊かな人生を歩んでいきましょう。</p>
+            </div>
+          </section>
       
           <section className="contact" id="contact">
-            <img src="/program/images/RYT200.png" alt="" width={100} height={100} />
-            <p>Contact &amp; Entry</p>
-            <h2>まずは、無料説明会・個別相談から。</h2>
-            <p>「自分に合うか不安」「日程を相談したい」など、どんなことでもお気軽にご相談ください。</p>
-            <a href="https://docs.google.com/forms/d/e/1FAIpQLScvZKIgTpSHK9I5p7fIE4zP09jR2gLlClntVRhyyg88dnD_wA/viewform" target="_blank" rel="noopener">無料説明会・個別相談へ申し込む</a>
+            <img className="contact__logo" src="/program/images/RYT200.png" alt="Registered Yoga Teacher RYT200" width={164} height={164} />
+            <div className="contact__divider" aria-hidden="true"><span></span><i className="bi bi-flower1"></i><span></span></div>
+            <p className="contact__message">RYT200 ヨガ指導者養成講座への<br />お申し込みはこちらからお手続きいただけます。</p>
+            <a className="contact__button" href="https://docs.google.com/forms/d/e/1FAIpQLScvZKIgTpSHK9I5p7fIE4zP09jR2gLlClntVRhyyg88dnD_wA/viewform" target="_blank" rel="noopener">
+              <svg className="contact__method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v3H8z" /><path d="M6 5.5H4.5v15h15v-15H18" /><path d="M8 11h8M8 15h8" /></svg>
+              <span>フォームからお申し込み</span>
+              <svg className="contact__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+            </a>
+            <div className="contact__or" aria-hidden="true"><span></span><b>または</b><span></span></div>
+            <a className="contact__button contact__button--email" href="mailto:info@ananda-yogaschool.com?subject=RYT200%E9%A4%8A%E6%88%90%E8%AC%9B%E5%BA%A7%E5%8F%97%E8%AC%9B%E5%B8%8C%E6%9C%9B">
+              <svg className="contact__method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h18v13H3z" /><path d="m3.5 6 8.5 7 8.5-7" /></svg>
+              <span>メールでのお申し込み</span>
+              <svg className="contact__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+            </a>
+            <p className="contact__note">Google アカウントをお持ちでない方は、<br />メールでもお申し込みいただけます。</p>
           </section>
         </main>
       

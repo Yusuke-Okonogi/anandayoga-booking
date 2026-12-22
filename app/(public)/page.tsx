@@ -3,6 +3,7 @@ import Image from 'next/image';
 // Static imports give next/image the intrinsic size (no layout shift) and let it
 // serve AVIF / WebP in the width that is actually shown.
 import bnrProgram from '@/public/img/bnr_program2027.jpg';
+import fvCta from '@/public/img/fv_cta.png';
 import bgAbout from '@/public/img/bg_about.jpg';
 import parking from '@/public/img/parking.png';
 import accessGuideTop from '@/public/img/access_guide_top.jpg';
@@ -23,6 +24,12 @@ import { requestAwarePublicPageMetadata } from '@/lib/seo/metadata';
 import { OG_IMAGE_HOME, SITE_DESCRIPTION, SITE_TITLE } from '@/lib/seo/site';
 import { JsonLd } from '@/lib/seo/JsonLd';
 import { homeStructuredData } from '@/lib/seo/structured-data';
+
+const SECTION_INNER = 'w-full max-w-md mx-auto px-4';
+const SECTION_EYEBROW = 'text-[#EEA51A] text-sm font-bold tracking-[0.12em] font-sans';
+const SECTION_TITLE = 'text-2xl font-bold tracking-widest text-stone-700';
+const BODY_TEXT = 'text-sm leading-7 text-stone-600';
+const NOTE_TEXT = 'text-xs leading-5 text-stone-500';
 
 // microCMSからニュースを取得する関数
 async function getNews() {
@@ -86,7 +93,11 @@ export default async function HomePage() {
         
         {/* メインビジュアルエリア */}
         <div className="w-full">
-          <Link href="/program" className="block w-full">
+          <Link
+            href="/program"
+            className="relative block w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EEA51A] focus-visible:ring-inset"
+            aria-label="養成講座について詳しく見る"
+          >
              {/* FV: the only image loaded with high priority (preloaded in <head>) */}
              <Image
                src={bnrProgram}
@@ -95,6 +106,12 @@ export default async function HomePage() {
                sizes="(max-width: 480px) 100vw, 480px"
                className="w-full h-auto object-cover max-w-5xl mx-auto shadow-lg"
              />
+            <Image
+              src={fvCta}
+              alt="詳しくはこちら"
+              sizes="(max-width: 480px) 92vw, 442px"
+              className="absolute bottom-[2.2%] left-1/2 h-auto w-[92%] -translate-x-1/2 transition-opacity hover:opacity-90"
+            />
           </Link>
         </div>
 
@@ -120,7 +137,7 @@ export default async function HomePage() {
         </div>
 
         {/* About Section */}
-        <section className="relative h-[500px] flex items-center justify-center text-left px-6">
+        <section className="relative h-[500px] flex items-center justify-center text-left px-4">
             <Image
               src={bgAbout}
               fill
@@ -147,11 +164,11 @@ export default async function HomePage() {
 
         {/* Class Section */}
         {/* ★修正: id="lessons" を id="class" に変更 */}
-        <section className="py-16 px-6 bg-[#F9F8F6]" id="class">
-          <div className="max-w-5xl mx-auto">
+        <section className="py-16 bg-[#F9F8F6]" id="class">
+          <div className={SECTION_INNER}>
             <div className="text-center mb-10">
-              <h3 className="text-[#EEA51A] font-bold text-lg mb-1 font-sans tracking-wide">Class</h3>
-              <h2 className="text-xl font-bold tracking-widest text-stone-700">クラス</h2>
+              <h3 className={`${SECTION_EYEBROW} mb-1`}>Class</h3>
+              <h2 className={SECTION_TITLE}>クラス</h2>
             </div>
             <div className="grid gap-6">
               {[
@@ -163,8 +180,8 @@ export default async function HomePage() {
                 { title: 'パワーヨガ', desc: '呼吸と動きを合わせてアーサナがつながっていくレッスンです。力学に基づいた身体の使い方やアライメントを動きのなかで学ぶことができます。体幹を整え、腰痛・肩こりなどを予防する身体的作用と、自律神経の調整・不安の解消・集中力の向上などの精神的な作用が期待できます。続けることで真の心身の健康を得ることができます。' },
               ].map((item, index) => (
                 <div key={index} className="bg-white p-6 rounded-xl shadow-sm">
-                  <h3 className="font-bold text-lg mb-3 text-stone-800">{item.title}</h3>
-                  <p className="text-sm text-stone-600 leading-relaxed text-justify">
+                  <h3 className="font-bold text-base mb-3 text-stone-800">{item.title}</h3>
+                  <p className={`${BODY_TEXT} text-justify`}>
                     {item.desc}
                   </p>
                 </div>
@@ -176,10 +193,10 @@ export default async function HomePage() {
         {/* Price Section */}
         {/* 既存: id="price" (OK) */}
         <section className="py-20 bg-white" id="price">
-          <div className="max-w-sm mx-auto px-4">
+          <div className={SECTION_INNER}>
             <div className="text-center mb-10">
-              <h3 className="text-[#EEA51A] font-bold text-lg mb-1 font-sans tracking-wide">Price</h3>
-              <h2 className="text-xl font-bold tracking-widest text-stone-700">料金</h2>
+              <h3 className={`${SECTION_EYEBROW} mb-1`}>Price</h3>
+              <h2 className={SECTION_TITLE}>料金</h2>
             </div>
 
             <div className="space-y-10">
@@ -199,19 +216,39 @@ export default async function HomePage() {
                   <div className="text-center mb-4">
                      <span className="inline-block border border-stone-800 px-8 py-1.5 rounded-full text-sm font-bold">会員コース</span>
                   </div>
-                  <div className="space-y-3">
-                     <div className="bg-stone-500 text-white p-4 text-center rounded-xl">
-                       <div className="text-xs mb-1 font-medium">月4回コース</div>
-                       <div className="text-lg font-bold tracking-wide">月額 ¥8,800 <span className="text-xs font-normal opacity-80">(税込¥9,680)</span></div>
-                     </div>
-                     <div className="bg-stone-500 text-white p-4 text-center rounded-xl">
-                       <div className="text-xs mb-1 font-medium">月5回コース</div>
-                       <div className="text-lg font-bold tracking-wide">月額 ¥9,900 <span className="text-xs font-normal opacity-80">(税込¥10,890)</span></div>
-                     </div>
-                     <div className="bg-[#EEA51A] text-white p-4 text-center rounded-xl shadow-md transform scale-105">
-                       <div className="text-xs mb-1 font-bold">通い放題コース</div>
-                       <div className="text-lg font-bold tracking-wide">月額 ¥13,800 <span className="text-xs font-normal opacity-80">(税込¥15,180)</span></div>
-                     </div>
+                  <div className="space-y-8 font-serif text-[#173438]">
+                     {[
+                       { name: '月4回コース', regular: '¥8,800', regularTax: '¥9,680', discount: '¥7,700', discountTax: '¥8,470' },
+                       { name: '月5回コース', regular: '¥9,900', regularTax: '¥10,890', discount: '¥8,800', discountTax: '¥9,680' },
+                       { name: '通い放題コース', subtitle: '回 数 無 制 限', regular: '¥13,800', regularTax: '¥15,180', discount: '¥11,800', discountTax: '¥12,980' },
+                     ].map((course) => (
+                       <div key={course.name} className="text-center">
+                         <div className="mb-2 flex items-center gap-3 px-5">
+                           <span className="h-px flex-1 bg-[#658083]" aria-hidden="true"></span>
+                           <h4 className="shrink-0 text-[20px] font-bold tracking-[0.08em]">{course.name}</h4>
+                           <span className="h-px flex-1 bg-[#658083]" aria-hidden="true"></span>
+                         </div>
+                         {course.subtitle && <p className="-mt-1 mb-1 text-[13px] font-medium tracking-[0.24em]">{course.subtitle}</p>}
+                         <p className="text-[14px] tracking-[0.06em]">通常 月額 <span className="ml-1 font-sans text-[18px] font-medium tracking-normal">{course.regular}</span> <span className="ml-1 font-sans text-[12px] tracking-normal">(税込{course.regularTax})</span></p>
+                         <div className="my-2 text-[15px] leading-none" aria-hidden="true">▼</div>
+                         <div className="flex min-h-[76px] items-stretch gap-1 overflow-hidden rounded-[10px] border-2 border-[#F5A000] bg-white p-[5px]">
+                           <div
+                             className="flex w-[43%] shrink-0 flex-col items-center justify-center bg-[#F5A000] pl-2 pr-5 text-white"
+                             style={{
+                               clipPath: 'polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%)',
+                               borderRadius: '5px 0 0 5px',
+                             }}
+                           >
+                             <span className="text-[20px] font-medium leading-none tracking-[0.05em]">継続割</span>
+                             <span className="mt-2 text-[12px] font-bold tracking-[0.08em]">3ヶ月目以降</span>
+                           </div>
+                           <div className="flex min-w-0 flex-1 flex-col items-center justify-center py-1 pr-1 text-[#173438]">
+                             <div className="whitespace-nowrap text-[15px]">月額 <span className="ml-1 font-sans text-[30px] font-medium leading-none tracking-normal text-[#F5A000]">{course.discount}</span></div>
+                             <div className="mt-1 font-sans text-[12px] tracking-normal">(税込{course.discountTax})</div>
+                           </div>
+                         </div>
+                       </div>
+                     ))}
                   </div>
                   <div className="mt-6 text-xs text-stone-500 bg-stone-50 p-4 rounded-xl">
                     <p className="font-bold mb-1">ご入会時にお持ちいただくもの</p>
@@ -255,7 +292,7 @@ export default async function HomePage() {
                   <div className="text-center mb-6">
                     <span className="inline-block border border-stone-800 px-8 py-1 rounded-full text-sm font-bold">パーソナルレッスン (60分)</span>
                  </div>
-                 <div className="flex justify-between items-center max-w-xs mx-auto border-b border-stone-200 pb-2 mb-6">
+                 <div className="flex w-full justify-between items-center border-b border-stone-200 pb-2 mb-6 text-sm">
                    <div className="font-bold">1回</div>
                    <div>¥6,000 <span className="text-xs text-stone-500">(税込¥6,600)</span></div>
                  </div>
@@ -263,7 +300,7 @@ export default async function HomePage() {
                  <div className="text-center mb-4">
                     <span className="inline-block border border-stone-800 px-8 py-1 rounded-full text-sm font-bold bg-white">パーソナル会員コース</span>
                  </div>
-                 <div className="space-y-4 max-w-sm mx-auto mb-8">
+                 <div className="w-full space-y-4 mb-8">
                    <div className="bg-stone-500 text-white text-center py-2 rounded">
                       <div className="text-sm">月2回コース</div>
                       <div className="text-sm">月額 ¥11,400 <span className="text-xs opacity-80">(税込¥12,540)</span></div>
@@ -274,8 +311,8 @@ export default async function HomePage() {
                    </div>
                  </div>
 
-                 <div className="max-w-sm mx-auto mb-8">
-                     <div className="text-xs text-stone-500 bg-stone-50 p-4 rounded-xl mb-6">
+                 <div className="w-full mb-8">
+                     <div className={`${NOTE_TEXT} bg-stone-50 p-4 rounded-xl mb-6`}>
                           <p className="font-bold mb-2">ご入会時にお持ちいただくもの</p>
                           <ul className="list-disc pl-4 space-y-1">
                               <li>クレジットカードもしくはキャッシュカード</li>
@@ -284,7 +321,7 @@ export default async function HomePage() {
                           </ul>
                      </div>
 
-                     <div className="text-xs leading-loose text-stone-600 text-justify">
+                     <div className={`${BODY_TEXT} text-justify`}>
                           <p className="mb-4">
                               身体の状態に合わせてその方だけの最適なシークエンスや練習法を作るプライベートレッスン。
                               身体の様子を観ながら緊張部位にはストレッチをかけ、弱化部位には筋力を養うアーサナを選び、そのかたに合わせたオーダーメイドのヨガレッスンを提供いたします。
@@ -300,7 +337,7 @@ export default async function HomePage() {
                      </div>
                  </div>
 
-                 <div className="bg-[#FDFBF7] p-4 rounded border border-stone-100 text-xs text-stone-600 max-w-sm mx-auto">
+                 <div className={`w-full bg-[#FDFBF7] p-4 rounded border border-stone-100 ${NOTE_TEXT}`}>
                     <div className="text-center font-bold mb-2">2名様以上で受講される場合 (お一人あたり)</div>
                     <dl className="grid grid-cols-2 gap-y-1 pl-4">
                        <dt>2名様</dt><dd>¥4,000 (税込¥4,400)</dd>
@@ -318,9 +355,9 @@ export default async function HomePage() {
         {/* Trial Lesson Section */}
         {/* 既存: id="trial" (OK) */}
         <section className="py-20 text-center" id="trial">
-          <div className="section-inner max-w-4xl mx-auto px-4">
-            <h3 className="text-[#EEA51A] font-bold text-lg mb-1 font-sans tracking-wide">Trial lesson</h3>
-            <h2 className="text-xl font-bold tracking-widest text-stone-700 mb-10">体験レッスンの流れ</h2>
+          <div className={`section-inner ${SECTION_INNER}`}>
+            <h3 className={`${SECTION_EYEBROW} mb-1`}>Trial lesson</h3>
+            <h2 className={`${SECTION_TITLE} mb-10`}>体験レッスンの流れ</h2>
             
             <div className="bg-white border-2 border-[#EEA51A] p-8 rounded-none max-w-md mx-auto mb-12 shadow-[4px_4px_0px_0px_rgba(238,165,26,0.2)]">
               <div className="font-bold text-sm mb-2">初めての方限定</div>
@@ -331,7 +368,7 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="space-y-8 max-w-lg mx-auto text-left relative">
+            <div className="w-full space-y-8 text-left relative">
               <div className="absolute left-[19px] top-4 bottom-4 w-0.5 bg-stone-200"></div>
               {[
                 { step: '01', text: 'レッスンスケジュールを見て、受講するレッスンを選びます。初回はオールレベルのクラスがおすすめです。' },
@@ -343,12 +380,12 @@ export default async function HomePage() {
                   <div className="text-stone-200 font-bold text-4xl font-serif leading-none flex-shrink-0 bg-white pb-2 pr-2">
                       <span className="text-sm block text-stone-300 -mb-1">STEP</span>{item.step}
                   </div>
-                  <p className="text-sm leading-relaxed pt-2 font-medium text-stone-600">{item.text}</p>
+                  <p className={`${BODY_TEXT} pt-2 font-medium`}>{item.text}</p>
                 </div>
               ))}
             </div>
             
-            <div className="mt-8 text-xs text-stone-500 border border-stone-200 p-2 inline-block">
+            <div className={`mt-8 w-full border border-stone-200 p-3 ${NOTE_TEXT}`}>
                 お持ち物 | 水・汗拭き用フェイスタオル<br/>
                 (ヨガマットは無料レンタルがございます)
             </div>
@@ -358,9 +395,9 @@ export default async function HomePage() {
         {/* Access Section */}
         {/* 既存: id="access" (OK) */}
         <section id="access" className="py-20 bg-[#F7F5F0]">
-          <div className="max-w-4xl mx-auto px-4 text-center">
-            <h3 className="text-[#EEA51A] font-bold text-lg mb-1 font-sans tracking-wide">Access</h3>
-            <h2 className="text-xl font-bold tracking-widest text-stone-700 mb-10">アクセス</h2>
+          <div className={`${SECTION_INNER} text-center`}>
+            <h3 className={`${SECTION_EYEBROW} mb-1`}>Access</h3>
+            <h2 className={`${SECTION_TITLE} mb-10`}>アクセス</h2>
             
             {/* MAP */}
             <div className="bg-white px-8 py-2 rounded-full border border-stone-800 inline-block mb-6 text-sm font-bold tracking-widest">MAP</div>
@@ -384,9 +421,9 @@ export default async function HomePage() {
 
             {/* 駐車場 */}
             <div className="bg-white px-8 py-2 rounded-full border border-stone-800 inline-block mb-6 text-sm font-bold tracking-widest">駐車場</div>
-            <div className="bg-white p-6 max-w-xs mx-auto shadow-sm mb-12">
-               <Image src={parking} sizes="272px" className="w-full h-auto mb-2" alt="Parking"/>
-               <p className="text-xs font-bold text-stone-600"><span className="text-[#EEA51A]">■</span>の駐車場（10番～14番）をご利用いただけます。</p>
+            <div className="w-full bg-white p-6 shadow-sm mb-12">
+               <Image src={parking} sizes="400px" className="w-full h-auto mb-2" alt="Parking"/>
+               <p className={`${NOTE_TEXT} font-bold`}><span className="text-[#EEA51A]">■</span>の駐車場（10番～14番）をご利用いただけます。</p>
             </div>
 
             {/* 経路案内 */}
@@ -398,7 +435,7 @@ export default async function HomePage() {
             </div>
 
             {/* ステップ案内 */}
-            <div className="max-w-xs mx-auto space-y-12">
+            <div className="w-full space-y-12">
                {[
                  { num: '01', text: 'こちらの窓の部屋が\nスタジオです', img: accessStep1 },
                  { num: '02', text: 'こちらの入口から中に入って、\n階段で2階に上がります', img: accessStep2 },
@@ -410,7 +447,7 @@ export default async function HomePage() {
                    <div className="absolute top-0 left-0 right-0 z-10">
                       <div className="bg-white rounded-xl py-3 px-4 shadow-md flex items-center gap-3 w-[90%] mx-auto relative">
                          <span className="text-xl font-mono text-stone-800 font-medium">{step.num}</span>
-                         <p className="text-xs font-bold text-stone-700 text-left leading-relaxed whitespace-pre-wrap flex-1">
+                         <p className="text-sm font-bold text-stone-700 text-left leading-6 whitespace-pre-wrap flex-1">
                             {step.text}
                          </p>
                          {/* 吹き出しの三角 */}
@@ -438,17 +475,17 @@ export default async function HomePage() {
         {/* Instructor Section */}
         {/* ★修正: id="instructor" を追加 */}
         <section className="py-20 bg-white" id="instructor">
-          <div className="text-center px-4 max-w-md mx-auto">
+          <div className={`${SECTION_INNER} text-center`}>
 
-            <h3 className="text-[#EEA51A] font-bold text-lg mb-1 font-sans tracking-wide">Instructor</h3>
-            <h2 className="text-xl font-bold tracking-widest text-stone-800 mb-10">講師</h2>
+            <h3 className={`${SECTION_EYEBROW} mb-1`}>Instructor</h3>
+            <h2 className={`${SECTION_TITLE} mb-10 text-stone-800`}>講師</h2>
             
             {/* 1. プロフィール写真 */}
-            <div className="mb-8 max-w-[320px] mx-auto">
+            <div className="w-full mb-8">
                <Image
                  src={instructor01}
                  alt="小林哲朗"
-                 sizes="320px"
+                 sizes="(max-width: 480px) calc(100vw - 32px), 448px"
                  className="w-full h-auto object-cover rounded-2xl shadow-lg"
                />
             </div>
@@ -482,7 +519,7 @@ export default async function HomePage() {
             </div>
 
             {/* 4. 資格リスト */}
-            <div className="relative inline-block text-left bg-white px-10 py-8 rounded-2xl shadow-[0_4px_20px_-4px_rgba(238,165,26,0.15)] mb-12 border-2 border-[#EEA51A]/20 mt-4">
+            <div className="relative block w-full text-left bg-white px-8 py-8 rounded-2xl shadow-[0_4px_20px_-4px_rgba(238,165,26,0.15)] mb-12 border-2 border-[#EEA51A]/20 mt-4">
                {/* 上部のラベル */}
                <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#EEA51A] text-white text-[10px] font-bold px-4 py-1 rounded-full tracking-widest shadow-sm border-2 border-white">
                  QUALIFICATION
@@ -522,7 +559,7 @@ export default async function HomePage() {
             </div>
 
             {/* 6. 紹介文 (前半) */}
-            <div className="text-left text-xs leading-loose text-stone-800 font-medium mb-10 text-justify tracking-wider">
+            <div className="text-left text-sm leading-7 text-stone-800 font-medium mb-10 text-justify tracking-wide">
                <p>
                  フィリピン駐在中にPascale Wettsteinより師事を受け、身体の力学を重視したアジャストやプロップスの使い方、シークエンスの作り方を学びました。後にインドへ行き、哲学や瞑想、ヨガの解剖学、アーユルヴェーダの生理学について学び、二大古典ヨガであるハタヨガとアシュタンガヨガを日々実践。瞑想や哲学、解剖学の知識に基づく体と心に届くレッスンを提供しています。
                </p>
@@ -547,7 +584,7 @@ export default async function HomePage() {
                </div>
 
                {/* テキストコンテンツ */}
-               <div className="relative z-10 p-8 text-left space-y-6 text-xs leading-loose text-white font-medium text-justify tracking-wide">
+               <div className="relative z-10 p-8 text-left space-y-6 text-sm leading-7 text-white font-medium text-justify tracking-wide">
                    <p>
                      私自身、ヨガを始める前は顎関節症に伴う慢性頭痛と不眠の症状に悩まされていました。フィリピン駐在中に現地のヨガスタジオで初めてヨガをした後、それまでズーンと頭に常にあった痛みがスッキリとれ今までにないほど視界がクリアになりました。自分にはヨガが合っていると思い日々ヨガに打ち込むように。
                    </p>
@@ -565,10 +602,10 @@ export default async function HomePage() {
 
         {/* Schedule Section (last section: on phones it ends above the fixed bottom bar and MENU button) */}
         <section className="pt-16 pb-28 lg:pb-16 bg-[#F7F5F0]" id="schedule">
-          <div className="max-w-5xl mx-auto px-4">
+          <div className={SECTION_INNER}>
             <div className="text-center mb-10">
-              <h3 className="text-[#EEA51A] font-bold text-lg mb-1 font-sans tracking-wide">Schedule</h3>
-              <h2 className="text-xl font-bold tracking-widest text-stone-700">スケジュール</h2>
+              <h3 className={`${SECTION_EYEBROW} mb-1`}>Schedule</h3>
+              <h2 className={SECTION_TITLE}>スケジュール</h2>
             </div>
             <ScheduleSection schedules={schedules} />
           </div>

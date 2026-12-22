@@ -12,7 +12,7 @@ type Mode = 'login' | 'signup' | 'reset';
 const TITLES: Record<Mode, [string, string]> = {
   login: ['ログイン', 'レッスンの予約・キャンセルにはログインが必要です。'],
   signup: ['会員登録', 'メールアドレスでアカウントを作成します。'],
-  reset: ['パスワードの設定', 'ビジター利用の方・パスワードをお忘れの方'],
+  reset: ['パスワードの再設定', 'ご登録のメールアドレスに設定用リンクをお送りします。'],
 };
 
 function toJapaneseError(message: string) {
@@ -116,10 +116,10 @@ export default function LoginPage() {
             <p className="muted" style={{ marginTop: 4 }}>{subtitle}</p>
           </div>
 
-          {mode !== 'reset' && (
+          {mode === 'login' && (
             <>
-              <button type="button" className="button button-large button-block" disabled title="LINE連携は一時停止中です">LINEでログイン（一時停止中）</button>
-              <div className="auth-divider">またはメールアドレスで</div>
+              <button type="button" className="button button-large button-block" onClick={() => switchMode('signup')}>新規会員登録</button>
+              <div className="auth-divider">会員の方はこちら</div>
             </>
           )}
 
@@ -152,13 +152,10 @@ export default function LoginPage() {
           <div className="auth-divider" />
           <div style={{ display: 'grid', gap: 8, justifyItems: 'center', fontSize: 13 }}>
             {mode === 'login' && (
-              <>
-                <button type="button" className="link-button" onClick={() => switchMode('signup')}>新規会員登録はこちら</button>
-                <button type="button" className="link-button" style={{ color: 'var(--ui-text-muted)' }} onClick={() => switchMode('reset')}>パスワードを忘れた方 / ビジター利用の方</button>
-              </>
+              <button type="button" className="link-button" style={{ color: 'var(--ui-text-muted)' }} onClick={() => switchMode('reset')}>パスワードを忘れた方</button>
             )}
             {mode !== 'login' && <button type="button" className="link-button" onClick={() => switchMode('login')}>ログイン画面へ戻る</button>}
-            <Link className="muted" href="/booking" style={{ fontSize: 12 }}>ログインせずにレッスンを見る</Link>
+            <Link className="muted" href="/booking" style={{ fontSize: 12 }}>ログインせずにレッスンを見る・ビジター予約</Link>
           </div>
         </div>
       </section>

@@ -28,6 +28,7 @@ const OUT = new URL('../../app/(public)/program/ryt200-lp.generated.css', import
 const SCOPE = ':where(#ryt200-content-wrapper)';
 const WRAPPER = '#ryt200-content-wrapper';
 const DROP = [/^\.header\b/, /^\.fixed-content\b/];
+const MINCHO_STACK = '"游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif';
 
 const source = readFileSync(SRC, 'utf8');
 const root = postcss.parse(source);
@@ -60,6 +61,10 @@ root.walkRules((rule) => {
 });
 root.walkDecls((d) => {
   if (d.value.includes('url(')) d.value = d.value.replace(/url\((["']?)images\//g, 'url($1/program/images/');
+  d.value = d.value.replace(
+    /"Shippori Mincho",\s*"Noto Serif JP",\s*serif|"Shippori Mincho",\s*serif|"Noto Serif JP",\s*serif|(?<!sans-)\bserif\b/g,
+    MINCHO_STACK,
+  );
 });
 root.walkAtRules('keyframes', (at) => { report.keptGlobal.push(`@keyframes ${at.params}`); });
 // remove media/container/supports blocks emptied by dropped rules

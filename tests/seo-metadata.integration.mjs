@@ -114,7 +114,7 @@ await check('JSON-LD on /program matches the course, schedule and fee printed on
   assert.equal(c['@type'], 'Course');
   assert.ok(h.text.includes('全米ヨガアライアンス') && h.text.includes('RYT200'));
   assert.ok(h.text.includes(c.description), 'description is the FAQ answer printed on the page');
-  assert.ok(h.text.includes(`税込￥${c.offers.price.toLocaleString('en-US')}`), 'tax-included fee printed');
+  assert.ok(new RegExp(`税込\\s*[￥¥]${c.offers.price.toLocaleString('en-US')}`).test(h.text), 'tax-included fee printed');
   const fmt = (d) => { const [y, m, dd] = d.split('-').map(Number); return `${y}年${m}月${dd}日`; };
   for (const inst of c.hasCourseInstance) {
     assert.ok(h.text.includes(inst.name), `course name ${inst.name}`);

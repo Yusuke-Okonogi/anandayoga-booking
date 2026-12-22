@@ -73,8 +73,8 @@
     </section>
 
     <a class="cta-band" href="https://docs.google.com/forms/d/e/1FAIpQLScvZKIgTpSHK9I5p7fIE4zP09jR2gLlClntVRhyyg88dnD_wA/viewform" target="_blank" rel="noopener">
-      <span class="cta-band__icon"><i class="bi bi-gift" aria-hidden="true"></i></span>
-      <span><b>無料説明会・個別相談 実施中！</b><small>お気軽にご参加ください</small></span>
+      <span class="cta-band__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5.5h18v13H3z"/><path d="m3.5 6 8.5 7 8.5-7"/></svg></span>
+      <span><b>お申し込みはこちらから</b><small>受講ご希望の方は、こちらから<br><strong>「養成講座受講希望」</strong>とお送りください。</small></span>
       <i class="bi bi-chevron-right" aria-hidden="true"></i>
     </a>
 
@@ -139,7 +139,7 @@
       <div class="change-card reveal"><h3>あなたも、きっと変われる。</h3><p>年齢も職業も、ヨガの経験もさまざまな方が学んでいます。<br>あなたの「なりたい未来」へつながる第一歩を、ここから始めてみませんか？</p></div>
     </section>
 
-    <a class="cta-band" href="https://docs.google.com/forms/d/e/1FAIpQLScvZKIgTpSHK9I5p7fIE4zP09jR2gLlClntVRhyyg88dnD_wA/viewform" target="_blank" rel="noopener"><span class="cta-band__icon"><i class="bi bi-gift" aria-hidden="true"></i></span><span><b>無料説明会・個別相談 実施中！</b><small>お気軽にご参加ください</small></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+    <a class="cta-band" href="https://docs.google.com/forms/d/e/1FAIpQLScvZKIgTpSHK9I5p7fIE4zP09jR2gLlClntVRhyyg88dnD_wA/viewform" target="_blank" rel="noopener"><span class="cta-band__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5.5h18v13H3z"/><path d="m3.5 6 8.5 7 8.5-7"/></svg></span><span><b>お申し込みはこちらから</b><small>受講ご希望の方は、こちらから<br><strong>「養成講座受講希望」</strong>とお送りください。</small></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
 
     <section class="contents image-section">
       <div class="purification">
@@ -198,11 +198,12 @@
     </section>
 
     <section class="contact" id="contact">
-      <img src="images/RYT200.png" alt="" width="100" height="100">
-      <p>Contact &amp; Entry</p>
-      <h2>まずは、無料説明会・個別相談から。</h2>
-      <p>「自分に合うか不安」「日程を相談したい」など、どんなことでもお気軽にご相談ください。</p>
-      <a href="https://docs.google.com/forms/d/e/1FAIpQLScvZKIgTpSHK9I5p7fIE4zP09jR2gLlClntVRhyyg88dnD_wA/viewform" target="_blank" rel="noopener">無料説明会・個別相談へ申し込む</a>
+      <img class="contact__logo" src="images/RYT200.png" alt="Registered Yoga Teacher RYT200" width="164" height="164">
+      <p class="contact__eyebrow">Contact &amp; Entry</p>
+      <h2>お申し込みはこちらから</h2>
+      <div class="contact__divider" aria-hidden="true"><span></span><i class="bi bi-flower1"></i><span></span></div>
+      <p class="contact__message">受講をご希望の方は、<br>こちらから <strong>「養成講座受講希望」</strong> と<br>お送りください。</p>
+      <a class="contact__button" href="https://docs.google.com/forms/d/e/1FAIpQLScvZKIgTpSHK9I5p7fIE4zP09jR2gLlClntVRhyyg88dnD_wA/viewform" target="_blank" rel="noopener"><svg class="contact__mail" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h18v13H3z"/><path d="m3.5 6 8.5 7 8.5-7"/></svg><span>お申し込み・お問い合わせはこちら</span><svg class="contact__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
     </section>
   </main>
 

@@ -19,7 +19,7 @@ const applicationItems: Item[] = [
   ...(defaultBrand.features.enableQrCheckin
     ? [{ section: 'checkin' as const, label: 'チェックイン', icon: 'check' as const, href: '/admin/checkin' }]
     : []),
-  { section: 'notices', label: 'お知らせ', icon: 'notice', href: '/admin?tab=announcements' },
+  { section: 'notices', label: 'お知らせ管理', icon: 'notice', href: '/admin?tab=announcements' },
   { section: 'settings', label: '設定・同期', icon: 'settings', href: '/admin?tab=settings' },
 ];
 

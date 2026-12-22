@@ -48,15 +48,15 @@ export default function NewsSection({ newsList }: Props) {
 
   return (
     <section className="py-16 px-0 bg-[#F9F8F6] overflow-hidden">
-      <div className="text-center mb-8 px-4">
-        <h3 className="text-[#EEA51A] font-bold text-lg mb-1 font-sans">News</h3>
-        <h2 className="text-xl font-bold tracking-widest text-stone-700">お知らせ</h2>
+      <div className="w-full max-w-md mx-auto text-center mb-8 px-4">
+        <h3 className="text-[#EEA51A] text-sm font-bold tracking-[0.12em] mb-1 font-sans">News</h3>
+        <h2 className="text-2xl font-bold tracking-widest text-stone-700">お知らせ</h2>
       </div>
       
       {newsList.length === 0 ? (
         <div className="text-center text-xs text-stone-400 py-4 px-4">お知らせはありません</div>
       ) : (
-        <div className="relative px-4 max-w-5xl mx-auto group">
+        <div className="relative w-full max-w-md px-4 mx-auto group">
           <Swiper
             modules={[Navigation, Pagination, FreeMode]}
             spaceBetween={10}

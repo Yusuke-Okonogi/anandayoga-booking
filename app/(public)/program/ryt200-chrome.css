@@ -57,6 +57,146 @@
   #ryt200-content-wrapper { --site-header-height: 46px; }
 }
 
+/* 2026 FV: supplied portrait photograph with its own top/bottom fade space. */
+#ryt200-content-wrapper #ryt200-content .ryt200-lp > section.hero {
+  aspect-ratio: auto;
+  min-height: 0;
+  padding: calc(12px + var(--site-header-height, 48px)) 10px 14px;
+  background: #f7eee5 url("/program/images/hero_bg2.jpg") center top / 100% 100% no-repeat;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .hero__copy {
+  width: 72%;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .hero__badges {
+  margin-top: clamp(215px, 54cqw, 260px);
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .hero__features {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  margin-top: 10px;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .hero-price-section {
+  padding: 26px 18px 22px;
+  background: linear-gradient(180deg, #fff 0%, #fffdf8 100%);
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card {
+  color: #4d4036;
+  font-family: "游明朝", YuMincho, "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Noto Serif JP", serif;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__benefit {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--green);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__benefit::before,
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__benefit::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #b6bd9d;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__benefit span {
+  padding: 3px 10px;
+  border: 1px solid #9eaa7d;
+  border-radius: 999px;
+  font-size: 10px;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__benefit b {
+  font-weight: 600;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__price {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 24px 0 18px;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-right: 20px;
+  border-right: 1px solid #d9d1c5;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__label span {
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: #f1f1df;
+  color: var(--green);
+  font-size: 13px;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__label small {
+  font-size: 12px;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__price > div:last-child {
+  display: grid;
+  text-align: center;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__price strong {
+  color: #c9795b;
+  font-size: clamp(36px, 10cqw, 48px);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: .02em;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__price > div:last-child small {
+  margin-top: 4px;
+  font-size: 11px;
+  letter-spacing: .12em;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__ornament {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #c7ad68;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__ornament::before,
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__ornament::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #ded7ca;
+}
+
+@media (max-width: 390px) {
+  #ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__benefit {
+    gap: 5px;
+    font-size: 9px;
+  }
+
+  #ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__price {
+    gap: 12px;
+  }
+
+  #ryt200-content-wrapper #ryt200-content .ryt200-lp .tuition-card__label {
+    gap: 6px;
+    padding-right: 12px;
+  }
+}
+
 /* ---- old site body / wrapper / .inner (style.css) ---- */
 #ryt200-content-wrapper {
   position: relative;
@@ -116,7 +256,7 @@
   transition: opacity 0.2s, transform 0.2s;
 }
 :where(#ryt200-content-wrapper) .side-btn:hover { opacity: 0.88; transform: translateX(-3px); }
-:where(#ryt200-content-wrapper) .side-btn--pink { background: #e91e8c; }
+:where(#ryt200-content-wrapper) .side-btn--pink { background: linear-gradient(180deg, #ff970d, #ff7500); }
 :where(#ryt200-content-wrapper) .side-btn--line { background: #06c755; }
 @media (max-width: 768px) {
   :where(#ryt200-content-wrapper) .side-btn { font-size: 11px; padding: 12px 8px; min-height: 80px; }
@@ -229,4 +369,94 @@ body #ryt200-content-wrapper {
   #ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box { column-gap: 6px; }
   #ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box span { width: 44px; height: 44px; font-size: 10px; }
   #ryt200-content-wrapper #ryt200-content .ryt200-lp .price-box strong { font-size: 32px; }
+}
+
+/* ---- application CTAs: form + email ---- */
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .application-cta {
+  padding: 26px 20px 30px;
+  background: #fffaf6;
+  text-align: center;
+}
+
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .contact {
+  padding: 44px 20px 70px;
+  background: #fffaf6;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .contact .contact__logo {
+  width: 120px;
+  margin-bottom: 20px;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .contact__divider {
+  max-width: 360px;
+  margin-bottom: 12px;
+  color: #ed7900;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .contact > .contact__message {
+  color: #145a3e;
+  font-size: clamp(14px, 3.4cqw, 17px);
+  line-height: 1.75;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .contact a.contact__button,
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .application-cta a.contact__button {
+  display: flex;
+  max-width: 560px;
+  min-height: 64px;
+  margin-top: 20px;
+  margin-right: auto;
+  margin-left: auto;
+  padding: 12px 14px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  border: 2px solid #ed5900;
+  border-radius: 12px;
+  background: linear-gradient(100deg, #ff8700, #e94900);
+  box-shadow: 0 10px 22px rgb(201 76 23 / 16%);
+  color: #fff;
+  font-size: clamp(13px, 3.8cqw, 17px);
+  font-weight: 700;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .contact a.contact__button--email,
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .application-cta a.contact__button--email {
+  margin-top: 0;
+  background: #fff;
+  box-shadow: none;
+  color: #d94700;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .contact__method-icon {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  padding-right: 12px;
+  border-right: 1px solid currentColor;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .contact__or {
+  display: flex;
+  margin: 18px auto;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #c65b17;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .contact__or span {
+  width: 105px;
+  height: 1px;
+  background: currentColor;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .contact__or b {
+  font-family: "Noto Serif JP", serif;
+  font-size: 14px;
+  font-weight: 500;
+}
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .contact > .contact__note,
+#ryt200-content-wrapper #ryt200-content .ryt200-lp .application-cta > .contact__note {
+  margin: 12px 0 0;
+  color: #3c3935;
+  font-size: 12px;
+  line-height: 1.55;
 }
