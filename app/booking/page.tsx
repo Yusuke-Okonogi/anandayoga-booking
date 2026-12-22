@@ -223,7 +223,8 @@ export default function BookingPage() {
       const res = await fetch('/api/send-email', {
         method: 'POST',
         headers: user ? await authHeaders(true) : { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'contact', userEmail, userName, contactSubject: contactForm.subject, contactBody: finalBody, personalRequest: selectedLesson?.type === 'personal' }),
+        body: JSON.stringify({ type: 'contact', userEmail, userName, contactSubject: contactForm.subject, contactBody: finalBody, personalRequest: selectedLesson?.type === 'personal',
+          ...(selectedLesson?.type === 'personal' ? { lessonId: selectedLesson.id, personalInput } : {}) }),
       });
       if (!res.ok) throw new Error('送信失敗');
       alert('リクエストを送信しました。\n担当者からの連絡をお待ちください。');
@@ -251,8 +252,10 @@ export default function BookingPage() {
           body: JSON.stringify({
             type: 'contact',
             userEmail: visitorForm.email,
-            userName: `${visitorForm.fullName} (ビジター)`,
+            userName: visitorForm.fullName,
             personalRequest: true,
+            lessonId: selectedLesson.id,
+            personalInput,
             contactSubject: `【ビジター予約リクエスト】${selectedLesson.title}`,
             contactBody: `\n■予約希望クラス\n${selectedLesson.title}\n\n■ビジター情報\nお名前: ${visitorForm.fullName}\nEmail: ${visitorForm.email}\n電話: ${visitorForm.phone}\n\n■希望日時\n・第一希望: ${personalInput.time1}\n・第二希望: ${personalInput.time2 || 'なし'}\n\n■備考\n${personalInput.remarks || 'なし'}\n`,
           }),

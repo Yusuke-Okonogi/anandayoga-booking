@@ -3,6 +3,7 @@ import { cleanSingleLine, cleanText, enforceRateLimit, escapeHtml, isEmail, isUu
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { createMailTransport } from '@/lib/server/mailer';
 import { rejectIfMaintenance } from '@/lib/server/maintenance';
+import { personalRequestEmail } from '@/lib/server/personal-request-email';
 
 type MailType = 'reservation' | 'cancellation' | 'contact';
 
@@ -28,6 +29,7 @@ export async function POST(request: Request) {
     let userName = 'ゲスト';
     let subject = '';
     let userHtml: string | null = null;
+    let userText: string | undefined;
     let adminSubject = '';
     let adminHtml = '';
     const commonStyle = 'font-family: sans-serif; color: #333; line-height: 1.6;';
@@ -81,6 +83,20 @@ export async function POST(request: Request) {
       const contactBody = cleanText(body.contactBody, 5000);
       if (!contactSubject || !contactBody) return NextResponse.json({ error: 'Invalid contact input' }, { status: 400 });
 
+      let personalDetails: Parameters<typeof personalRequestEmail>[0] | null = null;
+      if (body.personalRequest === true) {
+        if (!isUuid(body.lessonId)) return NextResponse.json({ error: '予約枠を確認できません。' }, { status: 400 });
+        const { data: lesson } = await admin.from('lessons').select('start_time,type').eq('id', body.lessonId).maybeSingle();
+        if (!lesson || lesson.type !== 'personal') return NextResponse.json({ error: 'パーソナル予約枠が見つかりません。' }, { status: 404 });
+        const time1 = cleanSingleLine(body.personalInput?.time1, 100);
+        const time2 = cleanSingleLine(body.personalInput?.time2, 100);
+        const remarks = cleanText(body.personalInput?.remarks, 3000);
+        if (!time1 || (body.personalInput?.time2 && !time2) || (body.personalInput?.remarks && !remarks)) {
+          return NextResponse.json({ error: '希望時間・備考の入力内容をご確認ください。' }, { status: 400 });
+        }
+        personalDetails = { userName: '', lessonStart: lesson.start_time, time1, time2, remarks };
+      }
+
       if (user) {
         const { data: profile } = await admin.from('profiles').select('full_name,email').eq('id', user.id).single();
         if (profile?.email && isEmail(profile.email)) {
@@ -92,8 +108,9 @@ export async function POST(request: Request) {
         const suppliedEmail = cleanText(body.userEmail, 254)?.toLowerCase();
         if (!suppliedName || !suppliedEmail || !isEmail(suppliedEmail)) return NextResponse.json({ error: 'Valid contact details are required' }, { status: 400 });
         userName = suppliedName;
-        // Anonymous callers cannot make the server send to an arbitrary address.
-        userEmail = null;
+        // Only validated personal requests receive a visitor acknowledgement.
+        // Ordinary anonymous contact messages still notify the studio only.
+        userEmail = personalDetails ? suppliedEmail : null;
       }
 
       const replyAddress = userEmail || cleanText(body.userEmail, 254)?.toLowerCase() || '';
@@ -102,6 +119,13 @@ export async function POST(request: Request) {
       adminHtml = `<div style="${commonStyle}"><h2>お問い合わせ</h2><p><strong>お名前:</strong> ${escapeHtml(userName)}<br><strong>Email:</strong> ${escapeHtml(replyAddress)}</p><p><strong>${escapeHtml(contactSubject)}</strong></p><p style="white-space:pre-wrap">${escapeHtml(contactBody)}</p></div>`;
       if (userEmail) {
         userHtml = `<div style="${commonStyle}"><h2>${escapeHtml(userName)} 様</h2><p>お問い合わせありがとうございます。以下の内容で受け付けました。</p><p><strong>${escapeHtml(contactSubject)}</strong></p><p style="white-space:pre-wrap">${escapeHtml(contactBody)}</p></div>`;
+      }
+      if (personalDetails) {
+        if (!userEmail) return NextResponse.json({ error: '受付メールの送信先を確認できません。登録メールアドレスをご確認ください。' }, { status: 409 });
+        const acknowledgement = personalRequestEmail({ ...personalDetails, userName });
+        subject = acknowledgement.subject;
+        userHtml = acknowledgement.html;
+        userText = acknowledgement.text;
       }
     }
 
@@ -112,7 +136,7 @@ export async function POST(request: Request) {
           transporter.sendMail({ from: `"Ananda Yoga System" <${process.env.SMTP_USER}>`, to: adminEmail, subject: adminSubject, html: adminHtml }),
         ];
         if (userEmail && userHtml) deliveries.push(
-          transporter.sendMail({ from: `"Ananda Yoga" <${process.env.SMTP_USER}>`, to: userEmail, subject, html: userHtml }),
+          transporter.sendMail({ from: `"Ananda Yoga" <${process.env.SMTP_USER}>`, to: userEmail, subject, text: userText, html: userHtml }),
         );
         await Promise.all(deliveries);
       } catch (error) {
