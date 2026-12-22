@@ -176,10 +176,11 @@ await check('old URLs redirect permanently in one hop (www, /index.php, /program
   assert.ok([301, 308].includes(www.status)); assert.equal(www.headers.location, `${SITE}/program`);
 });
 
-await check('unmapped legacy CMS articles, categories and the CMS root remain 404', async () => {
-  for (const path of [`/cms/article/${encodeURIComponent('1100-陰ヨガ')}`, '/cms/category/blog', '/cms']) {
+await check('unmapped legacy CMS articles, categories and the CMS root redirect home', async () => {
+  for (const path of [`/cms/article/${encodeURIComponent('1100-陰ヨガ')}`, '/cms/category/blog', '/cms', '/cms/', '/cms/old-post/', '/cms/wp-content/uploads/missing.jpg']) {
     const r = await get(path, { host: 'ananda-yogaschool.com' });
-    assert.equal(r.status, 404, `${path}: ${r.status}`);
+    assert.equal(r.status, 308, `${path}: ${r.status}`);
+    assert.equal(new URL(r.headers.location, SITE).pathname, '/');
   }
 });
 
@@ -191,12 +192,21 @@ await check('share images are served as 1200x630 PNG', async () => {
   }
 });
 
-await check('unknown URL: 404 with a single <title> and noindex', async () => {
-  const r = await get('/this-page-does-not-exist', { host: 'ananda-yogaschool.com' });
-  assert.equal(r.status, 404);
-  const h = parseHead(r.body);
-  one(h.titlesAll, 'title');
-  assert.match(h.meta('robots').join(','), /noindex/);
+await check('unknown pages and missing news articles redirect home', async () => {
+  for (const path of ['/this-page-does-not-exist', '/old/nested/page']) {
+    const r = await get(path, { host: 'ananda-yogaschool.com' });
+    assert.equal(r.status, 307, `${path}: ${r.status}`);
+    assert.equal(new URL(r.headers.location, SITE).pathname, '/');
+  }
+  const missingNews = await get('/news/missing-renewal-test-article', { host: 'ananda-yogaschool.com' });
+  if (missingNews.status === 307) {
+    assert.equal(new URL(missingNews.headers.location, SITE).pathname, '/');
+  } else {
+    // Next.js uses a refresh redirect after a dynamic page has started streaming.
+    assert.equal(missingNews.status, 200);
+    assert.match(missingNews.body, /<meta[^>]+http-equiv="refresh"[^>]+content="\d+;url=\/"/);
+  }
+  assert.equal((await get('/', { host: 'ananda-yogaschool.com' })).status, 200, 'home must not redirect in a loop');
 });
 
 for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.name}${r.ok ? '' : ` -> ${r.error}`}`);

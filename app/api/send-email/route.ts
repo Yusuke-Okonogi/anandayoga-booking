@@ -1,8 +1,9 @@
 import { after, NextResponse } from 'next/server';
 import { cleanSingleLine, cleanText, enforceRateLimit, escapeHtml, isEmail, isUuid, requireUser } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
-import { createMailTransport } from '@/lib/server/mailer';
+import { createMailTransport, mailFrom } from '@/lib/server/mailer';
 import { rejectIfMaintenance } from '@/lib/server/maintenance';
+import { bookingWindowError, isWithinBookingWindow } from '@/lib/shared/booking-window';
 import { personalRequestEmail } from '@/lib/server/personal-request-email';
 
 type MailType = 'reservation' | 'cancellation' | 'contact';
@@ -88,6 +89,7 @@ export async function POST(request: Request) {
         if (!isUuid(body.lessonId)) return NextResponse.json({ error: '予約枠を確認できません。' }, { status: 400 });
         const { data: lesson } = await admin.from('lessons').select('start_time,type').eq('id', body.lessonId).maybeSingle();
         if (!lesson || lesson.type !== 'personal') return NextResponse.json({ error: 'パーソナル予約枠が見つかりません。' }, { status: 404 });
+        if (!isWithinBookingWindow(lesson.start_time)) return NextResponse.json({ error: bookingWindowError() }, { status: 409 });
         const time1 = cleanSingleLine(body.personalInput?.time1, 100);
         const time2 = cleanSingleLine(body.personalInput?.time2, 100);
         const remarks = cleanText(body.personalInput?.remarks, 3000);
@@ -133,10 +135,10 @@ export async function POST(request: Request) {
       try {
         const transporter = createMailTransport();
         const deliveries = [
-          transporter.sendMail({ from: `"Ananda Yoga System" <${process.env.SMTP_USER}>`, to: adminEmail, subject: adminSubject, html: adminHtml }),
+          transporter.sendMail({ from: mailFrom('Ananda Yoga System'), to: adminEmail, subject: adminSubject, html: adminHtml }),
         ];
         if (userEmail && userHtml) deliveries.push(
-          transporter.sendMail({ from: `"Ananda Yoga" <${process.env.SMTP_USER}>`, to: userEmail, subject, text: userText, html: userHtml }),
+          transporter.sendMail({ from: mailFrom(), to: userEmail, subject, text: userText, html: userHtml }),
         );
         await Promise.all(deliveries);
       } catch (error) {

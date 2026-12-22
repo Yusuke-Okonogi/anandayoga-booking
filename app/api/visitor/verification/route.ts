@@ -2,11 +2,12 @@ import { NextResponse } from 'next/server';
 import { rejectIfMaintenance } from '@/lib/server/maintenance';
 import { cleanSingleLine, cleanText, enforceRateLimit, isEmail, isUuid } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
-import { createMailTransport } from '@/lib/server/mailer';
+import { createMailTransport, mailFrom } from '@/lib/server/mailer';
 import {
   codeMailHtml, hashVerificationCode, isPhone, memberNoticeMailHtml, newVerificationCode, newVerificationId, padResponse,
   rpcErrorResponse, visitorSecret,
 } from '@/lib/server/visitor';
+import { bookingWindowError, isWithinBookingWindow } from '@/lib/shared/booking-window';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +39,9 @@ export async function POST(request: Request) {
   }
 
   const admin = createSupabaseAdmin();
+  const { data: lessonForWindow } = await admin.from('lessons').select('start_time,type').eq('id', lessonId).maybeSingle();
+  // Only the 45-day window is checked here; lesson existence/type stay with the RPC (NOT_RESERVABLE etc.).
+  if (lessonForWindow && lessonForWindow.type !== 'personal' && !isWithinBookingWindow(lessonForWindow.start_time)) return respond({ error: bookingWindowError() }, 409);
   const verificationId = newVerificationId();
   const code = newVerificationCode();
   const { data, error } = await admin.rpc('visitor_verification_start', {
@@ -57,8 +61,8 @@ export async function POST(request: Request) {
   const lessonStart = lesson?.start_time || new Date().toISOString();
   try {
     await createMailTransport().sendMail(result.purpose === 'member_notice'
-      ? { from: `"Ananda Yoga" <${process.env.SMTP_USER}>`, to: email, subject: '【Ananda Yoga】ご予約について（ログインのご案内）', html: memberNoticeMailHtml(lessonTitle, lessonStart) }
-      : { from: `"Ananda Yoga" <${process.env.SMTP_USER}>`, to: email, subject: '【Ananda Yoga】ビジター予約の確認コード', html: codeMailHtml(fullName, code, lessonTitle, lessonStart) });
+      ? { from: mailFrom(), to: email, subject: '【Ananda Yoga】ご予約について（ログインのご案内）', html: memberNoticeMailHtml(lessonTitle, lessonStart) }
+      : { from: mailFrom(), to: email, subject: '【Ananda Yoga】ビジター予約の確認コード', html: codeMailHtml(fullName, code, lessonTitle, lessonStart) });
   } catch (mailError) {
     console.error('verification mail failed', mailError instanceof Error ? mailError.message : 'unknown');
     return respond({ error: '確認メールを送信できませんでした。再送をお試しください。', verificationId }, 502);

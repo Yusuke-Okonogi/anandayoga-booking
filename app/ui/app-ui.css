@@ -233,6 +233,7 @@ button.list-row:first-child { border-top: 0; }
 .month-item { font-size: 10.5px; line-height: 1.35; padding: 1px 5px; border-radius: 4px; background: var(--ui-surface-muted); color: var(--ui-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .month-item.is-reserved { background: var(--ui-success-soft); color: var(--ui-success); }
 .month-item.is-full, .month-item.is-closed { opacity: .6; }
+.month-cell.is-unavailable { visibility: hidden; pointer-events: none; }
 /* Compact summary used on phones instead of the lesson titles. */
 .month-summary { display: none; }
 .month-cell.is-empty .date { color: var(--ui-text-subtle); font-weight: 500; }

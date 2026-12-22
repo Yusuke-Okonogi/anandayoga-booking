@@ -8,8 +8,8 @@ import { endOfMonth, format, parseISO, startOfMonth } from 'date-fns';
 import { ja } from 'date-fns/locale';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { authHeaders } from '@/lib/client/auth-fetch';
 import { loadCurrentProfile, type CurrentProfile } from '@/lib/client/current-profile';
-import { reservationErrorMessage } from '@/lib/shared/reservation-errors';
 import { Icon } from '@/app/components/ui/Icons';
 import { PublicPageHeader } from '@/app/components/ui/PublicPageHeader';
 import { Modal } from '@/app/components/ui/Modal';
@@ -100,10 +100,12 @@ function MyPageContent() {
   const handleCancel = async (reservation: ReservationRow) => {
     if (blockedByMaintenance()) return;
     if (!confirm(`「${reservation.lessons.title}」の予約をキャンセルしますか？`)) return;
-    // Phase 1: soft cancel through the RPC (1-hour deadline enforced in the DB).
-    const { error } = await supabase.rpc('cancel_reservation', { p_reservation_id: reservation.id });
-    if (error) {
-      alert(`キャンセルに失敗しました: ${reservationErrorMessage(error)}`);
+    const response = await fetch('/api/member-cancel', {
+      method: 'POST', headers: await authHeaders(true), body: JSON.stringify({ reservationId: reservation.id }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      alert(`キャンセルに失敗しました: ${result.error || '処理に失敗しました。'}`);
     } else {
       alert('予約をキャンセルしました');
       setReservations((current) => current.filter((r) => r.id !== reservation.id));
@@ -186,9 +188,9 @@ function MyPageContent() {
                         ? <span className="status status-danger">開催中止</span>
                         : personal
                         ? <span className="status status-info" title="パーソナルのキャンセルは前々日までにスタジオへご連絡ください">スタジオへ連絡</span>
-                        : <button type="button" className="button button-small button-danger" disabled={!cancellable}
-                            title={!cancellable ? 'キャンセル受付時間を過ぎています。スタジオへご連絡ください。' : undefined}
-                            onClick={() => handleCancel(reservation)}>{cancellable ? 'キャンセル' : 'キャンセル不可'}</button>}
+                        : <button type="button" className="button button-small button-danger" disabled={reservation.status !== 'confirmed'}
+                            title={reservation.status !== 'confirmed' ? '受付済みの予約はキャンセルできません。' : undefined}
+                            onClick={() => handleCancel(reservation)}>キャンセル</button>}
                     </div>
                   );
                 })}

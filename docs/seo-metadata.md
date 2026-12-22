@@ -34,7 +34,7 @@
 | `/booking`、`/terms`、`/privacy`、`/tokushoho` | 「レッスン予約」「利用規約」「プライバシーポリシー」「特定商取引法に基づく表記」。インデックス可。canonical あり |
 | `/news/[id]` | 記事のタイトル、本文の冒頭 110 文字、canonical |
 | 非公開のページ | `/login`、`/mypage`、`/admin`・`/admin/checkin`、`/auth/update-password`、`/visitor/cancel`、`/ui-preview` は **noindex, nofollow**、canonical なし。robots.txt では Disallow にしない（Disallow にすると、noindex が読まれず、URL だけが検索結果に残ることがあるため） |
-| 404 | 独自の 404 ページ。title は1つで、noindex |
+| 存在しないページ | トップページ `/` へ307リダイレクト。存在しないニュース記事も自動転送（ストリーミング開始後はHTML内の転送）。APIが明示的に返す404は維持 |
 | `<head>` への出力 | `htmlLimitedBots: /.*/`。JavaScript を実行しない LINE・Facebook・X の取得プログラムにも、OGP が `<head>` で届く |
 | アイコン | `/favicon.ico` は現行のファイル。`/icon.png` は 512px。`/apple-touch-icon.png` は 180px の正しい PNG（現行の壊れたファイルを置き換え）。パスは現行と同じ |
 | robots.txt | 公式ドメインのときは、全体を許可（`/api/` だけ除外）し、サイトマップを記載。それ以外のホスト（vercel.app、Preview、ローカル）では `Disallow: /` |
@@ -56,7 +56,8 @@
 | `/cms/access/` | `/#access` |
 | `/cms/instructor/` | `/#instructor` |
 | `/cms/lesson/` | `/#class` |
-| その他の `/cms/*`（記事・カテゴリなど） | 転送せず404（対応先のない記事・カテゴリをトップへ一括転送しない） |
+| その他の `/cms/*`（記事・カテゴリなど）、`/cms`、`/cms/` | トップページ `/` へ308リダイレクト（個別の転送設定を優先） |
+| その他の存在しないページ | トップページ `/` へ307リダイレクト |
 | 末尾スラッシュ付きの URL（例：`/program/`） | スラッシュなし（例：`/program`） |
 
 ## 3. OGP 画像
@@ -84,7 +85,7 @@
 
 ## 5. テスト（`tests/seo-metadata.integration.mjs`）
 
-本番と同じビルド（`next start`）で実行します。Host ヘッダーを公式ドメインに変えた場合と、変えない場合の両方で確認します。結果は **19/19** です。
+本番と同じビルド（`next start`）で実行します。Host ヘッダーを公式ドメインに変えた場合と、変えない場合の両方で確認します。
 
 - 公開ページ4つ：title・description・keywords・canonical・og（url・title・description・type・site_name・locale・image・幅と高さ）・twitter が、**それぞれ1つだけ**、`<head>` の中に、期待どおりの値で出ていること。robots の noindex がないこと
 - アイコン：3種類が配信されていること。apple-touch-icon が PNG であること
@@ -95,4 +96,4 @@
 - X-Robots-Tag：公式ドメイン以外ではすべての応答に付き、公式ドメインでは付かないこと
 - 旧 URL のリダイレクト：16パターン＋www
 - OGP 画像：1200×630px であること
-- 404：title が1つで、noindex であること
+- 旧WordPressの未対応URLはトップへ308、その他の存在しないページはトップへ307で移動し、存在しないニュース記事もトップへ自動転送され、トップ自体は200を返すこと

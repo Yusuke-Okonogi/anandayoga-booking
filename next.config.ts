@@ -5,7 +5,7 @@ const OFFICIAL_HOST = 'ananda-yogaschool.com';
 // Old PHP / WordPress URLs of https://ananda-yogaschool.com (see
 // docs/seo-metadata.md). They only matter once the domain points to this app;
 // on *.vercel.app nobody requests them. `{/}?` accepts the old trailing slash
-// in one hop. URLs without a verified replacement deliberately remain 404.
+// in one hop. Other retired WordPress URLs fall back to the home page.
 const CMS = (path: string) => `/cms/${path}{/}?`;
 const legacyRedirects = [
   { source: '/index.php', destination: '/' },
@@ -52,6 +52,8 @@ const nextConfig: NextConfig = {
       // www -> apex (the old site does the same); effective once both point here
       { source: '/:path*', has: [{ type: 'host', value: `www.${OFFICIAL_HOST}` }], destination: `https://${OFFICIAL_HOST}/:path*`, permanent: true },
       ...legacyRedirects,
+      // Keep this after the specific mappings so old booking links reach /booking.
+      { source: '/cms/:path*', destination: '/', permanent: true },
       { source: '/:path+/', destination: '/:path+', permanent: true },
     ];
   },

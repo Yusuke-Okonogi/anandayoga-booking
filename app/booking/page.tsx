@@ -11,13 +11,13 @@ import { ja } from 'date-fns/locale';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { authHeaders } from '@/lib/client/auth-fetch';
-import { reservationErrorMessage } from '@/lib/shared/reservation-errors';
 import ScheduleSection from '../components/ScheduleSection';
 import type { News } from '../components/NewsSection';
 import { Icon } from '@/app/components/ui/Icons';
 import { PublicPageHeader } from '@/app/components/ui/PublicPageHeader';
 import { Modal } from '@/app/components/ui/Modal';
 import { blockedByMaintenance } from '@/lib/client/maintenance';
+import { bookingWindow, isWithinBookingWindow } from '@/lib/shared/booking-window';
 
 // microCMS monthly schedule images (client side, through our API route)
 async function getSchedules() {
@@ -59,6 +59,7 @@ const deadlineMs = (value: string | undefined, start: string) => (value ? new Da
 const VIEW_LABELS: Record<ViewMode, string> = { day: '日', week: '週', month: '月' };
 const hhmm = (iso: string) => format(parseISO(iso), 'HH:mm');
 const PERSONAL_HINT = 'ご希望のお時間をご相談ください。';
+const RESERVATION_EMAIL_NOTICE = '予約完了メールが届きます。\n届かない場合は迷惑メールフォルダに振り分けられている可能性がありますので、そちらをご確認ください。';
 const lessonName = (lesson: Lesson) => (lesson.type === 'personal' ? `${lesson.title}予約リクエスト` : lesson.title);
 
 function availability(lesson: Lesson): Availability {
@@ -181,7 +182,7 @@ export default function BookingPage() {
     } else {
       try {
         const mailResponse = await fetch('/api/send-email', { method: 'POST', headers: await authHeaders(true), body: JSON.stringify({ type: 'reservation', reservationId: reserveResult.reservationId }) });
-        alert(mailResponse.ok ? '予約が完了しました。確認メールを順次送信します。' : '予約は完了しましたが、確認メールを受け付けられませんでした。');
+        alert(mailResponse.ok ? `予約が完了しました。\n\n${RESERVATION_EMAIL_NOTICE}` : '予約は完了しましたが、確認メールを受け付けられませんでした。');
       } catch {
         alert('予約は完了しましたが、メール送信時にエラーが発生しました。');
       }
@@ -194,13 +195,16 @@ export default function BookingPage() {
   const handleCancel = async (reservationId: string, lessonTitle: string) => {
     if (blockedByMaintenance()) return;
     if (!confirm(`「${lessonTitle}」の予約をキャンセルしますか？`)) return;
-    // Phase 1: soft cancel through the RPC (1-hour deadline enforced in the DB).
-    const { error } = await supabase.rpc('cancel_reservation', { p_reservation_id: reservationId });
-    if (error) {
-      alert(`キャンセルに失敗しました: ${reservationErrorMessage(error)}`);
+    const response = await fetch('/api/member-cancel', {
+      method: 'POST', headers: await authHeaders(true), body: JSON.stringify({ reservationId }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      alert(`キャンセルに失敗しました: ${result.error || '処理に失敗しました。'}`);
     } else {
-      await fetch('/api/send-email', { method: 'POST', headers: await authHeaders(true), body: JSON.stringify({ type: 'cancellation', reservationId }) }).catch(() => undefined);
-      alert('予約をキャンセルしました');
+      alert(result.mailSent === false
+        ? '予約をキャンセルしました。\nキャンセル完了メールを送信できなかったため、必要に応じてスタジオへお問い合わせください。'
+        : '予約をキャンセルしました。\nキャンセル完了メールを送信しました。');
       closeLesson();
     }
     fetchLessons(true);
@@ -226,12 +230,13 @@ export default function BookingPage() {
         body: JSON.stringify({ type: 'contact', userEmail, userName, contactSubject: contactForm.subject, contactBody: finalBody, personalRequest: selectedLesson?.type === 'personal',
           ...(selectedLesson?.type === 'personal' ? { lessonId: selectedLesson.id, personalInput } : {}) }),
       });
-      if (!res.ok) throw new Error('送信失敗');
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(result.error || '送信失敗');
       alert('リクエストを送信しました。\n担当者からの連絡をお待ちください。');
       setContactForm({ subject: '', body: '' });
       closeLesson();
     } catch {
-      alert('送信に失敗しました。');
+      alert('送信に失敗しました。対象日時が予約可能期間内かご確認ください。');
     }
     setSendingContact(false);
   };
@@ -260,7 +265,8 @@ export default function BookingPage() {
             contactBody: `\n■予約希望クラス\n${selectedLesson.title}\n\n■ビジター情報\nお名前: ${visitorForm.fullName}\nEmail: ${visitorForm.email}\n電話: ${visitorForm.phone}\n\n■希望日時\n・第一希望: ${personalInput.time1}\n・第二希望: ${personalInput.time2 || 'なし'}\n\n■備考\n${personalInput.remarks || 'なし'}\n`,
           }),
         });
-        if (!res.ok) throw new Error('送信失敗');
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || '送信失敗');
         alert('リクエストを送信しました。\n担当者からの連絡をお待ちください。');
       } else {
         const res = await fetch('/api/visitor-reserve', {
@@ -275,7 +281,7 @@ export default function BookingPage() {
           setReservingId(null);
           return;
         }
-        alert('予約が完了しました。\n予約確認メールを順次送信します。');
+        alert(`予約が完了しました。\n\n${RESERVATION_EMAIL_NOTICE}`);
       }
       closeLesson();
       fetchLessons(true);
@@ -308,7 +314,9 @@ export default function BookingPage() {
         }
         return;
       }
-      alert(`予約が完了しました。\n予約確認メールをお送りしました。${data.mailSent === false ? '\n（メール送信に失敗しました。キャンセルはスタジオへご連絡ください）' : '\nキャンセルはメール内のリンクから行えます。'}\n\n当日は受付にて簡単な会員登録をお願いいたします。`);
+      alert(data.mailSent === false
+        ? '予約は完了しましたが、メール送信に失敗しました。キャンセルはスタジオへご連絡ください。\n\n当日は受付にて簡単な会員登録をお願いいたします。'
+        : `予約が完了しました。\n\n${RESERVATION_EMAIL_NOTICE}\nキャンセルはメール内のリンクから行えます。\n\n当日は受付にて簡単な会員登録をお願いいたします。`);
       closeLesson();
       fetchLessons(true);
     } finally {
@@ -340,34 +348,45 @@ export default function BookingPage() {
   };
 
   // --- navigation -------------------------------------------------------------
+  const bookingEndExclusive = bookingWindow(new Date(serverNow)).endExclusive;
+  const maxBookingDate = new Date(bookingEndExclusive.getTime() - 1);
+  const nextPeriodStart = viewMode === 'day'
+    ? addDays(currentDate, 1)
+    : viewMode === 'week'
+      ? startOfWeek(addWeeks(currentDate, 1), { weekStartsOn: 1 })
+      : startOfMonth(addMonths(currentDate, 1));
+  const nextDisabled = nextPeriodStart.getTime() > maxBookingDate.getTime();
   const step = (direction: 1 | -1) => {
+    if (direction > 0 && nextDisabled) return;
     setSelectedLessonId(null);
     if (viewMode === 'day') setCurrentDate((d) => (direction > 0 ? addDays(d, 1) : subDays(d, 1)));
     if (viewMode === 'week') setCurrentDate((d) => (direction > 0 ? addWeeks(d, 1) : subWeeks(d, 1)));
     if (viewMode === 'month') setCurrentDate((d) => (direction > 0 ? addMonths(d, 1) : subMonths(d, 1)));
   };
-  const selectDay = (date: Date, mode?: ViewMode) => { setCurrentDate(date); setSelectedLessonId(null); if (mode) setViewMode(mode); };
+  const selectDay = (date: Date, mode?: ViewMode) => {
+    if (date.getTime() > maxBookingDate.getTime()) return;
+    setCurrentDate(date); setSelectedLessonId(null); if (mode) setViewMode(mode);
+  };
 
   const dayLessons = lessons.filter((lesson) => isSameDay(parseISO(lesson.start_time), currentDate));
   // Details are intentionally opt-in: the calendar and lesson list remain the
   // primary view until a row is selected.
   const selectedLesson = lessons.find((lesson) => lesson.id === selectedLessonId) ?? null;
-  const weekDays = Array.from({ length: 7 }, (_, index) => addDays(startOfWeek(currentDate, { weekStartsOn: 1 }), index));
+  const weekDays = Array.from({ length: 7 }, (_, index) => addDays(startOfWeek(currentDate, { weekStartsOn: 1 }), index))
+    .filter((date) => date.getTime() <= maxBookingDate.getTime());
 
   const dateLabel = viewMode === 'month'
     ? format(currentDate, 'yyyy年M月', { locale: ja })
     : viewMode === 'week'
-      ? `${format(weekDays[0], 'yyyy年M月d日', { locale: ja })} — ${format(weekDays[6], isSameMonth(weekDays[0], weekDays[6]) ? 'd日' : 'M月d日', { locale: ja })}`
+      ? `${format(weekDays[0], 'yyyy年M月d日', { locale: ja })} — ${format(weekDays[weekDays.length - 1], isSameMonth(weekDays[0], weekDays[weekDays.length - 1]) ? 'd日' : 'M月d日', { locale: ja })}`
       : format(currentDate, 'yyyy年M月d日(E)', { locale: ja });
 
   // --- lesson state helpers -----------------------------------------------------
   const lessonInfo = (lesson: Lesson) => {
     const status = availability(lesson);
     const userReservation = user ? lesson.reservations.find((reservation) => reservation.user_id === user.id) : undefined;
-    const jstDay = (time: number) => Math.floor((time + 9 * 60 * 60 * 1000) / (24 * 60 * 60 * 1000));
-    const reservable = lesson.type === 'personal'
-      ? jstDay(new Date(lesson.start_time).getTime()) >= jstDay(serverNow)
-      : serverNow <= deadlineMs(lesson.booking_deadline, lesson.start_time);
+    const reservable = isWithinBookingWindow(lesson.start_time, new Date(serverNow))
+      && (lesson.type === 'personal' || serverNow <= deadlineMs(lesson.booking_deadline, lesson.start_time));
     const cancellable = serverNow <= deadlineMs(lesson.cancel_deadline, lesson.start_time);
     return { status, userReservation, reservable, cancellable };
   };
@@ -391,7 +410,7 @@ export default function BookingPage() {
         <button type="button" className={`button button-danger ${size}`} disabled={!cancellable}
           title={!cancellable ? 'キャンセル受付時間を過ぎています。スタジオへご連絡ください。' : undefined}
           onClick={(event) => { event.stopPropagation(); handleCancel(userReservation.id, lesson.title); }}>
-          {cancellable ? '予約をキャンセル' : 'キャンセル不可'}
+          {cancellable ? '予約をキャンセル' : 'キャンセル受付終了'}
         </button>
       );
     }
@@ -517,6 +536,10 @@ export default function BookingPage() {
     const cells = [];
     for (let day = range.start; day <= range.end; day = addDays(day, 1)) {
       const date = day;
+      if (date.getTime() > maxBookingDate.getTime()) {
+        cells.push(<div key={date.toISOString()} className="month-cell is-unavailable" aria-hidden="true" />);
+        continue;
+      }
       const items = lessons.filter((lesson) => isSameDay(parseISO(lesson.start_time), date));
       const reservedCount = items.filter((lesson) => lessonInfo(lesson).userReservation).length;
       const openCount = items.filter((lesson) => {
@@ -565,7 +588,7 @@ export default function BookingPage() {
       <button type="button" className="icon-button" aria-label="次へ" onClick={() => {
         step(1);
         if (bottom) calendarToolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }}><Icon name="arrow-right" /></button>
+      }} disabled={nextDisabled} title={nextDisabled ? '予約枠は45日先まで公開しています' : undefined}><Icon name="arrow-right" /></button>
       {!bottom && <button type="button" className="button button-small" onClick={() => selectDay(new Date())}>今日</button>}
     </div>
   );

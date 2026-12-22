@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { notFound } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { publicPageMetadata } from '@/lib/seo/metadata';
 
@@ -63,7 +63,7 @@ export default async function NewsDetailPage({ params }: Props) {
   const news = await getNewsDetail(id);
 
   if (!news) {
-    notFound();
+    redirect('/');
   }
 
   return (

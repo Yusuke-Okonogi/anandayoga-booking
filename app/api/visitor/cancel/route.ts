@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { enforceRateLimit } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
-import { createMailTransport } from '@/lib/server/mailer';
+import { createMailTransport, mailFrom } from '@/lib/server/mailer';
 import { escapeHtml } from '@/lib/shared/security-utils';
 import { formatJst, hashCancelToken, isCancelToken, rpcErrorResponse } from '@/lib/server/visitor';
 import { rejectIfMaintenance } from '@/lib/server/maintenance';
@@ -53,14 +53,14 @@ export async function POST(request: Request) {
     try {
       const transport = createMailTransport();
       await transport.sendMail({
-        from: `"Ananda Yoga" <${process.env.SMTP_USER}>`,
+        from: mailFrom(),
         to: profile.email,
         subject: '【Ananda Yoga】ご予約キャンセルの完了',
         html: `<p>${escapeHtml(profile.full_name || '')} 様</p><p>以下のご予約のキャンセルを承りました。</p><p>${details}</p>`,
       });
       {
         await transport.sendMail({
-          from: `"Ananda Yoga System" <${process.env.SMTP_USER}>`,
+          from: mailFrom('Ananda Yoga System'),
           to: 'reserve@ananda-yogaschool.com',
           subject: `【キャンセル通知・ビジター】${profile.full_name || ''}様 - ${lesson.title}`,
           html: `<p>ビジターがメールリンクからキャンセルしました。</p><p>${escapeHtml(profile.full_name || '')} (${escapeHtml(profile.email)})<br>${details}</p>`,

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { rejectIfMaintenance } from '@/lib/server/maintenance';
 import { enforceRateLimit, isUuid } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
-import { createMailTransport } from '@/lib/server/mailer';
+import { createMailTransport, mailFrom } from '@/lib/server/mailer';
 import {
   codeMailHtml, hashVerificationCode, memberNoticeMailHtml, newVerificationCode, padResponse, rpcErrorResponse, visitorSecret,
 } from '@/lib/server/visitor';
@@ -53,8 +53,8 @@ export async function POST(request: Request) {
   const lessonStart = lesson?.start_time || new Date().toISOString();
   try {
     await createMailTransport().sendMail(result.purpose === 'member_notice'
-      ? { from: `"Ananda Yoga" <${process.env.SMTP_USER}>`, to: verification.email, subject: '【Ananda Yoga】ご予約について（ログインのご案内）', html: memberNoticeMailHtml(lessonTitle, lessonStart) }
-      : { from: `"Ananda Yoga" <${process.env.SMTP_USER}>`, to: verification.email, subject: '【Ananda Yoga】ビジター予約の確認コード（再送）', html: codeMailHtml(verification.full_name, code, lessonTitle, lessonStart) });
+      ? { from: mailFrom(), to: verification.email, subject: '【Ananda Yoga】ご予約について（ログインのご案内）', html: memberNoticeMailHtml(lessonTitle, lessonStart) }
+      : { from: mailFrom(), to: verification.email, subject: '【Ananda Yoga】ビジター予約の確認コード（再送）', html: codeMailHtml(verification.full_name, code, lessonTitle, lessonStart) });
   } catch {
     return respond({ error: '確認メールを送信できませんでした。' }, 502);
   }

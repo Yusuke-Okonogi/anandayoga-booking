@@ -21,3 +21,9 @@ export function createMailTransport() {
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
   });
 }
+
+export function mailFrom(name = 'Ananda Yoga') {
+  const address = process.env.MAIL_FROM || process.env.SMTP_USER;
+  if (!address) throw new Error('MAIL_FROM or SMTP_USER is required');
+  return `"${name}" <${address}>`;
+}

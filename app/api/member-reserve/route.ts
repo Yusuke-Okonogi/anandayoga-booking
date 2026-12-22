@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { rejectIfMaintenance } from '@/lib/server/maintenance';
 import { enforceRateLimit, isUuid, requireUser } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
+import { bookingWindowError, isWithinBookingWindow } from '@/lib/shared/booking-window';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,7 @@ export async function POST(request: Request) {
   const { data: lesson, error: lessonError } = await admin.from('lessons')
     .select('id,start_time,capacity,type,reservations(user_id,status)').eq('id', lessonId).single();
   if (lessonError || !lesson || lesson.type === 'personal') return NextResponse.json({ error: '予約対象のレッスンが見つかりません。' }, { status: 404 });
+  if (!isWithinBookingWindow(lesson.start_time)) return NextResponse.json({ error: bookingWindowError() }, { status: 409 });
   if (new Date(lesson.start_time).getTime() - Date.now() <= 60 * 60_000) return NextResponse.json({ error: '予約受付時間を過ぎています。' }, { status: 409 });
 
   const active = (lesson.reservations || []).filter((reservation) => reservation.status !== 'cancelled');

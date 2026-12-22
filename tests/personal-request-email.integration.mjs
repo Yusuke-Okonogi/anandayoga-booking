@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import { NextResponse } from 'next/server.js';
 import * as securityUtils from '../lib/shared/security-utils.ts';
+import * as bookingWindow from '../lib/shared/booking-window.ts';
 import { personalRequestEmail } from '../lib/server/personal-request-email.ts';
 
 const lessonId = '44444444-4444-4444-8444-444444444444';
@@ -17,7 +18,7 @@ const routeSource = ts.transpileModule(readFileSync(new URL('../app/api/send-ema
 async function submit(overrides = {}, { member = false, profileEmail = 'member@example.test', lessonType = 'personal', lessonStart } = {}) {
   const deliveries = [];
   const deferred = [];
-  const start = lessonStart || new Date(Date.now() + 86400_000).toISOString();
+  const start = lessonStart || new Date(bookingWindow.bookingWindow().start.getTime() + 86400_000).toISOString();
   const fixtures = {
     lessons: { start_time: start, type: lessonType },
     profiles: { full_name: '会員 花子', email: profileEmail },
@@ -47,11 +48,12 @@ async function submit(overrides = {}, { member = false, profileEmail = 'member@e
       mailFrom: () => 'Ananda Yoga <sender@example.test>',
     },
     '@/lib/server/maintenance': { rejectIfMaintenance: () => null },
+    '@/lib/shared/booking-window': bookingWindow,
     '@/lib/server/personal-request-email': { personalRequestEmail },
   };
   const exports = {};
   vm.runInNewContext(routeSource, {
-    exports, console, process: { env: { SMTP_USER: 'sender@example.test' } },
+    exports, console,
     require: (name) => {
       assert.ok(name in modules, `Unexpected dependency: ${name}`);
       return modules[name];
@@ -122,6 +124,7 @@ test('invalid requests do not queue any mail', async () => {
     [{ userEmail: 'invalid' }, {}, 400],
     [{ lessonId: 'invalid' }, {}, 400],
     [{}, { lessonType: 'normal' }, 404],
+    [{}, { lessonStart: '2000-01-01T00:00:00Z' }, 409],
     [{}, { member: true, profileEmail: null }, 409],
   ]) {
     const { response, deliveries } = await submit(overrides, options);

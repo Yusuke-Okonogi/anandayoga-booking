@@ -3,12 +3,13 @@ import { NextResponse } from 'next/server';
 import { rejectIfMaintenance } from '@/lib/server/maintenance';
 import { enforceRateLimit, isUuid } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
-import { createMailTransport } from '@/lib/server/mailer';
+import { createMailTransport, mailFrom } from '@/lib/server/mailer';
 import { RESERVATION_ERROR_MESSAGES } from '@/lib/shared/reservation-errors';
 import { escapeHtml } from '@/lib/shared/security-utils';
 import {
   appUrl, formatJst, hashVerificationCode, isVerificationCode, newCancelToken, reservedMailHtml, rpcErrorResponse, visitorSecret,
 } from '@/lib/server/visitor';
+import { bookingWindowError, isWithinBookingWindow } from '@/lib/shared/booking-window';
 
 export const dynamic = 'force-dynamic';
 
@@ -64,6 +65,10 @@ export async function POST(request: Request) {
   const email = check.email!;
   const fullName = check.full_name!;
 
+  const { data: lessonForWindow } = await admin.from('lessons').select('start_time,type').eq('id', check.lesson_id!).maybeSingle();
+  // Only the 45-day window is checked here; lesson existence/type stay with the RPC.
+  if (lessonForWindow && lessonForWindow.type !== 'personal' && !isWithinBookingWindow(lessonForWindow.start_time)) return NextResponse.json({ error: bookingWindowError() }, { status: 409 });
+
   // Account: reuse a visitor-only account, or create one now that the address is proven.
   let userId: string | null = null;
   let createdNow = false;
@@ -111,7 +116,7 @@ export async function POST(request: Request) {
   try {
     const transport = createMailTransport();
     await transport.sendMail({
-      from: `"Ananda Yoga" <${process.env.SMTP_USER}>`,
+      from: mailFrom(),
       to: email,
       subject: '【Ananda Yoga】レッスン予約完了のお知らせ',
       html: reservedMailHtml(fullName, lesson!.title, lesson!.start_time, lesson!.instructor_name, lesson!.cancel_deadline, cancelUrl),
@@ -119,7 +124,7 @@ export async function POST(request: Request) {
     const adminEmail = 'reserve@ananda-yogaschool.com';
     if (adminEmail) {
       await transport.sendMail({
-        from: `"Ananda Yoga System" <${process.env.SMTP_USER}>`,
+        from: mailFrom('Ananda Yoga System'),
         to: adminEmail,
         subject: `【ビジター予約】${fullName}様 - ${lesson!.title}`,
         html: `<p>ビジター予約（メール確認済み）</p><p>お名前: ${escapeHtml(fullName)}<br>Email: ${escapeHtml(email)}<br>電話: ${escapeHtml(check.phone || 'なし')}<br>クラス: ${escapeHtml(lesson!.title)}<br>日時: ${escapeHtml(formatJst(lesson!.start_time))}</p>`,

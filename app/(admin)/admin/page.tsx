@@ -607,7 +607,7 @@ function AdminContent() {
             <div className="stack">
               <section className="panel" id="calendar-sync">
                 <div className="panel-header">
-                  <div><h2>Google Calendar 同期</h2><p>カレンダーの予定をレッスンとして取り込みます（取り込みのみ・カレンダーへの書き込みはしません）。</p></div>
+                  <div><h2>Google Calendar 同期</h2><p>今日から45日先までの予定を取り込みます（取り込みのみ・カレンダーへの書き込みはしません）。</p></div>
                   <button type="button" className="button button-primary" onClick={handleSync} disabled={syncLoading}><Icon name="refresh" size={16} />{syncLoading ? '同期中…' : '今すぐ同期'}</button>
                 </div>
                 {lastSync && <div className="panel-body" style={{ paddingBottom: 0 }}><p className={`form-message${lastSync.ok ? '' : ' is-error'}`}>{format(lastSync.at, 'HH:mm')} {lastSync.text}</p></div>}
@@ -616,15 +616,16 @@ function AdminContent() {
                   <tbody>
                     <tr><td>時間指定の予定</td><td><code className="inline">[レベル][講師][定員]タイトル</code></td><td><code className="inline">[★2][Tetsu][10]パワーヨガ</code></td><td>通常レッスン（★1=やさしい / ★2=中級、定員省略時5名）</td></tr>
                     <tr><td>時間指定の予定</td><td><code className="inline">[講師]タイトル</code>（タイトルに「養成講座」）</td><td><code className="inline">[Tetsu]RYT200養成講座</code></td><td>養成講座（表示のみ・Web予約不可）</td></tr>
-                    <tr><td>終日の予定</td><td><code className="inline">[講師]タイトル</code></td><td><code className="inline">[Tetsu]パーソナル</code></td><td>パーソナル（日程調整の受付枠・定員1）</td></tr>
+                    <tr><td>終日の繰り返し予定（月・火・木・金・土）</td><td><code className="inline">[講師]タイトル</code></td><td><code className="inline">[Tetsu]パーソナル</code></td><td>パーソナル（日程調整の受付枠・定員1）</td></tr>
                   </tbody>
                 </table></div>
-                <div className="panel-footer muted" style={{ fontSize: 12 }}>Google 側で削除された予定は「開催中止」になります。予約の履歴は残り、予約者への通知は自動送信されません。予定のIDが変わった可能性がある場合や取得に異常がある場合は、中止にせず「要確認」と表示します。</div>
+                <div className="panel-footer muted" style={{ fontSize: 12 }}>新しく45日先に入った枠は、この「今すぐ同期」を実行した時点で公開されます。Google 側で削除された予定は「開催中止」になります。予約の履歴は残り、予約者への通知は自動送信されません。予定のIDが変わった可能性がある場合や取得に異常がある場合は、中止にせず「要確認」と表示します。</div>
               </section>
               <section className="panel">
                 <div className="panel-header"><div><h2>予約ルール</h2><p>現在 DB で適用されているルール（変更はマイグレーションで行います）</p></div></div>
                 <div className="status-list">
                   <div className="status-item"><span>通常レッスンの予約・キャンセル締切</span><strong>開始1時間前</strong></div>
+                  <div className="status-item"><span>サイトの予約可能期間</span><strong>今日から45日先まで</strong></div>
                   <div className="status-item"><span>パーソナル</span><strong>お問い合わせ制（キャンセル期限は運用決定待ち）</strong></div>
                   <div className="status-item"><span>管理者の例外操作（定員超過・締切後）</span><strong>確認のうえ実行・操作履歴に記録</strong></div>
                   <div className="status-item"><span>ビジター予約</span><strong>メール確認コード必須</strong></div>

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { enforceRateLimit, requireAdmin } from '@/lib/server/security';
 import { rejectIfMaintenance } from '@/lib/server/maintenance';
 import { classifyEvents, suspectedIdChange, type CalendarEvent, type StoredLesson } from '@/lib/shared/calendar-sync';
+import { bookingWindow } from '@/lib/shared/booking-window';
 
 const MAX_PAGES = 20;
 const CHUNK = 50;
@@ -57,10 +58,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'API Key or Calendar ID is missing' }, { status: 500 });
   }
 
-  const startDate = new Date();
-  startDate.setDate(startDate.getDate() - 1);
-  const endDate = new Date();
-  endDate.setMonth(endDate.getMonth() + 3);
+  const { start: startDate, endExclusive: endDate } = bookingWindow();
 
   let items: CalendarEvent[];
   try {

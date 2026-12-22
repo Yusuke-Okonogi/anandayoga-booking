@@ -3,6 +3,7 @@ import { enforceRateLimit, requireUser } from '@/lib/server/security';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { publicDescription } from '@/lib/shared/calendar-description';
 import { rejectReadIfFullMaintenance } from '@/lib/server/maintenance';
+import { bookingWindow } from '@/lib/shared/booking-window';
 
 type ReservationResult = { id: string; user_id: string; status?: string };
 type LessonResult = Record<string, unknown> & { reservations?: ReservationResult[] };
@@ -20,6 +21,11 @@ export async function GET(request: Request) {
   }
 
   const user = await requireUser(request);
+  const windowEnd = bookingWindow().endExclusive;
+  const effectiveEnd = new Date(Math.min(Date.parse(end), windowEnd.getTime()));
+  if (Date.parse(start) >= effectiveEnd.getTime()) {
+    return NextResponse.json({ lessons: [], server_now: new Date().toISOString(), window_end: windowEnd.toISOString() }, { headers: { 'Cache-Control': 'private, no-store' } });
+  }
   const admin = createSupabaseAdmin();
   // Use fields shared by both the legacy production schema and the hardened
   // schema. The UI derives the documented one-hour deadline when explicit
@@ -29,7 +35,7 @@ export async function GET(request: Request) {
     .from('lessons')
     .select('id,title,description,instructor_name,start_time,end_time,capacity,difficulty_level,zoom_url,image_url,type,reservations(id,user_id,status)')
     .gte('start_time', start)
-    .lt('start_time', end)
+    .lt('start_time', effectiveEnd.toISOString())
     .or('type.is.null,type.neq.cancelled')
     .order('start_time', { ascending: true });
   if (result.error) {
@@ -49,5 +55,5 @@ export async function GET(request: Request) {
         .map(({ id, user_id }: ReservationResult) => ({ id, user_id })) : [],
     };
   });
-  return NextResponse.json({ lessons, server_now: new Date().toISOString() }, { headers: { 'Cache-Control': 'private, no-store' } });
+  return NextResponse.json({ lessons, server_now: new Date().toISOString(), window_end: windowEnd.toISOString() }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
